@@ -19,8 +19,9 @@ use crate::docling::DoclingConfig;
 use crate::docling::error::{DoclingError, DoclingLimitKind};
 use crate::docling::models::{
     ConvertedDocument, InputFormat, OutputFormat, PDF_BACKEND, ParsedResult, RemoteTaskSummary,
-    SubmitRequest, TaskStatusObservation, enrichment_form_fields, parse_cancel_response,
-    parse_result, parse_status_response, parse_task_list, parse_task_post, parse_task_status,
+    STANDARD_PIPELINE, SubmitRequest, TaskStatusObservation, enrichment_form_fields,
+    parse_cancel_response, parse_result, parse_status_response, parse_task_list, parse_task_post,
+    parse_task_status,
 };
 use crate::docling::task_id::{encode_task_id_segment, validate_task_id};
 
@@ -436,6 +437,7 @@ fn build_form(request: &SubmitRequest<'_>) -> Result<multipart::Form, DoclingErr
     let mut form = multipart::Form::new()
         .part("files", part)
         .text("target_type", "inbody")
+        .text("pipeline", STANDARD_PIPELINE)
         .text("from_formats", request.input_format.as_from_formats())
         // Every conversion names the image export mode explicitly, with or
         // without a VLM bundle: the remote then exports placeholders instead
@@ -593,5 +595,314 @@ fn map_transport(error: reqwest::Error) -> DoclingError {
     }
     DoclingError::Transport {
         message: "the docling request failed".to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use futures::StreamExt;
+
+    use super::*;
+    use crate::docling::models::VlmSettings;
+
+    async fn form_body(request: &SubmitRequest<'_>) -> Vec<u8> {
+        let form = build_form(request).expect("the submission form should build");
+        let mut stream = form.into_stream();
+        let mut body = Vec::new();
+        while let Some(chunk) = stream.next().await {
+            body.extend_from_slice(&chunk.expect("the multipart body should stream"));
+        }
+        body
+    }
+
+    fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
+        haystack
+            .windows(needle.len())
+            .position(|window| window == needle)
+    }
+
+    fn field_value(body: &[u8], name: &str) -> Option<Vec<u8>> {
+        let needle = format!("name=\"{name}\"");
+        let position = find(body, needle.as_bytes())?;
+        let start = position + needle.len();
+        let separator = find(&body[start..], b"\r\n\r\n")? + start + 4;
+        let end = find(&body[separator..], b"\r\n")? + separator;
+        Some(body[separator..end].to_vec())
+    }
+
+    fn assert_field(body: &[u8], name: &str, value: &str) {
+        assert_eq!(
+            field_value(body, name).as_deref(),
+            Some(value.as_bytes()),
+            "the wire body should carry {name}={value}"
+        );
+    }
+
+    fn assert_no_field(body: &[u8], name: &str) {
+        assert!(
+            field_value(body, name).is_none(),
+            "the wire body should not carry {name}"
+        );
+    }
+
+    fn field_json(body: &[u8], name: &str) -> Option<serde_json::Value> {
+        let value = field_value(body, name)?;
+        serde_json::from_slice(&value).ok()
+    }
+
+    #[tokio::test]
+    async fn the_enabled_pdf_submission_names_the_standard_pipeline_once() {
+        let bytes = Bytes::from_static(b"%PDF-1.7\n");
+        let outputs = [OutputFormat::Md];
+        let submission = SubmitRequest {
+            filename: "a.pdf",
+            media_type: "application/pdf",
+            bytes: &bytes,
+            input_format: InputFormat::Pdf,
+            output_formats: &outputs,
+            vlm: None,
+            picture_description_preset: Some("minimax"),
+            ocr_preset: "rapidocr",
+            do_ocr: true,
+            do_picture_description: true,
+            do_code_enrichment: false,
+            do_formula_enrichment: true,
+        };
+
+        let body = form_body(&submission).await;
+
+        assert_field(&body, "pipeline", "standard");
+        assert_field(&body, "target_type", "inbody");
+        assert_field(&body, "from_formats", "pdf");
+        assert_field(&body, "to_formats", "md");
+        assert_field(&body, "image_export_mode", "placeholder");
+        assert_field(&body, "pdf_backend", PDF_BACKEND);
+        assert_field(&body, "ocr_preset", "rapidocr");
+        assert_field(&body, "do_ocr", "true");
+        assert_field(&body, "do_picture_description", "true");
+        assert_field(&body, "do_code_enrichment", "false");
+        assert_field(&body, "do_formula_enrichment", "true");
+        assert_field(&body, "picture_description_preset", "minimax");
+        assert_no_field(&body, "vlm_pipeline_custom_config");
+        assert_no_field(&body, "picture_description_custom_config");
+        assert_no_field(&body, "code_formula_custom_config");
+        let pipeline_field = b"name=\"pipeline\"";
+        let first = find(&body, pipeline_field).expect("the pipeline field should be on the wire");
+        assert!(
+            find(&body[first + 1..], pipeline_field).is_none(),
+            "the pipeline field should appear exactly once"
+        );
+    }
+
+    #[tokio::test]
+    async fn the_disabled_toggles_stay_explicit() {
+        let bytes = Bytes::from_static(b"%PDF-1.7\n");
+        let outputs = [OutputFormat::Md];
+        let submission = SubmitRequest {
+            filename: "a.pdf",
+            media_type: "application/pdf",
+            bytes: &bytes,
+            input_format: InputFormat::Pdf,
+            output_formats: &outputs,
+            vlm: None,
+            picture_description_preset: None,
+            ocr_preset: "rapidocr",
+            do_ocr: false,
+            do_picture_description: false,
+            do_code_enrichment: false,
+            do_formula_enrichment: false,
+        };
+
+        let body = form_body(&submission).await;
+
+        assert_field(&body, "pipeline", "standard");
+        assert_field(&body, "do_ocr", "false");
+        assert_field(&body, "do_picture_description", "false");
+        assert_field(&body, "do_code_enrichment", "false");
+        assert_field(&body, "do_formula_enrichment", "false");
+        assert_no_field(&body, "picture_description_preset");
+    }
+
+    #[tokio::test]
+    async fn the_docx_submission_names_the_standard_pipeline_without_a_pdf_backend() {
+        let bytes = Bytes::from_static(b"docx-bytes");
+        let outputs = [OutputFormat::Md];
+        let submission = SubmitRequest {
+            filename: "a.docx",
+            media_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            bytes: &bytes,
+            input_format: InputFormat::Docx,
+            output_formats: &outputs,
+            vlm: None,
+            picture_description_preset: None,
+            ocr_preset: "rapidocr",
+            do_ocr: true,
+            do_picture_description: false,
+            do_code_enrichment: false,
+            do_formula_enrichment: true,
+        };
+
+        let body = form_body(&submission).await;
+
+        assert_field(&body, "pipeline", "standard");
+        assert_field(&body, "from_formats", "docx");
+        assert_field(&body, "do_ocr", "true");
+        assert_no_field(&body, "pdf_backend");
+    }
+
+    #[tokio::test]
+    async fn the_xlsx_submission_names_the_standard_pipeline_without_enrichment() {
+        let bytes = Bytes::from_static(b"xlsx-bytes");
+        let outputs = [OutputFormat::Json];
+        let submission = SubmitRequest {
+            filename: "a.xlsx",
+            media_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            bytes: &bytes,
+            input_format: InputFormat::Xlsx,
+            output_formats: &outputs,
+            vlm: None,
+            picture_description_preset: None,
+            ocr_preset: "rapidocr",
+            do_ocr: true,
+            do_picture_description: false,
+            do_code_enrichment: false,
+            do_formula_enrichment: true,
+        };
+
+        let body = form_body(&submission).await;
+
+        assert_field(&body, "pipeline", "standard");
+        assert_field(&body, "from_formats", "xlsx");
+        assert_field(&body, "to_formats", "json");
+        assert_no_field(&body, "ocr_preset");
+        assert_no_field(&body, "do_ocr");
+        assert_no_field(&body, "pdf_backend");
+    }
+
+    #[tokio::test]
+    async fn the_vlm_submission_keeps_its_custom_configuration() {
+        let bytes = Bytes::from_static(b"%PDF-1.7\n");
+        let outputs = [OutputFormat::Md];
+        let vlm = VlmSettings {
+            openai_base_url: "https://provider.example/v1".to_string(),
+            api_key: "provider-secret".to_string(),
+            vlm_pipeline_model: "vision-model".to_string(),
+            picture_description_model: "picture-model".to_string(),
+            code_formula_model: "code-model".to_string(),
+        };
+        let submission = SubmitRequest {
+            filename: "a.pdf",
+            media_type: "application/pdf",
+            bytes: &bytes,
+            input_format: InputFormat::Pdf,
+            output_formats: &outputs,
+            vlm: Some(&vlm),
+            picture_description_preset: Some("minimax"),
+            ocr_preset: "rapidocr",
+            do_ocr: true,
+            do_picture_description: true,
+            do_code_enrichment: true,
+            do_formula_enrichment: true,
+        };
+
+        let body = form_body(&submission).await;
+
+        assert_field(&body, "pipeline", "standard");
+        assert_field(&body, "do_picture_description", "true");
+        assert_field(&body, "picture_description_preset", "minimax");
+        assert_no_field(&body, "picture_description_custom_config");
+        let pipeline_config = field_json(&body, "vlm_pipeline_custom_config")
+            .expect("the vlm custom configuration should stay on the wire");
+        assert!(pipeline_config.get("batch_size").is_none());
+        assert_eq!(
+            pipeline_config.get("scale").and_then(|v| v.as_f64()),
+            Some(1.0)
+        );
+        assert_eq!(
+            pipeline_config
+                .get("force_backend_text")
+                .and_then(|v| v.as_bool()),
+            Some(true)
+        );
+        assert_eq!(
+            pipeline_config
+                .get("engine_options")
+                .and_then(|options| options.get("engine_type"))
+                .and_then(|v| v.as_str()),
+            Some("api_openai")
+        );
+        assert_eq!(
+            pipeline_config
+                .get("model_spec")
+                .and_then(|spec| spec.get("name"))
+                .and_then(|v| v.as_str()),
+            Some("vision-model")
+        );
+        assert_eq!(
+            pipeline_config.get("max_size"),
+            Some(&serde_json::Value::Null)
+        );
+    }
+
+    #[tokio::test]
+    async fn the_vlm_picture_description_without_a_preset_omits_the_unset_fields() {
+        let bytes = Bytes::from_static(b"%PDF-1.7\n");
+        let outputs = [OutputFormat::Md];
+        let vlm = VlmSettings {
+            openai_base_url: "https://provider.example/v1".to_string(),
+            api_key: "provider-secret".to_string(),
+            vlm_pipeline_model: "vision-model".to_string(),
+            picture_description_model: "picture-model".to_string(),
+            code_formula_model: "code-model".to_string(),
+        };
+        let submission = SubmitRequest {
+            filename: "a.pdf",
+            media_type: "application/pdf",
+            bytes: &bytes,
+            input_format: InputFormat::Pdf,
+            output_formats: &outputs,
+            vlm: Some(&vlm),
+            picture_description_preset: None,
+            ocr_preset: "rapidocr",
+            do_ocr: true,
+            do_picture_description: true,
+            do_code_enrichment: false,
+            do_formula_enrichment: false,
+        };
+
+        let body = form_body(&submission).await;
+
+        assert_field(&body, "pipeline", "standard");
+        assert_field(&body, "do_picture_description", "true");
+        assert_no_field(&body, "picture_description_preset");
+        let picture_config = field_json(&body, "picture_description_custom_config")
+            .expect("the picture description custom configuration should be on the wire");
+        assert!(picture_config.get("prompt").is_none());
+        assert!(picture_config.get("generation_config").is_none());
+        assert_eq!(
+            picture_config.get("scale").and_then(|v| v.as_f64()),
+            Some(1.0)
+        );
+        assert_eq!(
+            picture_config
+                .get("engine_options")
+                .and_then(|options| options.get("engine_type"))
+                .and_then(|v| v.as_str()),
+            Some("api_openai")
+        );
+        assert_eq!(
+            picture_config
+                .get("model_spec")
+                .and_then(|spec| spec.get("name"))
+                .and_then(|v| v.as_str()),
+            Some("picture-model")
+        );
+        assert_eq!(
+            picture_config
+                .get("model_spec")
+                .and_then(|spec| spec.get("prompt"))
+                .and_then(|v| v.as_str()),
+            Some("Describe this image in a few sentences.")
+        );
     }
 }
