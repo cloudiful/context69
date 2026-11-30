@@ -12,6 +12,8 @@ use crate::docling::error::DoclingError;
 /// The PDF backend every PDF submission requests explicitly.
 pub(crate) const PDF_BACKEND: &str = "pypdfium2";
 
+pub(crate) const STANDARD_PIPELINE: &str = "standard";
+
 /// The input formats this client converts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum InputFormat {
@@ -416,8 +418,10 @@ pub(crate) struct PictureDescriptionVlmOptions {
     #[serde(skip_serializing_if = "Option::is_none")]
     classification_min_confidence: Option<f64>,
     engine_options: VlmEngineOptions,
+    #[serde(skip_serializing_if = "Option::is_none")]
     generation_config: Option<Value>,
     model_spec: VlmModelSpec,
+    #[serde(skip_serializing_if = "Option::is_none")]
     prompt: Option<String>,
 }
 
@@ -443,6 +447,7 @@ pub(crate) struct VlmPipelineOptions {
     model_spec: VlmModelSpec,
     scale: Option<f64>,
     max_size: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     batch_size: Option<i32>,
     force_backend_text: bool,
 }
