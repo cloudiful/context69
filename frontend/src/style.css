@@ -171,6 +171,22 @@
     --sidebar-ring: oklch(0.78 0.1 185);
 }
 
+.cfui-shell[data-theme],
+.cfui-drawer[data-theme] {
+  --cfui-bg: var(--background);
+  --cfui-side: var(--sidebar);
+  --cfui-ink: var(--foreground);
+  --cfui-muted: var(--muted-foreground);
+  --cfui-line: var(--border);
+  --cfui-active: var(--sidebar-accent);
+  --cfui-accent: var(--sidebar-primary);
+  font-family: var(--font-sans);
+}
+
+.cfui-main {
+  padding: 0.75rem;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

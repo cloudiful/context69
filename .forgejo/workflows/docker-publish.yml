@@ -21,6 +21,7 @@ jobs:
       builds: >-
         [{"platform":"linux/amd64","runner":"aio"}]
       dockerfile_mode: builtin
+      before_build_command: (cd frontend && bun update @cloudiful/ui --lockfile-only)
       build_command: SQLX_OFFLINE=true cargo build --release --bin context69 --bin export-openapi
       binary_mappings: >-
         [{"source":"target/release/context69","destination":"context69"},{"source":"target/release/export-openapi","destination":"export-openapi","include_in_image":false}]

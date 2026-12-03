@@ -1,39 +1,78 @@
-import type { CSSProperties } from "react";
+import { AppShell as SharedAppShell, type NavItem } from "@cloudiful/ui";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Outlet } from "react-router";
+import { Link, Outlet, useLocation } from "react-router";
 
-import { Separator } from "@/components/ui/separator";
-import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { usePreferences } from "@/hooks/use-preferences";
 
 import { AppBreadcrumbs } from "./app-breadcrumbs";
-import { AppSidebar } from "./app-sidebar";
-
-const SHELL_SIDEBAR_STYLE = { "--sidebar-width": "13rem" } as CSSProperties;
+import { APP_NAV_ITEMS } from "./app-nav";
+import { UserMenu } from "./user-menu";
 
 export function AppShell() {
-  return (
-    <SidebarProvider style={SHELL_SIDEBAR_STYLE}>
-      <AppSidebar />
-      <SidebarInset className="h-svh min-w-0 overflow-hidden">
-        <ShellHeader />
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden px-3 py-3">
-          <Outlet />
-        </main>
-      </SidebarInset>
-    </SidebarProvider>
-  );
-}
-
-function ShellHeader() {
   const { t } = useTranslation();
-  const { isMobile, openMobile, state } = useSidebar();
-  const expands = isMobile ? !openMobile : state === "collapsed";
+  const { pathname } = useLocation();
+  const { theme, locale } = usePreferences();
+  const isMobile = useIsMobile();
+  const [collapsed, setCollapsed] = useState(() =>
+    document.cookie.split("; ").includes("sidebar_state=false"),
+  );
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const changeCollapsed = useCallback((next: boolean) => {
+    setCollapsed(next);
+    document.cookie = `sidebar_state=${!next}; path=/; max-age=${60 * 60 * 24 * 7}`;
+  }, []);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "b" && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        if (isMobile) {
+          if (!userMenuOpen) setMobileOpen((open) => !open);
+        } else {
+          changeCollapsed(!collapsed);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [changeCollapsed, collapsed, isMobile, userMenuOpen]);
+
+  const items: NavItem[] = APP_NAV_ITEMS.map((item) => ({
+    key: item.to,
+    href: item.to,
+    match: "prefix",
+    label: t(item.labelKey),
+    icon: <item.icon aria-hidden="true" />,
+  }));
 
   return (
-    <header className="flex min-w-0 items-center gap-2 border-b bg-card px-3 py-2">
-      <SidebarTrigger aria-label={expands ? t("sidebar.expand") : t("sidebar.collapse")} />
-      <Separator orientation="vertical" className="h-5" />
-      <AppBreadcrumbs />
-    </header>
+    <SharedAppShell
+      items={items}
+      pathname={pathname}
+      brand={t("app.title")}
+      brandHref="/"
+      locale={locale}
+      theme={theme}
+      collapsed={collapsed}
+      onCollapsedChange={changeCollapsed}
+      mobileOpen={mobileOpen}
+      onMobileOpenChange={setMobileOpen}
+      mobileDismissible={!userMenuOpen}
+      header={<AppBreadcrumbs />}
+      footer={<UserMenu compact={collapsed && !isMobile} onOpenChange={setUserMenuOpen} />}
+      contentClassName="flex min-h-0 min-w-0 flex-col overflow-x-hidden"
+      renderLink={(item, children, { href, ...anchorProps }) => (
+        <Link {...anchorProps} to={href}>{children}</Link>
+      )}
+    >
+      <Outlet />
+    </SharedAppShell>
   );
 }
