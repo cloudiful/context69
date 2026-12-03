@@ -102,6 +102,8 @@ mod image_cleanup;
 mod image_search;
 pub use image_cleanup::{DEFAULT_IMAGE_VECTOR_CLEANUP_BATCH_SIZE, ImageVectorCleanupSummary};
 mod file_kind_identity;
+mod html_conversion;
+mod html_images;
 mod image_uploads;
 mod image_validation;
 mod ingest_types;

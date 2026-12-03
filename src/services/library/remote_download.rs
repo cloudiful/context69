@@ -96,6 +96,44 @@ pub(crate) async fn open(
     limiter: &dyn RateLimiter,
     transport: Option<&dyn RemoteHttpTransport>,
 ) -> Result<RemoteSource> {
+    open_with_type(
+        source,
+        (filename, media_type, false),
+        max_bytes,
+        trusted_proxy_enabled,
+        limiter,
+        transport,
+    )
+    .await
+}
+
+pub(crate) async fn open_image(
+    source: &str,
+    max_bytes: usize,
+    trusted_proxy_enabled: bool,
+    limiter: &dyn RateLimiter,
+    transport: Option<&dyn RemoteHttpTransport>,
+) -> Result<RemoteSource> {
+    open_with_type(
+        source,
+        (None, None, true),
+        max_bytes,
+        trusted_proxy_enabled,
+        limiter,
+        transport,
+    )
+    .await
+}
+
+async fn open_with_type(
+    source: &str,
+    declared: (Option<&str>, Option<&str>, bool),
+    max_bytes: usize,
+    trusted_proxy_enabled: bool,
+    limiter: &dyn RateLimiter,
+    transport: Option<&dyn RemoteHttpTransport>,
+) -> Result<RemoteSource> {
+    let (filename, media_type, image) = declared;
     let production_transport;
     let transport: &dyn RemoteHttpTransport = match transport {
         Some(transport) => transport,
@@ -109,7 +147,18 @@ pub(crate) async fn open(
         limiter.acquire(&origin_key(&url)?).await.map_err(|error| {
             DomainError::rate_limited(format!("remote_rate_limit_failed: {error}"))
         })?;
-        let mut response = transport.get(url.clone()).await?;
+        let fetched = transport.get(url.clone()).await;
+        let mut response = if image {
+            fetched.map_err(|error| {
+                if crate::retry_policy::is_transient(&error) {
+                    anyhow::Error::from(DomainError::upstream_timeout("HTML image download failed"))
+                } else {
+                    anyhow::Error::from(DomainError::invalid_argument("HTML image download failed"))
+                }
+            })?
+        } else {
+            fetched?
+        };
         validate_peer_address(response.remote_address, transport.trusted_proxy_addresses())?;
         if response.status.is_redirection() {
             if redirect_count == MAX_REDIRECTS {
@@ -152,7 +201,11 @@ pub(crate) async fn open(
         {
             return Err(content_length_limit_error(max_bytes, length));
         }
-        let filename = resolve_filename(filename, &url, &response.headers)?;
+        let filename = if image {
+            "html-image".to_string()
+        } else {
+            resolve_filename(filename, &url, &response.headers)?
+        };
         let media_type = media_type
             .map(str::trim)
             .filter(|value| !value.is_empty())
@@ -169,7 +222,13 @@ pub(crate) async fn open(
             })
             .or_else(|| media_type_for_filename(&filename).map(ToOwned::to_owned))
             .ok_or_else(|| DomainError::invalid_argument("remote_media_type_required"))?;
-        validate_type_match(&filename, &media_type)?;
+        if image {
+            super::LibraryImageKind::from_media_type(&media_type).ok_or_else(|| {
+                DomainError::invalid_argument("unsupported HTML image media type")
+            })?;
+        } else {
+            validate_type_match(&filename, &media_type)?;
+        }
         return Ok(RemoteSource {
             url,
             filename,
@@ -278,6 +337,8 @@ fn media_type_for_filename(filename: &str) -> Option<&'static str> {
         Some("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     } else if lower.ends_with(".xlsx") {
         Some("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    } else if lower.ends_with(".html") || lower.ends_with(".htm") {
+        Some("text/html")
     } else if lower.ends_with(".md") {
         Some("text/markdown")
     } else if lower.ends_with(".json") {
@@ -306,6 +367,7 @@ fn validate_type_match(filename: &str, media_type: &str) -> Result<()> {
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         ) => media_type == media_type_for_filename(filename).unwrap(),
+        Some("text/html") => media_type == "text/html",
         Some("text/markdown" | "text/plain") => media_type.starts_with("text/"),
         Some("application/json") => {
             media_type == "application/json" || media_type.starts_with("text/")

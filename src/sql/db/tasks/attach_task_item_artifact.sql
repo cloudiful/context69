@@ -23,7 +23,8 @@ WITH attached_item AS (
     UPDATE context69.task_items AS item
     SET payload = CASE WHEN $7::text = 'download'
                        THEN item.payload #- '{download_artifact,content_base64}'
-                       ELSE item.payload - 'section_payload'
+                       WHEN $7::text = 'sections' THEN item.payload - 'section_payload'
+                       ELSE item.payload
                   END,
         updated_at = now()
     FROM context69.tasks AS task

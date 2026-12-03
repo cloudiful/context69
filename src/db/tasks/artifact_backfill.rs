@@ -253,6 +253,7 @@ fn encoding_for(kind: &str) -> &'static str {
     match kind {
         "download" => "raw-v1",
         "sections" => "ingest-sections-json-v1",
+        "html_conversion" => "html-inline-v1",
         _ => "unknown",
     }
 }

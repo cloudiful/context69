@@ -456,13 +456,19 @@ fn build_form(request: &SubmitRequest<'_>) -> Result<multipart::Form, DoclingErr
     if request.input_format == InputFormat::Pdf {
         form = form.text("pdf_backend", PDF_BACKEND);
     }
+    if request.input_format == InputFormat::Html {
+        form = form.text("include_images", "true");
+    }
     // The OCR preset and both enrichment toggles are conversion settings of
     // their own: they are named for every PDF and DOCX submission, with or
     // without a VLM bundle, so a disabled toggle reaches the remote explicitly.
     if let Some(fields) = enrichment_form_fields(request)? {
+        if request.input_format != InputFormat::Html {
+            form = form
+                .text("ocr_preset", fields.ocr_preset)
+                .text("do_ocr", bool_value(fields.do_ocr));
+        }
         form = form
-            .text("ocr_preset", fields.ocr_preset)
-            .text("do_ocr", bool_value(fields.do_ocr))
             .text(
                 "do_picture_description",
                 bool_value(fields.do_picture_description),

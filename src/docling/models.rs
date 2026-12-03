@@ -20,6 +20,7 @@ pub(crate) enum InputFormat {
     Pdf,
     Docx,
     Xlsx,
+    Html,
 }
 
 impl InputFormat {
@@ -29,6 +30,7 @@ impl InputFormat {
             Self::Pdf => "pdf",
             Self::Docx => "docx",
             Self::Xlsx => "xlsx",
+            Self::Html => "html",
         }
     }
 
@@ -37,7 +39,7 @@ impl InputFormat {
     /// XLSX is converted without picture description, so it never receives
     /// the VLM form fields.
     pub(crate) fn supports_vlm(self) -> bool {
-        matches!(self, Self::Pdf | Self::Docx)
+        matches!(self, Self::Pdf | Self::Docx | Self::Html)
     }
 }
 

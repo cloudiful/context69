@@ -214,6 +214,7 @@ pub(super) async fn process_atomic_first_insert(
         crate::services::library::LibraryFileKind::Pdf
             | crate::services::library::LibraryFileKind::Docx
             | crate::services::library::LibraryFileKind::Xlsx
+            | crate::services::library::LibraryFileKind::Html
     ) {
         match resolved_sections(service, task, item, file_id).await? {
             Ok(sections) => sections,
@@ -419,6 +420,7 @@ pub(super) async fn process_ordinary_replacement(
         crate::services::library::LibraryFileKind::Pdf
             | crate::services::library::LibraryFileKind::Docx
             | crate::services::library::LibraryFileKind::Xlsx
+            | crate::services::library::LibraryFileKind::Html
     ) {
         match resolved_sections_with_view(service, task, item, file_id, Some(&attributes)).await? {
             Ok(sections) => sections,
@@ -623,6 +625,7 @@ pub(super) async fn process_replacement(
         crate::services::library::LibraryFileKind::Pdf
             | crate::services::library::LibraryFileKind::Docx
             | crate::services::library::LibraryFileKind::Xlsx
+            | crate::services::library::LibraryFileKind::Html
     ) {
         match resolved_sections(service, task, item, file_id).await? {
             Ok(sections) => sections,
@@ -838,6 +841,7 @@ fn stored_kind_name(kind: crate::services::library::LibraryFileKind) -> &'static
         crate::services::library::LibraryFileKind::Pdf => "pdf",
         crate::services::library::LibraryFileKind::Docx => "docx",
         crate::services::library::LibraryFileKind::Xlsx => "xlsx",
+        crate::services::library::LibraryFileKind::Html => "html",
         crate::services::library::LibraryFileKind::PlainText => "plain_text",
     }
 }

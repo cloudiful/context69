@@ -51,6 +51,15 @@ pub(crate) fn detect_file_kind(filename: &str, media_type: &str) -> Result<Libra
     {
         return Ok(LibraryFileKind::Xlsx);
     }
+    if lowered.ends_with(".html")
+        || lowered.ends_with(".htm")
+        || media_type
+            .split(';')
+            .next()
+            .is_some_and(|value| value.trim().eq_ignore_ascii_case("text/html"))
+    {
+        return Ok(LibraryFileKind::Html);
+    }
     if lowered.ends_with(".txt")
         || lowered.ends_with(".md")
         || lowered.ends_with(".json")

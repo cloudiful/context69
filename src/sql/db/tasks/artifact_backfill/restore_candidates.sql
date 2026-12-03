@@ -42,7 +42,8 @@ JOIN context69.task_items AS item
   ON item.id = artifact.item_id
 JOIN context69.tasks AS task
   ON task.id = item.task_id
-WHERE ($1::text = 'all' OR artifact.kind = $1)
+WHERE artifact.kind IN ('download', 'sections')
+  AND ($1::text = 'all' OR artifact.kind = $1)
   AND ($5::uuid[] IS NULL OR item.id = ANY($5::uuid[]))
   AND ($2::uuid IS NULL OR (item.id, artifact.kind) > ($2, $3))
 ORDER BY item.id, artifact.kind

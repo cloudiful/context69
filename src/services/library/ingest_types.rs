@@ -23,6 +23,7 @@ pub(crate) enum LibraryFileKind {
     Pdf,
     Docx,
     Xlsx,
+    Html,
     PlainText,
 }
 
@@ -34,7 +35,7 @@ impl LibraryFileKind {
     /// no task path can silently reintroduce an inline Docling wait.
     pub(crate) fn conversion_stage(&self) -> &'static str {
         match self {
-            Self::Pdf | Self::Docx | Self::Xlsx => "docling",
+            Self::Pdf | Self::Docx | Self::Xlsx | Self::Html => "docling",
             Self::PlainText => "embedding",
         }
     }
