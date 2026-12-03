@@ -7,6 +7,7 @@ import { appRoutes } from "./app/router";
 import { AppToaster } from "./app/toaster";
 import { PreferencesBridge } from "./features/preferences/preferences-bridge";
 import { ensureSessionReady, setAuthNavigator } from "./lib/auth-store";
+import "@cloudiful/ui/styles.css";
 import "./style.css";
 
 const router = createBrowserRouter(appRoutes);
