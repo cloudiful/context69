@@ -119,7 +119,7 @@ impl LibraryService {
         let kind = storage::detect_file_kind(&file.filename, &file.media_type)
             .map_err(|error| task_failure("parsing", error, false))?;
         let sections = match kind {
-            LibraryFileKind::Pdf | LibraryFileKind::Docx => {
+            LibraryFileKind::Pdf | LibraryFileKind::Docx | LibraryFileKind::Html => {
                 super::ingest_documents::sections_from_converted_document(&file, converted)
                     .map_err(super::task_ingest::normalize_task_failure)?
             }

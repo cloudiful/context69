@@ -114,8 +114,10 @@ impl ArtifactKindFilter {
     fn includes(self, kind: TaskItemArtifactKind) -> bool {
         matches!(
             (self, kind),
-            (Self::All, _)
-                | (Self::Download, TaskItemArtifactKind::Download)
+            (
+                Self::All,
+                TaskItemArtifactKind::Download | TaskItemArtifactKind::Sections
+            ) | (Self::Download, TaskItemArtifactKind::Download)
                 | (Self::Sections, TaskItemArtifactKind::Sections)
         )
     }
@@ -459,6 +461,7 @@ impl ArtifactBackfillReport {
         match kind {
             TaskItemArtifactKind::Download => self.restored.download += 1,
             TaskItemArtifactKind::Sections => self.restored.sections += 1,
+            TaskItemArtifactKind::HtmlConversion => return,
         }
         self.restored.bytes = self.restored.bytes.saturating_add(encoded_bytes);
     }
@@ -471,6 +474,7 @@ impl ArtifactBackfillReport {
         match row.kind {
             TaskItemArtifactKind::Download => self.eligible.download += 1,
             TaskItemArtifactKind::Sections => self.eligible.sections += 1,
+            TaskItemArtifactKind::HtmlConversion => return,
         }
         self.eligible.bytes = self
             .eligible
@@ -488,12 +492,14 @@ impl ArtifactBackfillReport {
         match row.kind {
             TaskItemArtifactKind::Download => self.eligible.download += 1,
             TaskItemArtifactKind::Sections => self.eligible.sections += 1,
+            TaskItemArtifactKind::HtmlConversion => return,
         }
         let restored_len = match row.kind {
             TaskItemArtifactKind::Download => {
                 base64_encoded_len(row.object_size_bytes).unwrap_or(row.object_size_bytes)
             }
             TaskItemArtifactKind::Sections => row.object_size_bytes,
+            TaskItemArtifactKind::HtmlConversion => return,
         };
         self.eligible.bytes = self.eligible.bytes.saturating_add(restored_len);
         if self.samples.len() < SAMPLE_LIMIT {
@@ -508,6 +514,7 @@ impl ArtifactBackfillReport {
         match kind {
             TaskItemArtifactKind::Download => self.applied.download += 1,
             TaskItemArtifactKind::Sections => self.applied.sections += 1,
+            TaskItemArtifactKind::HtmlConversion => return,
         }
         self.applied.bytes = self.applied.bytes.saturating_add(bytes);
     }
@@ -537,6 +544,7 @@ fn classify_row(row: &ArtifactBackfillRow, max_artifact_bytes: i64) -> Option<&'
     let expected = match row.kind {
         TaskItemArtifactKind::Download => "string",
         TaskItemArtifactKind::Sections => "array",
+        TaskItemArtifactKind::HtmlConversion => return Some("unsupported_kind"),
     };
     if field_type != expected {
         return Some("invalid_shape");
@@ -698,6 +706,7 @@ fn classify_restore_row(
             encoded_len
         }
         TaskItemArtifactKind::Sections => row.object_size_bytes,
+        TaskItemArtifactKind::HtmlConversion => return Some("unsupported_kind"),
     };
     if encoded_len > max_artifact_bytes {
         return Some("oversize");
@@ -921,6 +930,7 @@ async fn restore_one(
             None => return Ok(ApplyOne::Skipped("invalid_registry_size")),
         },
         TaskItemArtifactKind::Sections => reference.size_bytes,
+        TaskItemArtifactKind::HtmlConversion => return Ok(ApplyOne::Skipped("unsupported_kind")),
     };
     if encoded_len > args.max_artifact_bytes {
         return Ok(ApplyOne::Skipped("oversize"));
@@ -962,6 +972,7 @@ async fn restore_one(
             }
             sections_json = Some(value);
         }
+        TaskItemArtifactKind::HtmlConversion => return Ok(ApplyOne::Skipped("unsupported_kind")),
     }
 
     let restored = db
@@ -1327,6 +1338,7 @@ async fn apply_one(
             }
             field_text.into_bytes()
         }
+        TaskItemArtifactKind::HtmlConversion => return Ok(ApplyOne::Skipped("unsupported_kind")),
     };
     if bytes.len() as i64 > args.max_artifact_bytes {
         return Ok(ApplyOne::Skipped("oversize"));

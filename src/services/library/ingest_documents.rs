@@ -149,6 +149,7 @@ pub(crate) fn docling_input_format(kind: &LibraryFileKind) -> Option<InputFormat
         LibraryFileKind::Pdf => Some(InputFormat::Pdf),
         LibraryFileKind::Docx => Some(InputFormat::Docx),
         LibraryFileKind::Xlsx => Some(InputFormat::Xlsx),
+        LibraryFileKind::Html => Some(InputFormat::Html),
         LibraryFileKind::PlainText => None,
     }
 }
@@ -163,7 +164,9 @@ pub(crate) fn docling_input_format(kind: &LibraryFileKind) -> Option<InputFormat
 pub(crate) fn docling_output_formats_for_kind(kind: &LibraryFileKind) -> Vec<OutputFormat> {
     match kind {
         LibraryFileKind::Xlsx => vec![OutputFormat::Json],
-        LibraryFileKind::Pdf | LibraryFileKind::Docx => vec![OutputFormat::Md],
+        LibraryFileKind::Pdf | LibraryFileKind::Docx | LibraryFileKind::Html => {
+            vec![OutputFormat::Md]
+        }
         LibraryFileKind::PlainText => Vec::new(),
     }
 }

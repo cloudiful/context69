@@ -52,6 +52,46 @@ pub struct StagedTaskItemArtifact {
 }
 
 impl LibraryService {
+    pub(crate) async fn externalize_task_item_html_conversion(
+        &self,
+        item: &crate::db::ClaimedItem,
+        bytes: Bytes,
+    ) -> Result<()> {
+        if bytes.len() > self.max_upload_size_bytes {
+            return Err(DomainError::payload_too_large(
+                "HTML conversion exceeds the upload size limit",
+            )
+            .into());
+        }
+        if !self.task_item_artifact_schema_policy().allows_lookup() {
+            return Err(DomainError::conflict(
+                "HTML conversion artifacts require the current schema",
+            )
+            .into());
+        }
+        let group_id = item
+            .group_id
+            .ok_or_else(|| DomainError::invalid_argument("HTML task has no group"))?;
+        let fence = TaskWriteFence::from_claimed_item(item)?;
+        let staged = self
+            .stage_task_item_artifact(group_id, bytes, item.lease_token)
+            .await?;
+        let result = self
+            .attach_task_item_artifact(&fence, TaskItemArtifactKind::HtmlConversion, &staged)
+            .await;
+        match result {
+            Ok(true) => Ok(()),
+            Ok(false) => Err(DomainError::conflict(
+                "task item lease was lost while preparing HTML conversion",
+            )
+            .into()),
+            Err(error) => {
+                self.discard_staged_artifact(&staged).await;
+                Err(error)
+            }
+        }
+    }
+
     /// Stage one artifact body and verify the stored bytes before returning.
     ///
     /// The body is written to a temporary staging key, hashed while it streams,

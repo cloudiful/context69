@@ -49,8 +49,12 @@ pub(super) async fn submit_and_await_blocking_with_view(
         .await;
     }
     let source = crate::services::library::TaskSourceRef::from_input(item.input_storage_object_id);
-    let submitted = match view {
-        Some(view) => {
+    let submitted = match service
+        .library()
+        .prepare_html_conversion_input(item, file_id, view)
+        .await
+    {
+        Ok(bytes) => {
             service
                 .library()
                 .submit_docling_remote_for_task_with_view(
@@ -58,16 +62,12 @@ pub(super) async fn submit_and_await_blocking_with_view(
                     item.lease_token,
                     task_id,
                     source,
-                    Some(view),
+                    view,
+                    bytes,
                 )
                 .await
         }
-        None => {
-            service
-                .library()
-                .submit_docling_remote_for_task(file_id, item.lease_token, task_id, source)
-                .await
-        }
+        Err(error) => Err(error),
     };
     let submit = match submitted {
         Ok(submit) => submit,

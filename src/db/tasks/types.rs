@@ -370,6 +370,7 @@ pub enum TaskItemArtifactKind {
     /// Serialized ingestion sections of a text/file item
     /// (`ingest-sections-json-v1`).
     Sections,
+    HtmlConversion,
 }
 
 impl TaskItemArtifactKind {
@@ -377,6 +378,7 @@ impl TaskItemArtifactKind {
         match self {
             Self::Download => "download",
             Self::Sections => "sections",
+            Self::HtmlConversion => "html_conversion",
         }
     }
 
@@ -384,13 +386,14 @@ impl TaskItemArtifactKind {
         match self {
             Self::Download => "raw-v1",
             Self::Sections => "ingest-sections-json-v1",
+            Self::HtmlConversion => "html-inline-v1",
         }
     }
 
     /// Resolve a stored kind/encoding pair, refusing anything not authored by
     /// [`Self::kind`]/[`Self::encoding`].
     pub fn from_parts(kind: &str, encoding: &str) -> Option<Self> {
-        [Self::Download, Self::Sections]
+        [Self::Download, Self::Sections, Self::HtmlConversion]
             .into_iter()
             .find(|candidate| candidate.kind() == kind && candidate.encoding() == encoding)
     }

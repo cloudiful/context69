@@ -72,6 +72,15 @@ async fn submit_frozen_config(
     )
     .map_err(docling_submit_error)?;
     let output_formats = super::ingest_documents::docling_output_formats_for_kind(kind);
+    let html_filename = format!(
+        "{}.html",
+        filename.rsplit_once('.').map_or(filename, |(stem, _)| stem)
+    );
+    let (filename, media_type) = if *kind == LibraryFileKind::Html {
+        (html_filename.as_str(), "text/html")
+    } else {
+        (filename, media_type)
+    };
     let request = crate::docling::SubmitRequest {
         filename,
         media_type,
@@ -109,17 +118,6 @@ impl LibraryService {
     /// the resumable remote id. Holds the Docling permit only for the submit
     /// POST; the task worker then polls and fetches inline while holding its
     /// admitted parent slot (issue 650 P3).
-    pub(crate) async fn submit_docling_remote_for_task(
-        &self,
-        file_id: Uuid,
-        lease_token: Uuid,
-        task_id: Uuid,
-        source: TaskSourceRef,
-    ) -> Result<DoclingRemoteSubmit, UnifiedIngestError> {
-        self.submit_docling_remote_for_task_with_view(file_id, lease_token, task_id, source, None)
-            .await
-    }
-
     pub(crate) async fn submit_docling_remote_for_task_with_view(
         &self,
         file_id: Uuid,
@@ -127,6 +125,7 @@ impl LibraryService {
         task_id: Uuid,
         source: TaskSourceRef,
         view: Option<&super::ReplacementFileAttributes>,
+        bytes_override: Option<Bytes>,
     ) -> Result<DoclingRemoteSubmit, UnifiedIngestError> {
         let file = self
             .store
@@ -144,7 +143,10 @@ impl LibraryService {
             .map_err(|error| task_failure("parsing", error, false))?;
         if !matches!(
             kind,
-            LibraryFileKind::Pdf | LibraryFileKind::Docx | LibraryFileKind::Xlsx
+            LibraryFileKind::Pdf
+                | LibraryFileKind::Docx
+                | LibraryFileKind::Xlsx
+                | LibraryFileKind::Html
         ) {
             return Err(task_failure(
                 "parsing",
@@ -155,12 +157,37 @@ impl LibraryService {
                 false,
             ));
         }
-        let bytes = self
-            .read_task_source_bytes(&file, source, lease_token)
-            .await?;
+        let bytes = match bytes_override {
+            Some(bytes) if kind == LibraryFileKind::Html => bytes,
+            Some(_) => {
+                return Err(task_failure(
+                    "parsing",
+                    crate::domain_errors::DomainError::invalid_argument(
+                        "conversion override requires HTML",
+                    ),
+                    false,
+                ));
+            }
+            None if kind == LibraryFileKind::Html => {
+                return Err(task_failure(
+                    "parsing",
+                    crate::domain_errors::DomainError::invalid_argument(
+                        "HTML requires a prepared conversion artifact",
+                    ),
+                    false,
+                ));
+            }
+            None => {
+                self.read_task_source_bytes(&file, source, lease_token)
+                    .await?
+            }
+        };
         // XLSX never carries VLM enrichment, so it must not open the provider
         // credential just to submit its conversion.
-        let input_supports_vlm = matches!(kind, LibraryFileKind::Pdf | LibraryFileKind::Docx);
+        let input_supports_vlm = matches!(
+            kind,
+            LibraryFileKind::Pdf | LibraryFileKind::Docx | LibraryFileKind::Html
+        );
         let config = self
             .settings
             .resolve_docling_config_for_input(input_supports_vlm)

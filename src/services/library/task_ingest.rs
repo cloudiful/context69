@@ -92,7 +92,10 @@ impl LibraryService {
             .map_err(|error| task_failure("parsing", error, false))?;
         if matches!(
             kind,
-            LibraryFileKind::Pdf | LibraryFileKind::Docx | LibraryFileKind::Xlsx
+            LibraryFileKind::Pdf
+                | LibraryFileKind::Docx
+                | LibraryFileKind::Xlsx
+                | LibraryFileKind::Html
         ) {
             return Err(UnifiedIngestError {
                 stage: "docling".to_string(),

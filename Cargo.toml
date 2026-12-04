@@ -173,6 +173,8 @@ tower-sessions = { workspace = true, features = ["signed"] }
 tower-sessions-redis-store.workspace = true
 utoipa = { workspace = true, features = [ "axum_extras", "chrono", "uuid" ] }
 uuid = { workspace = true, features = [ "serde", "v4", "v5" ] }
+scraper = "0.29.0"
+html5ever = "0.40.1"
 
 # Unpublished upstream: axum-login main upgraded to tower-sessions 0.15 (PR #315)
 # but crates.io still ships 0.18.0 pinned to tower-sessions 0.14.
