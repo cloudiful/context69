@@ -177,7 +177,9 @@ use metadata_helpers::{compose_library_metadata, library_system_metadata};
 pub(crate) use source_release::{
     can_reprocess_source, has_downloadable_source, is_managed_source_file,
 };
-pub use upload_types::{AtomicFirstInsertFile, ReplacementFileAttributes, UploadedLibraryFile};
+pub use upload_types::{
+    AtomicFirstInsertFile, ReplacementFileAttributes, UploadCandidate, UploadedLibraryFile,
+};
 use upload_types::{UploadedLibraryFileResult, UploadedLibraryFileRollback};
 
 const FILE_LIBRARY_SOURCE_KEY: &str = "file_library";

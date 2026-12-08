@@ -221,12 +221,9 @@ async fn open_with_type(
                     .map(ToOwned::to_owned)
             })
             .or_else(|| media_type_for_filename(&filename).map(ToOwned::to_owned))
+            .or_else(|| image.then(String::new))
             .ok_or_else(|| DomainError::invalid_argument("remote_media_type_required"))?;
-        if image {
-            super::LibraryImageKind::from_media_type(&media_type).ok_or_else(|| {
-                DomainError::invalid_argument("unsupported HTML image media type")
-            })?;
-        } else {
+        if !image {
             validate_type_match(&filename, &media_type)?;
         }
         return Ok(RemoteSource {

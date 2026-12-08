@@ -304,7 +304,10 @@ pub(super) async fn process_file(
                     .upload_replacement_candidate(group.id, &upload)
                     .await
                 {
-                    Ok(Some((existing, attributes))) => {
+                    Ok(crate::services::library::UploadCandidate::Replace {
+                        existing,
+                        attributes,
+                    }) => {
                         if crate::services::library::is_managed_source_file(
                             &existing.filename,
                             existing.external_id.as_deref(),
@@ -400,7 +403,28 @@ pub(super) async fn process_file(
                             Err(error) => return Ok(process_error(stage, error)),
                         }
                     }
-                    Ok(None) => {
+                    Ok(crate::services::library::UploadCandidate::Reuse { file_id, sha256 }) => {
+                        match service
+                            .library()
+                            .reuse_file_for_task(task.id, item, group.id, file_id, &sha256, &upload)
+                            .await
+                        {
+                            Ok(Some(file)) => file,
+                            Ok(None) => return Ok(super::item_processors::waiting_for_error(
+                                item,
+                                UnifiedIngestError {
+                                    stage: "storage".to_string(),
+                                    dependency_key: None,
+                                    retryable: true,
+                                    message:
+                                        "the library file changed while this item was adopting it"
+                                            .to_string(),
+                                },
+                            )),
+                            Err(error) => return Ok(process_error(stage, error)),
+                        }
+                    }
+                    Ok(crate::services::library::UploadCandidate::FirstInsert) => {
                         // No committed file owns this identity: the atomic
                         // first insert creates the file, binds it to the item
                         // and claims its durable run in one transaction.
@@ -439,15 +463,16 @@ pub(super) async fn process_file(
                     }
                     Err(error) => return Ok(process_error(stage, error)),
                 }
-            }
-            record_stage(service.db(), item, PipelineProgressStage::Storage).await?;
-            match service
-                .library()
-                .prepare_file_for_task(group.id, upload, item.lease_token)
-                .await
-            {
-                Ok(file) => file,
-                Err(error) => return Ok(process_error(stage, error)),
+            } else {
+                record_stage(service.db(), item, PipelineProgressStage::Storage).await?;
+                match service
+                    .library()
+                    .prepare_file_for_task(group.id, upload, item.lease_token)
+                    .await
+                {
+                    Ok(file) => file,
+                    Err(error) => return Ok(process_error(stage, error)),
+                }
             }
         };
         set_file(service.db(), task.id, item, file.file_id).await?;

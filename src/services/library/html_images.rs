@@ -11,7 +11,7 @@ use rate_limiter::RateLimiter;
 use reqwest::Url;
 use scraper::{Html, Selector};
 
-use super::image_validation::{ImageLimits, validate_image};
+use super::image_validation::{ImageLimits, canonical_image_kind};
 use super::remote_proxy::RemoteHttpTransport;
 use super::{remote_download, streaming};
 use crate::domain_errors::DomainError;
@@ -46,7 +46,7 @@ pub(super) async fn prepare(
                 continue;
             }
             let cap = max_bytes.min(MAX_IMAGE_BYTES);
-            let (media_type, bytes) = if key.starts_with("data:") {
+            let bytes = if key.starts_with("data:") {
                 decode_data_image(&key, cap)?
             } else {
                 let limiter = limiter.ok_or_else(|| {
@@ -55,7 +55,6 @@ pub(super) async fn prepare(
                 let mut remote =
                     remote_download::open_image(&key, cap, trusted_proxy, limiter, transport)
                         .await?;
-                let media = remote.media_type.clone();
                 let mut sink = streaming::BoundedBytesSink::new(cap);
                 streaming::transfer(&mut remote, &mut sink, cap)
                     .await
@@ -70,9 +69,9 @@ pub(super) async fn prepare(
                             ))
                         }
                     })?;
-                (media, sink.into_bytes())
+                sink.into_bytes()
             };
-            let kind = validate_image("html-image", &media_type, &bytes, ImageLimits::new(cap))?;
+            let kind = canonical_image_kind(&bytes, ImageLimits::new(cap))?;
             let encoded_len = bytes
                 .len()
                 .checked_add(2)
@@ -148,7 +147,7 @@ fn image_key(source: &str, base: Option<&Url>) -> Result<String> {
     Ok(resolved.to_string())
 }
 
-fn decode_data_image(source: &str, cap: usize) -> Result<(String, Bytes)> {
+fn decode_data_image(source: &str, cap: usize) -> Result<Bytes> {
     let (header, data) = source
         .split_once(',')
         .ok_or_else(|| DomainError::invalid_argument("invalid inline HTML image"))?;
@@ -156,7 +155,7 @@ fn decode_data_image(source: &str, cap: usize) -> Result<(String, Bytes)> {
         .strip_prefix("data:")
         .and_then(|header| header.strip_suffix(";base64"))
         .ok_or_else(|| DomainError::invalid_argument("HTML data image must use base64"))?;
-    if super::LibraryImageKind::from_media_type(media).is_none() {
+    if !media.to_ascii_lowercase().starts_with("image/") {
         return Err(DomainError::invalid_argument("unsupported inline HTML image type").into());
     }
     let max_encoded = cap.saturating_add(2).saturating_div(3).saturating_mul(4);
@@ -169,7 +168,7 @@ fn decode_data_image(source: &str, cap: usize) -> Result<(String, Bytes)> {
     if bytes.len() > cap {
         return Err(size_error());
     }
-    Ok((media.to_owned(), Bytes::from(bytes)))
+    Ok(Bytes::from(bytes))
 }
 
 fn serialize_images(
