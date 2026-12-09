@@ -4,6 +4,18 @@ use uuid::Uuid;
 
 use super::LibraryFileSummary;
 
+pub enum UploadCandidate {
+    FirstInsert,
+    Reuse {
+        file_id: Uuid,
+        sha256: String,
+    },
+    Replace {
+        existing: Box<crate::domain::LibraryFileRecord>,
+        attributes: ReplacementFileAttributes,
+    },
+}
+
 /// The file attributes a replacement will publish together with its content.
 ///
 /// The projection mirrors the ordinary single-file update rules, so a changed

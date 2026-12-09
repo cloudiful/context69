@@ -191,6 +191,36 @@ pub(crate) fn validate_image(
     Ok(detected)
 }
 
+pub(crate) fn canonical_image_kind(
+    bytes: &[u8],
+    limits: ImageLimits,
+) -> anyhow::Result<LibraryImageKind> {
+    if bytes.len() > limits.max_encoded_bytes {
+        return Err(DomainError::payload_too_large(format!(
+            "HTML image exceeds the image size limit of {} bytes",
+            limits.max_encoded_bytes
+        ))
+        .into());
+    }
+    let kind = image_kind_from_bytes(bytes).ok_or_else(|| {
+        DomainError::invalid_argument("HTML image does not contain PNG, JPEG or WebP bytes")
+    })?;
+    validate_image("html-image", kind.media_type(), bytes, limits)?;
+    let mut image_limits = image::Limits::no_limits();
+    image_limits.max_image_width = Some(limits.max_dimension);
+    image_limits.max_image_height = Some(limits.max_dimension);
+    image_limits.max_alloc = Some(limits.max_decoded_bytes);
+    let mut reader = image::ImageReader::with_format(Cursor::new(bytes), image_format(kind));
+    reader.limits(image_limits);
+    reader.decode().map_err(|error| match error {
+        image::ImageError::Limits(_) => {
+            DomainError::payload_too_large("HTML image exceeds the decoded image limits")
+        }
+        other => DomainError::invalid_argument(format!("invalid {kind:?} image pixels: {other}")),
+    })?;
+    Ok(kind)
+}
+
 fn image_dimensions(
     filename: &str,
     kind: LibraryImageKind,

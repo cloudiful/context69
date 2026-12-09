@@ -1,5 +1,28 @@
 use super::*;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum UploadCandidateKind {
+    FirstInsert,
+    Reuse,
+    Replace,
+}
+
+fn decide_upload_identity(
+    existing: Option<(crate::contracts::LibraryIngestStatus, &str)>,
+    upload_sha256: &str,
+    source_released: bool,
+) -> UploadCandidateKind {
+    match existing {
+        None => UploadCandidateKind::FirstInsert,
+        Some((crate::contracts::LibraryIngestStatus::Succeeded, sha256))
+            if sha256 == upload_sha256 && !source_released =>
+        {
+            UploadCandidateKind::Reuse
+        }
+        Some(_) => UploadCandidateKind::Replace,
+    }
+}
+
 impl LibraryService {
     /// The committed existing file an ordinary upload would replace, plus the
     /// attributes the replacement will publish atomically.
@@ -16,7 +39,7 @@ impl LibraryService {
         &self,
         group_id: i64,
         upload: &UploadedLibraryFile,
-    ) -> Result<Option<(crate::domain::LibraryFileRecord, ReplacementFileAttributes)>> {
+    ) -> Result<UploadCandidate> {
         let (_, sha256) = self.prepare_uploaded_file(upload).await?;
         let requested_external_id = upload.options.metadata.external_id.as_deref();
         let existing = match requested_external_id {
@@ -32,7 +55,7 @@ impl LibraryService {
             }
         };
         let Some(existing) = existing else {
-            return Ok(None);
+            return Ok(UploadCandidate::FirstInsert);
         };
         super::file_kind_identity::ensure_external_id_replacement_kind(
             &existing.filename,
@@ -41,17 +64,32 @@ impl LibraryService {
             &upload.media_type,
             Some(&upload.bytes),
         )?;
-        if existing.ingest_status == crate::contracts::LibraryIngestStatus::Succeeded {
-            let same_content =
-                existing.sha256 == sha256 && !self.file_source_released(existing.id).await?;
-            if same_content {
-                return Ok(None);
+        let source_released = if existing.ingest_status
+            == crate::contracts::LibraryIngestStatus::Succeeded
+            && existing.sha256 == sha256
+        {
+            self.file_source_released(existing.id).await?
+        } else {
+            false
+        };
+        match decide_upload_identity(
+            Some((existing.ingest_status, &existing.sha256)),
+            &sha256,
+            source_released,
+        ) {
+            UploadCandidateKind::Reuse => Ok(UploadCandidate::Reuse {
+                file_id: existing.id,
+                sha256,
+            }),
+            UploadCandidateKind::Replace => {
+                let attributes = projected_upload_attributes(&existing, upload);
+                Ok(UploadCandidate::Replace {
+                    existing: Box::new(existing),
+                    attributes,
+                })
             }
+            UploadCandidateKind::FirstInsert => Ok(UploadCandidate::FirstInsert),
         }
-        Ok(Some((
-            existing.clone(),
-            projected_upload_attributes(&existing, upload),
-        )))
     }
 
     /// The projected attributes of an ordinary upload replacement.
@@ -62,6 +100,96 @@ impl LibraryService {
     ) -> ReplacementFileAttributes {
         projected_upload_attributes(existing, upload)
     }
+    pub(crate) async fn reuse_file_for_task(
+        &self,
+        task_id: Uuid,
+        item: &crate::db::ClaimedItem,
+        group_id: i64,
+        file_id: Uuid,
+        sha256: &str,
+        upload: &UploadedLibraryFile,
+    ) -> Result<Option<LibraryFileSummary>> {
+        self.ensure_upload_folder(group_id, upload).await?;
+        let fence = crate::library_store::TaskWriteFence::from_claimed_item(item)?;
+        let mut write = self.store.begin_task_write(fence).await?;
+        let metadata = &upload.options.metadata;
+        let mirror = if metadata.is_empty() {
+            None
+        } else {
+            Some(
+                self.prepare_file_metadata_mutation(write.connection())
+                    .await?,
+            )
+        };
+        crate::db::lock_file_processing_slots(write.connection(), &[file_id]).await?;
+        let current = self
+            .store
+            .lock_file_source_lifecycle(write.connection(), file_id)
+            .await?;
+        let eligible = current.is_some_and(|current| {
+            current.group_id == group_id
+                && current.ingest_status == "succeeded"
+                && current.sha256 == sha256
+                && current.source_released_at.is_none()
+        });
+        if !eligible
+            || self
+                .db
+                .file_has_active_unresolved_run_in(write.connection(), file_id, Some(item.id))
+                .await?
+        {
+            write.rollback().await;
+            return Ok(None);
+        }
+        if let Some(directive) = upload.options.translation.as_ref() {
+            self.store
+                .set_file_translation_directive_in(write.connection(), file_id, Some(directive))
+                .await?;
+        }
+        let file = if let Some(mirror) = mirror {
+            self.apply_file_business_metadata_guarded_in(
+                write.connection(),
+                file_id,
+                metadata,
+                mirror,
+            )
+            .await?
+        } else {
+            self.store
+                .lock_file_on(write.connection(), file_id)
+                .await?
+                .ok_or_else(|| DomainError::not_found(format!("unknown file {file_id}")))?
+        };
+        if !self
+            .db
+            .set_task_item_file_in(
+                write.connection(),
+                crate::db::TaskItemFileFence {
+                    task_id,
+                    item_id: item.id,
+                    token: fence.token(),
+                    execution_task_id: fence.execution_task_id(),
+                    execution_generation: fence.generation(),
+                },
+                file_id,
+            )
+            .await?
+        {
+            write.rollback().await;
+            return Err(DomainError::conflict(
+                "the task item lease was lost while reusing its file",
+            )
+            .into());
+        }
+        if !write.commit().await? {
+            return Err(DomainError::conflict(
+                "the task item grant no longer authorizes file reuse",
+            )
+            .into());
+        }
+        Ok(Some(file_to_summary(&file)))
+    }
+
     pub async fn prepare_file_for_task(
         &self,
         group_id: i64,
@@ -676,7 +804,31 @@ mod tests {
     use crate::contracts::IngestOptions;
     use crate::services::library::{LibraryImageKind, UploadedLibraryFile};
 
-    use super::validate_image_uploaded_file;
+    use super::{UploadCandidateKind, decide_upload_identity, validate_image_uploaded_file};
+
+    #[test]
+    fn upload_identity_reuses_only_succeeded_identical_retained_content() {
+        use crate::contracts::LibraryIngestStatus::{Failed, Succeeded};
+
+        assert_eq!(
+            decide_upload_identity(Some((Succeeded, "same")), "same", false),
+            UploadCandidateKind::Reuse,
+        );
+        assert_eq!(
+            decide_upload_identity(None, "same", false),
+            UploadCandidateKind::FirstInsert,
+        );
+        for (status, digest, released) in [
+            (Succeeded, "same", true),
+            (Succeeded, "different", false),
+            (Failed, "same", false),
+        ] {
+            assert_eq!(
+                decide_upload_identity(Some((status, digest)), "same", released),
+                UploadCandidateKind::Replace,
+            );
+        }
+    }
 
     fn png_bytes() -> Vec<u8> {
         let pixels = image::RgbaImage::from_pixel(1, 1, image::Rgba([1, 2, 3, 255]));
