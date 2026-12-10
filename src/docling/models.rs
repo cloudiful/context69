@@ -12,8 +12,6 @@ use crate::docling::error::DoclingError;
 /// The PDF backend every PDF submission requests explicitly.
 pub(crate) const PDF_BACKEND: &str = "pypdfium2";
 
-pub(crate) const STANDARD_PIPELINE: &str = "standard";
-
 /// The input formats this client converts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum InputFormat {

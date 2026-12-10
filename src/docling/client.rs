@@ -19,9 +19,8 @@ use crate::docling::DoclingConfig;
 use crate::docling::error::{DoclingError, DoclingLimitKind};
 use crate::docling::models::{
     ConvertedDocument, InputFormat, OutputFormat, PDF_BACKEND, ParsedResult, RemoteTaskSummary,
-    STANDARD_PIPELINE, SubmitRequest, TaskStatusObservation, enrichment_form_fields,
-    parse_cancel_response, parse_result, parse_status_response, parse_task_list, parse_task_post,
-    parse_task_status,
+    SubmitRequest, TaskStatusObservation, enrichment_form_fields, parse_cancel_response,
+    parse_result, parse_status_response, parse_task_list, parse_task_post, parse_task_status,
 };
 use crate::docling::task_id::{encode_task_id_segment, validate_task_id};
 
@@ -437,7 +436,6 @@ fn build_form(request: &SubmitRequest<'_>) -> Result<multipart::Form, DoclingErr
     let mut form = multipart::Form::new()
         .part("files", part)
         .text("target_type", "inbody")
-        .text("pipeline", STANDARD_PIPELINE)
         .text("from_formats", request.input_format.as_from_formats())
         // Every conversion names the image export mode explicitly, with or
         // without a VLM bundle: the remote then exports placeholders instead
@@ -459,14 +457,12 @@ fn build_form(request: &SubmitRequest<'_>) -> Result<multipart::Form, DoclingErr
     if request.input_format == InputFormat::Html {
         form = form.text("include_images", "true");
     }
-    // The OCR preset and both enrichment toggles are conversion settings of
-    // their own: they are named for every PDF and DOCX submission, with or
-    // without a VLM bundle, so a disabled toggle reaches the remote explicitly.
     if let Some(fields) = enrichment_form_fields(request)? {
         if request.input_format != InputFormat::Html {
-            form = form
-                .text("ocr_preset", fields.ocr_preset)
-                .text("do_ocr", bool_value(fields.do_ocr));
+            form = form.text("do_ocr", bool_value(fields.do_ocr));
+            if fields.do_ocr {
+                form = form.text("ocr_preset", fields.ocr_preset);
+            }
         }
         form = form
             .text(
@@ -657,7 +653,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_enabled_pdf_submission_names_the_standard_pipeline_once() {
+    async fn the_enabled_pdf_submission_omits_the_pipeline_field() {
         let bytes = Bytes::from_static(b"%PDF-1.7\n");
         let outputs = [OutputFormat::Md];
         let submission = SubmitRequest {
@@ -677,7 +673,7 @@ mod tests {
 
         let body = form_body(&submission).await;
 
-        assert_field(&body, "pipeline", "standard");
+        assert_no_field(&body, "pipeline");
         assert_field(&body, "target_type", "inbody");
         assert_field(&body, "from_formats", "pdf");
         assert_field(&body, "to_formats", "md");
@@ -692,11 +688,9 @@ mod tests {
         assert_no_field(&body, "vlm_pipeline_custom_config");
         assert_no_field(&body, "picture_description_custom_config");
         assert_no_field(&body, "code_formula_custom_config");
-        let pipeline_field = b"name=\"pipeline\"";
-        let first = find(&body, pipeline_field).expect("the pipeline field should be on the wire");
         assert!(
-            find(&body[first + 1..], pipeline_field).is_none(),
-            "the pipeline field should appear exactly once"
+            find(&body, b"name=\"pipeline\"").is_none(),
+            "the wire body should not carry the pipeline field"
         );
     }
 
@@ -721,7 +715,7 @@ mod tests {
 
         let body = form_body(&submission).await;
 
-        assert_field(&body, "pipeline", "standard");
+        assert_no_field(&body, "pipeline");
         assert_field(&body, "do_ocr", "false");
         assert_field(&body, "do_picture_description", "false");
         assert_field(&body, "do_code_enrichment", "false");
@@ -730,7 +724,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_docx_submission_names_the_standard_pipeline_without_a_pdf_backend() {
+    async fn the_docx_submission_omits_the_pipeline_field_without_a_pdf_backend() {
         let bytes = Bytes::from_static(b"docx-bytes");
         let outputs = [OutputFormat::Md];
         let submission = SubmitRequest {
@@ -750,14 +744,14 @@ mod tests {
 
         let body = form_body(&submission).await;
 
-        assert_field(&body, "pipeline", "standard");
+        assert_no_field(&body, "pipeline");
         assert_field(&body, "from_formats", "docx");
         assert_field(&body, "do_ocr", "true");
         assert_no_field(&body, "pdf_backend");
     }
 
     #[tokio::test]
-    async fn the_xlsx_submission_names_the_standard_pipeline_without_enrichment() {
+    async fn the_xlsx_submission_omits_the_pipeline_field_without_enrichment() {
         let bytes = Bytes::from_static(b"xlsx-bytes");
         let outputs = [OutputFormat::Json];
         let submission = SubmitRequest {
@@ -777,7 +771,7 @@ mod tests {
 
         let body = form_body(&submission).await;
 
-        assert_field(&body, "pipeline", "standard");
+        assert_no_field(&body, "pipeline");
         assert_field(&body, "from_formats", "xlsx");
         assert_field(&body, "to_formats", "json");
         assert_no_field(&body, "ocr_preset");
@@ -813,7 +807,7 @@ mod tests {
 
         let body = form_body(&submission).await;
 
-        assert_field(&body, "pipeline", "standard");
+        assert_no_field(&body, "pipeline");
         assert_field(&body, "do_picture_description", "true");
         assert_field(&body, "picture_description_preset", "minimax");
         assert_no_field(&body, "picture_description_custom_config");
@@ -878,7 +872,7 @@ mod tests {
 
         let body = form_body(&submission).await;
 
-        assert_field(&body, "pipeline", "standard");
+        assert_no_field(&body, "pipeline");
         assert_field(&body, "do_picture_description", "true");
         assert_no_field(&body, "picture_description_preset");
         let picture_config = field_json(&body, "picture_description_custom_config")
