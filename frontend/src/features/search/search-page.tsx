@@ -64,6 +64,10 @@ export function SearchPage() {
     };
   }, [searchParamsString]);
   const urlFilters = urlState.filters;
+  const appliedAdvancedCount = Number(Boolean(urlState.filters.publishedAfter))
+    + Number(Boolean(urlState.filters.publishedBefore))
+    + Number(urlState.filters.sort !== "relevance")
+    + Number(urlState.filters.limit !== 8);
   const urlNavigation = urlState.navigation;
   const identity = useMemo(
     () => searchIdentity(urlFilters, urlNavigation),
@@ -280,6 +284,7 @@ export function SearchPage() {
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col gap-2 overflow-x-hidden overflow-y-auto">
       <SearchForm
+        appliedAdvancedCount={appliedAdvancedCount}
         filters={draft}
         sources={sourcesQuery.data?.items ?? []}
         groups={groupsQuery.data?.items ?? []}
