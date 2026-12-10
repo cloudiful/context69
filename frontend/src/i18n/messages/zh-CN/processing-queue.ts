@@ -213,6 +213,27 @@ export const processingQueue = {
     remoteStatus: "转换服务：{status}",
     refreshFailed: "实时刷新失败，当前显示上一次已知的进度",
   },
+  pipeline: {
+    title: "处理进度",
+    inspect: "查看进度：{stage}，{status}",
+    allFiles: "全部文件 · 任务总计",
+    currentFile: "当前文件",
+    current: "当前",
+    unlocated: "进度暂不可用",
+    converter: "远端转换服务",
+    remoteUnknown: "未知转换状态（{status}）",
+    currentCounts: "当前文件计数",
+    pausedAt: "暂停时间",
+    embedding: "向量化",
+    nodes: {
+      input: "下载 / 存储", parse: "解析 / 转换", chunks: "分块 / 向量化",
+      index: "索引", finalize: "收尾 / 后处理", delete: "删除", sync: "同步", translate: "翻译",
+    },
+    remote: {
+      pending: "等待转换服务", started: "转换中", success: "转换已结束",
+      partial_success: "部分转换完成", failure: "转换失败", skipped: "已跳过转换", cancelled: "转换已取消",
+    },
+  },
   details: {
   },
   diagnose: {
@@ -256,6 +277,7 @@ export const processingQueue = {
     source_sync: "来源同步",
     text_batch: "文本",
     file_batch: "文件",
+    image_batch: "图片",
     url_batch: "URL",
     delete_batch: "删除",
     translation: "翻译",

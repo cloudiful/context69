@@ -13,18 +13,20 @@ import { formatTimestamp } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { QueueExpandedRow } from "./queue-expanded-row";
+import { QueueProgress } from "./queue-progress";
 import { QueueHeaderFilter, type QueueFilterOption } from "./queue-filters";
 import {
   ACTIVE_STATUSES, QUEUE_DEPENDENCY_VALUES, QUEUE_STAGE_FILTER_VALUES, QUEUE_WAITING_REASON_VALUES,
   TASK_KIND_VALUES, canPauseTask, canResumeTask, failureStageLabel, isPauseRequested,
-  isRecoverableTask, isSourceRerunnableTask, itemProgressView, libraryDependencyLabel,
-  progressCountText, taskElapsedDuration, taskElapsedTicks, taskFileName, taskStageLabel,
+  isRecoverableTask, isSourceRerunnableTask, libraryDependencyLabel,
+  taskElapsedDuration, taskElapsedTicks, taskFileName, taskStageLabel,
   taskSubject, PROCESSING_STATUS_FILTERS,
 } from "./queue-helpers";
 import type { QueueScope } from "./queue-updates";
 import { useElapsedNow } from "./use-elapsed";
 
 const TIME_SORT_FIELDS: readonly TaskSortBy[] = ["created_at", "updated_at"];
+const progressCell: ColumnDef<typeof dataTableFeatures, TaskResponse>["cell"] = ({ row }) => <QueueProgress task={row.original} />;
 
 export interface QueueTableProps {
   items: TaskResponse[];
@@ -177,19 +179,7 @@ export function QueueTable({ items, loading, scope, expanded, isActing, isSelect
         onWaitingReasonFilter(value);
         if (value !== "dependency") onDependencyFilter(null);
       } })} />,
-      cell: ({ row: { original: task } }) => {
-        const focusProgress = itemProgressView(t, task.focus_progress);
-        const focusCountText = focusProgress ? progressCountText(t, focusProgress.chunks, "chunks") ?? progressCountText(t, focusProgress.batches, "batches") : null;
-        return <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground" data-testid="queue-progress">
-          <span className="whitespace-nowrap font-mono">{t("processingQueue.filesProgress", { succeeded: task.progress.succeeded, total: task.progress.total })}</span>
-          {task.progress.running ? <span className="whitespace-nowrap">{t("processingQueue.statuses.running")} {task.progress.running}</span> : null}
-          {task.progress.waiting ? <span className="whitespace-nowrap">{t("processingQueue.statuses.waiting")} {task.progress.waiting}</span> : null}
-          {task.progress.queued ? <span className="whitespace-nowrap">{t("processingQueue.statuses.queued")} {task.progress.queued}</span> : null}
-          {task.progress.failed ? <span className="whitespace-nowrap text-destructive">{t("processingQueue.statuses.failed")} {task.progress.failed}</span> : null}
-          {focusCountText ? <span className="whitespace-nowrap" data-testid="queue-focus-progress">{focusCountText}</span> : null}
-          {focusProgress?.remoteStatus ? <span className="whitespace-nowrap">{t("processingQueue.itemProgress.remoteStatus", { status: focusProgress.remoteStatus })}</span> : null}
-        </div>;
-      },
+      cell: progressCell,
     },
   );
   columns.push(
@@ -217,7 +207,7 @@ export function QueueTable({ items, loading, scope, expanded, isActing, isSelect
       const field = header.column.id as TaskSortBy;
       const sortable = ["kind", "group_path", "status", "stage", "created_at", "updated_at"].includes(field);
       const state = sortable ? sortState(field) : "none";
-      return { className: cn("bg-muted", ["selection", "expand"].includes(header.column.id) && "w-10"), "aria-sort": sortable ? state === "asc" ? "ascending" : state === "desc" ? "descending" : "none" : undefined, title: header.column.id === "elapsed" ? t("processingQueue.elapsedHint") : undefined };
+      return { className: cn("whitespace-nowrap bg-muted", ["selection", "expand"].includes(header.column.id) && "w-10", header.column.id === "error" && "min-w-24"), "aria-sort": sortable ? state === "asc" ? "ascending" : state === "desc" ? "descending" : "none" : undefined, title: header.column.id === "elapsed" ? t("processingQueue.elapsedHint") : undefined };
     },
     rowProps: ({ original: task }) => ({ "data-testid": "queue-task-row", "data-state": expanded[task.task_id] === true ? "open" : "closed" }),
     renderDetail: ({ original: task }) => expanded[task.task_id] === true ? <QueueExpandedRow task={task} active={ACTIVE_STATUSES.includes(task.status)} isActing={isActing(task)} onRetry={onRecover} /> : null,

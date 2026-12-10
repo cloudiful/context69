@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { TaskItemResponse } from "@/services/api";
 
 import { itemProgressView, progressCountText, progressPercent } from "./queue-helpers";
+import { remoteProgressLabel } from "./queue-progress-model";
 
 /**
  * Stage-local progress for one task item. Counters come straight from the
@@ -40,7 +41,7 @@ export function QueueItemProgress({ progress }: { progress?: TaskItemResponse["p
         : null}
       {countText ? <span>{countText}</span> : null}
       {view.remoteStatus
-        ? <span>{t("processingQueue.itemProgress.remoteStatus", { status: view.remoteStatus })}</span>
+        ? <span>{t("processingQueue.itemProgress.remoteStatus", { status: remoteProgressLabel(t, view.remoteStatus) })}</span>
         : null}
     </div>
   );
