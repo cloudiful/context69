@@ -27,9 +27,7 @@ export function QueueProgress({ task }: { task: TaskResponse }) {
   const stateLabel = paused ? t(`processingQueue.pauseStates.${task.pause_state}`) : t(`processingQueue.statuses.${task.status}`);
   const stageLabel = model.stage === "embedding" ? t("processingQueue.pipeline.embedding") : taskStageLabel(t, task);
   const remote = model.stage === "docling" ? model.focus?.remoteStatus : null;
-  const currentLabel = remote ? remoteProgressLabel(t, remote) : stageLabel;
-  const heading = model.completed ? stateLabel : currentLabel;
-  const inspectLabel = t("processingQueue.pipeline.inspect", { stage: currentLabel, status: stateLabel });
+  const inspectLabel = t("processingQueue.pipeline.inspect", { stage: stageLabel, status: stateLabel });
   const counts = [progressCountText(t, model.focus?.chunks ?? null, "chunks"), progressCountText(t, model.focus?.batches ?? null, "batches")].filter(Boolean);
   const statuses = ["running", "waiting", "queued", "failed", "cancelled"] as const;
   const aggregate = statuses.filter((status) => task.progress[status] > 0 && (!terminal || status === "failed" || status === "cancelled"));
@@ -57,8 +55,8 @@ export function QueueProgress({ task }: { task: TaskResponse }) {
     </PopoverTrigger>
     <PopoverContent align="start" collisionPadding={12} aria-labelledby={titleId} className="max-h-[min(42rem,var(--radix-popover-content-available-height))] w-[23rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto p-4 motion-reduce:data-open:animate-none motion-reduce:data-closed:animate-none" onClick={(event) => event.stopPropagation()}>
       <div className="flex items-start justify-between gap-3">
-        <h2 id={titleId} className="min-w-0 break-words font-semibold">{heading}</h2>
-        {!model.completed ? <span className={cn("shrink-0 rounded border px-1.5 py-0.5 text-xs", task.status === "failed" && "text-destructive")}>{stateLabel}</span> : null}
+        <h2 id={titleId} className="min-w-0 break-words font-semibold">{t("processingQueue.pipeline.title")}</h2>
+        <span className={cn("shrink-0 rounded border px-1.5 py-0.5 text-xs", task.status === "failed" && "text-destructive")}>{stateLabel}</span>
       </div>
       <section className="space-y-2">
         <div className="space-y-1">
@@ -70,15 +68,12 @@ export function QueueProgress({ task }: { task: TaskResponse }) {
             const current = index === model.current && !model.completed;
             return <li key={node} className="relative flex items-center gap-2 py-1.5" aria-current={current ? "step" : undefined}>
               {index < model.nodes.length - 1 ? <span className="absolute top-8 bottom-[-0.25rem] left-3 w-px bg-border" aria-hidden="true" /> : null}
-              {nodeIcon(node, index)}<span className="text-sm">{nodeLabel(node)}</span>
+              {nodeIcon(node, index)}<div className="min-w-0 flex-1"><span className="text-sm">{nodeLabel(node)}</span>{current && node === "parse" && remote ? <p className="break-words text-xs text-muted-foreground">{remoteProgressLabel(t, remote)}</p> : null}</div>
               {current ? <span className="ml-auto flex shrink-0 items-center gap-1 text-xs font-medium"><Circle className="size-2 fill-current" aria-hidden="true" />{t("processingQueue.pipeline.current")}</span> : null}
             </li>;
           })}
         </ol>
-        <p className="text-xs text-muted-foreground">{t("processingQueue.pipeline.sequenceHint")}</p>
-        {model.current < 0 && !model.completed ? <p className="break-words text-xs text-muted-foreground">{t("processingQueue.pipeline.unlocated")}{model.stage ? ` (${model.stage})` : ""}</p> : null}
-        {model.focusMismatch ? <p className="text-xs text-muted-foreground">{t("processingQueue.pipeline.focusMismatch")}</p> : null}
-        {remote && ["success", "partial_success"].includes(remote) && !terminal ? <p className="text-xs text-muted-foreground">{t("processingQueue.pipeline.conversionNotComplete")}</p> : null}
+        {model.current < 0 && !model.completed ? <p className="text-xs text-muted-foreground">{t("processingQueue.pipeline.unlocated")}</p> : null}
         {counts.length ? <p className="text-xs" data-testid="queue-focus-progress">{counts.join(" · ")}</p> : null}
         {!terminal && !paused && model.focus?.lastProgressAt ? <p className="text-xs text-muted-foreground">{t("processingQueue.itemProgress.lastProgressAt")}: {formatTimestamp(model.focus.lastProgressAt)}</p> : null}
       </section>
