@@ -1,5 +1,7 @@
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuPortal, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuTrigger, MenuTriggerButton, RowContextMenuTrigger } from "@cloudiful/ui/menu";
+import { useTable, type CellContext, type ColumnDef } from "@tanstack/react-table";
 import { Info, Plus } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
@@ -17,7 +19,8 @@ import {
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsBlock, SettingsSection } from "@/components/common/settings-section";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { dataTableFeatures, renderTable } from "@/components/common/data-table";
+import { useResolvedTheme } from "@/hooks/use-preferences";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SettingsGate } from "@/features/settings/settings-gate";
@@ -34,6 +37,12 @@ import type { PersonalAccessTokenResponse } from "@/services/api";
 import { PersonalAccessTokenDialog, type PersonalAccessTokenFormValue } from "./personal-access-token-dialog";
 import { resolveGroupLabels, useGroupLabelCache } from "./personal-access-token-group-labels";
 
+const TokenActionsContext = createContext<(token: PersonalAccessTokenResponse) => ReactNode>(() => null);
+
+function TokenActionsCell({ row }: CellContext<typeof dataTableFeatures, PersonalAccessTokenResponse, unknown>) {
+  return useContext(TokenActionsContext)(row.original);
+}
+
 function statusOf(token: PersonalAccessTokenResponse) {
   if (token.revoked_at) {
     return { labelKey: "settings.personalAccessTokens.statusRevoked", variant: "destructive" as const };
@@ -47,6 +56,7 @@ function statusOf(token: PersonalAccessTokenResponse) {
 export function AccessTokensSection() {
   const { t } = useTranslation();
   const { tokens } = useSettings();
+  const theme = useResolvedTheme();
   const { user } = useAuthSession();
   const userKey = user ? String(user.user_id) : "anonymous";
   const groupLabels = useGroupLabelCache(userKey);
@@ -142,6 +152,49 @@ export function AccessTokensSection() {
     }
   }
 
+  function menuItems(token: PersonalAccessTokenResponse, context: boolean) {
+    const Item = context ? ContextMenuItem : DropdownMenuItem;
+    return <>
+      <Item disabled={tokens.busyAction !== null} onSelect={() => openEdit(token)}>{t("settings.personalAccessTokens.editAction")}</Item>
+      <Item disabled={tokens.busyAction !== null} onSelect={() => openRotate(token)}>{t("settings.personalAccessTokens.rotateAction")}</Item>
+      <Item data-variant="destructive" disabled={tokens.busyAction !== null || token.revoked_at != null} onSelect={() => setRevokeTarget(token)}>{t("settings.personalAccessTokens.revokeAction")}</Item>
+    </>;
+  }
+
+  function renderActions(token: PersonalAccessTokenResponse) {
+    return <DropdownMenu>
+      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme={theme} aria-label={`${t("common.actions")}: ${token.name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
+      <DropdownMenuPortal><DropdownMenuContent data-theme={theme} align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(token, false)}</DropdownMenuContent></DropdownMenuPortal>
+    </DropdownMenu>;
+  }
+
+  const columns: ColumnDef<typeof dataTableFeatures, PersonalAccessTokenResponse>[] = [
+    { id: "name", header: t("settings.personalAccessTokens.name"), cell: ({ row: { original: token } }) => <div className="grid gap-0.5"><span className="font-medium">{token.name}</span><span className="font-mono text-xs text-muted-foreground">{token.display_prefix}…</span></div> },
+    { id: "scopes", header: t("settings.personalAccessTokens.scopes"), cell: ({ row }) => <div className="flex max-w-48 flex-wrap gap-1">{row.original.scopes.map((scope) => <Badge key={scope} variant="outline">{t(`settings.personalAccessTokens.scopeLabel.${scope}`)}</Badge>)}</div> },
+    { id: "groups", header: t("settings.personalAccessTokens.groupRange"), cell: ({ row: { original: token } }) => {
+      const groupIds = token.group_scope.mode === "groups" ? token.group_scope.group_ids : [];
+      return token.group_scope.mode === "all" ? <span className="text-sm">{t("settings.personalAccessTokens.groupRangeAll")}</span> : <Tooltip>
+        <TooltipTrigger asChild><button type="button" className="max-w-56 rounded text-left text-sm underline decoration-dotted underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring"><span className="line-clamp-2">{groupRangeSummary(groupIds)}</span></button></TooltipTrigger>
+        <TooltipContent><div className="grid gap-0.5"><span className="font-medium">{t("settings.personalAccessTokens.groupRangeCount", { count: groupIds.length })}</span>{groupIds.map((id) => {
+          const label = groupLabels.get(id);
+          return <span key={id}>{label ? `${label.name} — ${label.path}` : t("settings.personalAccessTokens.groupFallback", { id })}</span>;
+        })}</div></TooltipContent>
+      </Tooltip>;
+    } },
+    { id: "created_at", header: t("settings.personalAccessTokens.createdAt"), cell: ({ row }) => <span className="whitespace-nowrap">{formatTimestamp(row.original.created_at)}</span> },
+    { id: "expires_at", header: t("settings.personalAccessTokens.expiresAt"), cell: ({ row }) => <span className="whitespace-nowrap">{formatTimestamp(row.original.expires_at)}</span> },
+    { id: "last_used_at", header: t("settings.personalAccessTokens.lastUsedAt"), cell: ({ row: { original: token } }) => !token.last_used_at ? <span className="text-sm text-muted-foreground">{t("settings.personalAccessTokens.neverUsed")}</span> : <div className="flex flex-wrap items-center gap-1 whitespace-nowrap">
+      <span>{token.last_used_precision === "exact" ? formatTimestamp(token.last_used_at) : formatDate(token.last_used_at, UTC_TIME_ZONE)}</span>
+      {token.last_used_precision === "exact" ? null : <Tooltip><TooltipTrigger asChild><Badge variant="outline" className="cursor-default text-[10px]">{t("settings.personalAccessTokens.lastUsedLegacyDay")}</Badge></TooltipTrigger><TooltipContent>{t("settings.personalAccessTokens.lastUsedLegacyHint")}</TooltipContent></Tooltip>}
+    </div> },
+    { id: "status", header: t("settings.personalAccessTokens.status"), cell: ({ row }) => {
+      const status = statusOf(row.original);
+      return <Badge variant={status.variant} className="whitespace-nowrap">{t(status.labelKey)}</Badge>;
+    } },
+    { id: "actions", header: "", cell: TokenActionsCell },
+  ];
+  const table = useTable({ features: dataTableFeatures, data: tokens.items, columns, getRowId: (token) => String(token.token_id) });
+
   const dialogBusy = tokens.busyAction === "create" || tokens.busyAction === "update";
 
   return (
@@ -174,160 +227,15 @@ export function AccessTokensSection() {
       <SettingsGate>
         <div className="grid gap-3">
           <SettingsBlock compact>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("settings.personalAccessTokens.name")}</TableHead>
-                    <TableHead>{t("settings.personalAccessTokens.scopes")}</TableHead>
-                    <TableHead>{t("settings.personalAccessTokens.groupRange")}</TableHead>
-                    <TableHead>{t("settings.personalAccessTokens.createdAt")}</TableHead>
-                    <TableHead>{t("settings.personalAccessTokens.expiresAt")}</TableHead>
-                    <TableHead>{t("settings.personalAccessTokens.lastUsedAt")}</TableHead>
-                    <TableHead>{t("settings.personalAccessTokens.status")}</TableHead>
-                    <TableHead>{t("settings.personalAccessTokens.actions")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {tokens.items.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={8} className="text-sm text-muted-foreground">
-                        {tokens.loading
-                          ? t("common.loading")
-                          : t("settings.personalAccessTokens.empty")}
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    tokens.items.map((token) => {
-                      const status = statusOf(token);
-                      const groupIds = token.group_scope.mode === "groups" ? token.group_scope.group_ids : [];
-                      return (
-                        <TableRow key={token.token_id}>
-                          <TableCell>
-                            <div className="grid gap-0.5">
-                              <span className="font-medium">{token.name}</span>
-                              <span className="font-mono text-xs text-muted-foreground">{token.display_prefix}…</span>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex max-w-48 flex-wrap gap-1">
-                              {token.scopes.map((scope) => (
-                                <Badge key={scope} variant="outline">
-                                  {t(`settings.personalAccessTokens.scopeLabel.${scope}`)}
-                                </Badge>
-                              ))}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            {token.group_scope.mode === "all" ? (
-                              <span className="text-sm">{t("settings.personalAccessTokens.groupRangeAll")}</span>
-                            ) : (
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <button
-                                    type="button"
-                                    className="max-w-56 rounded text-left text-sm underline decoration-dotted underline-offset-2 focus-visible:ring-2 focus-visible:ring-ring"
-                                  >
-                                    <span className="line-clamp-2">{groupRangeSummary(groupIds)}</span>
-                                  </button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <div className="grid gap-0.5">
-                                    <span className="font-medium">
-                                      {t("settings.personalAccessTokens.groupRangeCount", { count: groupIds.length })}
-                                    </span>
-                                    {groupIds.map((id) => {
-                                      const label = groupLabels.get(id);
-                                      return (
-                                        <span key={id}>
-                                          {label
-                                            ? `${label.name} — ${label.path}`
-                                            : t("settings.personalAccessTokens.groupFallback", { id })}
-                                        </span>
-                                      );
-                                    })}
-                                  </div>
-                                </TooltipContent>
-                              </Tooltip>
-                            )}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">{formatTimestamp(token.created_at)}</TableCell>
-                          <TableCell className="whitespace-nowrap">{formatTimestamp(token.expires_at)}</TableCell>
-                          <TableCell>
-                            {token.last_used_at ? (
-                              (() => {
-                                const precise = token.last_used_precision === "exact";
-                                return (
-                                  <div className="flex flex-wrap items-center gap-1 whitespace-nowrap">
-                                    <span>
-                                      {precise
-                                        ? formatTimestamp(token.last_used_at)
-                                        : formatDate(token.last_used_at, UTC_TIME_ZONE)}
-                                    </span>
-                                    {precise ? null : (
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <Badge variant="outline" className="cursor-default text-[10px]">
-                                            {t("settings.personalAccessTokens.lastUsedLegacyDay")}
-                                          </Badge>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                          {t("settings.personalAccessTokens.lastUsedLegacyHint")}
-                                        </TooltipContent>
-                                      </Tooltip>
-                                    )}
-                                  </div>
-                                );
-                              })()
-                            ) : (
-                              <span className="text-sm text-muted-foreground">
-                                {t("settings.personalAccessTokens.neverUsed")}
-                              </span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={status.variant} className="whitespace-nowrap">
-                              {t(status.labelKey)}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-wrap gap-1">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="xs"
-                                disabled={tokens.busyAction !== null}
-                                onClick={() => openEdit(token)}
-                              >
-                                {t("settings.personalAccessTokens.editAction")}
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="xs"
-                                disabled={tokens.busyAction !== null}
-                                onClick={() => openRotate(token)}
-                              >
-                                {t("settings.personalAccessTokens.rotateAction")}
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="destructive"
-                                size="xs"
-                                disabled={tokens.busyAction !== null || token.revoked_at != null}
-                                onClick={() => setRevokeTarget(token)}
-                              >
-                                {t("settings.personalAccessTokens.revokeAction")}
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+            <TokenActionsContext value={renderActions}>{renderTable(table, tokens.loading ? t("common.loading") : t("settings.personalAccessTokens.empty"), "personal-access-token-row", {
+              label: t("settings.personalAccessTokens.title"),
+              busy: tokens.loading,
+              headerProps: (header) => ({ className: header.column.id === "actions" ? "w-10" : undefined }),
+              wrapRow: ({ original: token }, rowElement) => <ContextMenu key={token.token_id}>
+                <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>
+                <ContextMenuPortal><ContextMenuContent data-theme={theme} onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(token, true)}</ContextMenuContent></ContextMenuPortal>
+              </ContextMenu>,
+            })}</TokenActionsContext>
             <TablePagination
               pagination={tokens.pagination}
               onPage={tokens.changePage}

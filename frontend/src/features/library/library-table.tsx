@@ -1,6 +1,7 @@
-import { useTable, type ColumnDef } from "@tanstack/react-table";
-import { ChevronDown, ChevronRight, FileText, MoreHorizontal, RefreshCcw, RefreshCw, Unlink, Users } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuPortal, ContextMenuSeparator, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuSeparator, DropdownMenuTrigger, MenuTriggerButton, RowContextMenuTrigger } from "@cloudiful/ui/menu";
+import { useTable, type CellContext, type ColumnDef } from "@tanstack/react-table";
+import { ChevronDown, ChevronRight, FileText, RefreshCcw, RefreshCw, Unlink, Users } from "lucide-react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
@@ -9,13 +10,19 @@ import { TablePagination } from "@/components/common/table-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useResolvedTheme } from "@/hooks/use-preferences";
 import { formatBytes, formatTimestamp } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { visibilityLabel } from "@/lib/visibility-label";
 import type { GroupPageResponse, GroupResponse, LibraryResourceSortBy, Pagination } from "@/services/api";
 
 import { canMutateEntry, libraryStatusLabel, type ExplorerEntry, type GroupExplorerEntry, type LibraryBrowserEntry } from "./library-model";
+
+const LibraryActionsContext = createContext<(entry: LibraryBrowserEntry) => ReactNode>(() => null);
+
+function LibraryActionsCell({ row }: CellContext<typeof dataTableFeatures, LibraryBrowserEntry, unknown>) {
+  return useContext(LibraryActionsContext)(row.original);
+}
 
 const TYPE_KEYS: Record<LibraryBrowserEntry["kind"], string> = {
   group: "groups.groupType",
@@ -77,29 +84,9 @@ export interface LibraryTableProps {
   canReprocess: (entry: ExplorerEntry) => boolean;
 }
 
-interface ContextMenuState {
-  x: number;
-  y: number;
-  entry: ExplorerEntry;
-}
-
 export function LibraryTable(props: LibraryTableProps) {
   const { t } = useTranslation();
-  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
-
-  useEffect(() => {
-    if (!contextMenu) return;
-    const close = () => setContextMenu(null);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
-    };
-    window.addEventListener("click", close);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("click", close);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [contextMenu]);
+  const theme = useResolvedTheme();
 
   const selectableEntries = useMemo(() => props.entries.filter(canMutateEntry), [props.entries]);
   const allSelected = selectableEntries.length > 0 && selectableEntries.every((entry) => props.selectedKeys.has(entry.key));
@@ -111,10 +98,38 @@ export function LibraryTable(props: LibraryTableProps) {
     else props.onPreviewEntry(entry);
   }
 
-  function openMenu(event: React.MouseEvent, entry: ExplorerEntry) {
-    event.preventDefault();
-    event.stopPropagation();
-    setContextMenu({ x: event.clientX, y: event.clientY, entry });
+  function menuItems(entry: LibraryBrowserEntry, context: boolean) {
+    const Item = context ? ContextMenuItem : DropdownMenuItem;
+    const Separator = context ? ContextMenuSeparator : DropdownMenuSeparator;
+    if (entry.kind === "group") return <>
+      <Item onSelect={() => props.onOpenGroup(entry.group)}>{t("common.open")}</Item>
+      <Item onSelect={() => props.onEditGroup(entry.group)}>{t("common.edit")}</Item>
+      <Item onSelect={() => props.onMoveGroup(entry.group)}>{t("common.move")}</Item>
+      <Separator />
+      <Item data-variant="destructive" onSelect={() => props.onDeleteGroup(entry.group)}>{t("common.delete")}</Item>
+    </>;
+    return <>
+      <Item onSelect={() => openEntry(entry)}>{entry.kind === "folder" ? t("common.open") : entry.isSourceConfigFile ? t("library.editSourceConfig") : t("library.preview")}</Item>
+      <Item onSelect={props.onRefresh}>{t("sources.refresh")}</Item>
+      {entry.kind === "folder" && entry.isSourceFolder ? <Item onSelect={() => props.onSyncSource(entry.id)}>{t("sources.sync")}</Item> : null}
+      {entry.kind === "file" && props.canRetryFile(entry) ? <Item disabled={props.retryingFileIds.includes(entry.id)} onSelect={() => props.onRetryFile(entry.id)}>{t("common.retry")}</Item> : null}
+      {entry.kind === "file" && props.canReprocess(entry) ? <Item disabled={props.reprocessingFileIds.includes(entry.id)} onSelect={() => props.onReprocessFile(entry.id)}>{t("library.reprocess")}</Item> : null}
+      {entry.kind === "file" && props.canRelease(entry) ? <Item disabled={props.releasingFileIds.includes(entry.id)} onSelect={() => props.onReleaseSource(entry.id, entry.name)}>{t("library.releaseSource")}</Item> : null}
+      {canMutateEntry(entry) ? <>
+        <Separator />
+        <Item onSelect={() => props.onMoveEntry(entry)}>{t("common.move")}</Item>
+        <Item data-variant="destructive" onSelect={() => props.onDeleteEntry(entry)}>{t("common.delete")}</Item>
+      </> : null}
+    </>;
+  }
+
+  function renderActions(entry: LibraryBrowserEntry) {
+    return <DropdownMenu>
+      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme={theme} aria-label={`${t("common.actions")}: ${entry.name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
+      <DropdownMenuPortal>
+        <DropdownMenuContent data-theme={theme} align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(entry, false)}</DropdownMenuContent>
+      </DropdownMenuPortal>
+    </DropdownMenu>;
   }
 
   function sortHeader(field: LibraryResourceSortBy, label: string) {
@@ -174,31 +189,8 @@ export function LibraryTable(props: LibraryTableProps) {
     { id: "updated_at", header: () => sortHeader("updated_at", t("library.updatedColumn")), cell: ({ row }) => <span className="whitespace-nowrap text-sm text-muted-foreground">{row.original.updatedAt ? formatTimestamp(row.original.updatedAt) : "-"}</span> },
     {
       id: "actions",
-      header: t("common.actions"),
-      cell: ({ row: { original: entry } }) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon-sm" aria-label={t("common.actions")}><MoreHorizontal aria-hidden="true" /></Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {entry.kind === "group" ? <>
-              <DropdownMenuItem onSelect={() => props.onOpenGroup(entry.group)}>{t("common.open")}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => props.onEditGroup(entry.group)}>{t("common.edit")}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => props.onMoveGroup(entry.group)}>{t("common.move")}</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => props.onDeleteGroup(entry.group)}>{t("common.delete")}</DropdownMenuItem>
-            </> : <>
-              <DropdownMenuItem onSelect={() => openEntry(entry)}>{entry.kind === "folder" ? t("common.open") : entry.isSourceConfigFile ? t("library.editSourceConfig") : t("library.preview")}</DropdownMenuItem>
-              {entry.kind === "folder" && entry.isSourceFolder ? <DropdownMenuItem onSelect={() => props.onSyncSource(entry.id)}>{t("sources.sync")}</DropdownMenuItem> : null}
-              {entry.kind === "file" && props.canReprocess(entry) ? <DropdownMenuItem onSelect={() => props.onReprocessFile(entry.id)}>{t("library.reprocess")}</DropdownMenuItem> : null}
-              {entry.kind === "file" && props.canRelease(entry) ? <DropdownMenuItem onSelect={() => props.onReleaseSource(entry.id, entry.name)}>{t("library.releaseSource")}</DropdownMenuItem> : null}
-              {canMutateEntry(entry) ? <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => props.onMoveEntry(entry)}>{t("common.move")}</DropdownMenuItem>
-                <DropdownMenuItem variant="destructive" onSelect={() => props.onDeleteEntry(entry)}>{t("common.delete")}</DropdownMenuItem>
-              </> : null}
-            </>}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ),
+      header: "",
+      cell: LibraryActionsCell,
     },
   ];
   const table = useTable({ features: dataTableFeatures, data: rows, columns, getRowId: (entry) => entry.key });
@@ -207,21 +199,7 @@ export function LibraryTable(props: LibraryTableProps) {
     ? t("library.noMatchingResources") : props.childSearchActive ? t("groups.noMatchingChildren") : t("library.emptyFolderMessage");
 
   return (
-    <div className="grid min-w-0 gap-2">
-      {contextMenu ? (
-        <div role="menu" aria-label={t("common.actions")} className="fixed z-50 grid w-56 gap-0.5 rounded-md border bg-popover p-1 text-popover-foreground shadow-md" style={{ left: contextMenu.x, top: contextMenu.y }}>
-          <button type="button" role="menuitem" className="rounded px-2 py-1.5 text-left text-sm hover:bg-accent" onClick={() => { openEntry(contextMenu.entry); setContextMenu(null); }}>{contextMenu.entry.kind === "file" && contextMenu.entry.isSourceConfigFile ? t("library.editSourceConfig") : contextMenu.entry.kind === "folder" ? t("library.openFolder") : t("library.preview")}</button>
-          <button type="button" role="menuitem" className="rounded px-2 py-1.5 text-left text-sm hover:bg-accent" onClick={() => { props.onRefresh(); setContextMenu(null); }}>{t("sources.refresh")}</button>
-          {contextMenu.entry.kind === "folder" && contextMenu.entry.isSourceFolder ? <button type="button" role="menuitem" className="rounded px-2 py-1.5 text-left text-sm hover:bg-accent" onClick={() => { props.onSyncSource(contextMenu.entry.id); setContextMenu(null); }}>{t("sources.sync")}</button> : null}
-          {contextMenu.entry.kind === "file" && props.canRetryFile(contextMenu.entry) ? <button type="button" role="menuitem" className="rounded px-2 py-1.5 text-left text-sm hover:bg-accent" onClick={() => { props.onRetryFile(contextMenu.entry.id as string); setContextMenu(null); }}>{t("common.retry")}</button> : null}
-          {contextMenu.entry.kind === "file" && props.canReprocess(contextMenu.entry) ? <button type="button" role="menuitem" className="rounded px-2 py-1.5 text-left text-sm hover:bg-accent" onClick={() => { props.onReprocessFile(contextMenu.entry.id as string); setContextMenu(null); }}>{t("library.reprocess")}</button> : null}
-          {contextMenu.entry.kind === "file" && props.canRelease(contextMenu.entry) ? <button type="button" role="menuitem" className="rounded px-2 py-1.5 text-left text-sm hover:bg-accent" onClick={() => { props.onReleaseSource(contextMenu.entry.id as string, contextMenu.entry.name); setContextMenu(null); }}>{t("library.releaseSource")}</button> : null}
-          {canMutateEntry(contextMenu.entry) ? <>
-            <button type="button" role="menuitem" className="rounded px-2 py-1.5 text-left text-sm hover:bg-accent" onClick={() => { props.onMoveEntry(contextMenu.entry); setContextMenu(null); }}>{t("common.move")}</button>
-            <button type="button" role="menuitem" className="rounded px-2 py-1.5 text-left text-sm text-destructive hover:bg-accent" onClick={() => { props.onDeleteEntry(contextMenu.entry); setContextMenu(null); }}>{t("common.delete")}</button>
-          </> : null}
-        </div>
-      ) : null}
+    <LibraryActionsContext value={renderActions}><div className="grid min-w-0 gap-2">
       {errorMessage ? <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-3 text-sm"><span>{errorMessage}</span><Button type="button" size="sm" variant="outline" onClick={props.onRefresh}>{t("common.retry")}</Button></div> : null}
       {renderTable(table, <span data-testid={!props.loading && !props.childrenUnavailable ? "library-empty" : undefined}>{emptyLabel}</span>, "library-entry-row", {
         label: t("library.filename"),
@@ -233,11 +211,16 @@ export function LibraryTable(props: LibraryTableProps) {
           "data-selected": props.selectedKeys.has(entry.key) ? "" : undefined,
           "data-folder-current": entry.kind === "folder" && entry.id === props.selectedFolderId ? "" : undefined,
           className: cn(props.selectedKeys.has(entry.key) && "bg-muted/50"),
-          onContextMenu: (event) => openMenu(event, entry),
         },
+        wrapRow: ({ original: entry }, rowElement) => <ContextMenu key={entry.key}>
+          <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>
+          <ContextMenuPortal>
+            <ContextMenuContent data-theme={theme} onClick={(event) => event.stopPropagation()}>{menuItems(entry, true)}</ContextMenuContent>
+          </ContextMenuPortal>
+        </ContextMenu>,
       })}
       {props.pagination ? <TablePagination pagination={props.pagination} onPage={props.onPage} onPageSize={props.onPageSize} /> : null}
       {props.childPage && props.childPage.pagination.total_pages > 1 ? <TablePagination pagination={props.childPage.pagination} onPage={props.onChildPage} onPageSize={props.onChildPageSize} /> : null}
-    </div>
+    </div></LibraryActionsContext>
   );
 }

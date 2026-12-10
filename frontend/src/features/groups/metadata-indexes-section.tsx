@@ -1,5 +1,7 @@
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuPortal, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuTrigger, MenuTriggerButton, RowContextMenuTrigger } from "@cloudiful/ui/menu";
+import { useTable, type CellContext, type ColumnDef } from "@tanstack/react-table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -18,14 +20,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { dataTableFeatures, renderTable } from "@/components/common/data-table";
+import { useResolvedTheme } from "@/hooks/use-preferences";
 import { apiClient } from "@/services/api";
 import type { CreateMetadataIndexRequest, MetadataIndexResponse } from "@/services/api";
 
@@ -36,6 +32,11 @@ const DATA_TYPES: MetadataDataType[] = ["keyword", "integer", "float", "boolean"
 const VALUE_KINDS: MetadataValueKind[] = ["scalar", "array"];
 const PAGE_SIZE = 50;
 const MAX_POLLS = 20;
+const MetadataActionsContext = createContext<(row: MetadataIndexResponse) => ReactNode>(() => null);
+
+function MetadataActionsCell({ row }: CellContext<typeof dataTableFeatures, MetadataIndexResponse, unknown>) {
+  return useContext(MetadataActionsContext)(row.original);
+}
 
 function statusTone(status: MetadataIndexResponse["status"]): StatusTone {
   switch (status) {
@@ -60,6 +61,7 @@ export function MetadataIndexesSection({
   canManage: boolean;
 }) {
   const { t } = useTranslation();
+  const theme = useResolvedTheme();
   const queryClient = useQueryClient();
   const [sourceKey, setSourceKey] = useState("");
   const [activeSourceKey, setActiveSourceKey] = useState("");
@@ -141,6 +143,30 @@ export function MetadataIndexesSection({
     retry: false,
   });
 
+  function menuItems(row: MetadataIndexResponse, context: boolean) {
+    const Item = context ? ContextMenuItem : DropdownMenuItem;
+    return <>
+      {row.status === "failed" ? <Item disabled={retryMutation.isPending} onSelect={() => retryMutation.mutate(row)}>{t("common.retry")}</Item> : null}
+      <Item data-variant="destructive" disabled={deleteMutation.isPending} onSelect={() => deleteMutation.mutate(row)}>{t("common.delete")}</Item>
+    </>;
+  }
+
+  function renderActions(row: MetadataIndexResponse) {
+    return <DropdownMenu>
+      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme={theme} aria-label={`${t("common.actions")}: ${row.path}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
+      <DropdownMenuPortal><DropdownMenuContent data-theme={theme} align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(row, false)}</DropdownMenuContent></DropdownMenuPortal>
+    </DropdownMenu>;
+  }
+
+  const columns: ColumnDef<typeof dataTableFeatures, MetadataIndexResponse>[] = [
+    { id: "path", header: t("metadataIndexes.path"), cell: ({ row }) => <span className="font-mono text-xs">{row.original.path}</span> },
+    { id: "data_type", header: t("metadataIndexes.type"), cell: ({ row }) => <span className="text-sm">{row.original.data_type}</span> },
+    { id: "value_kind", header: t("metadataIndexes.kind"), cell: ({ row }) => <span className="text-sm">{row.original.value_kind}</span> },
+    { id: "status", header: t("metadataIndexes.status"), cell: ({ row }) => <StatusBadge tone={statusTone(row.original.status)} title={row.original.error_message ?? undefined}>{row.original.status}</StatusBadge> },
+  ];
+  if (canManage) columns.push({ id: "actions", header: "", cell: MetadataActionsCell });
+  const table = useTable({ features: dataTableFeatures, data: rows, columns, getRowId: (row) => row.index_id });
+
   const canSubmit = activeSourceKey.length > 0 && path.trim().length > 0
     && !(valueKind === "array" && sortable);
 
@@ -190,65 +216,15 @@ export function MetadataIndexesSection({
         </p>
       ) : null}
 
-      <div className="min-w-0 overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("metadataIndexes.path")}</TableHead>
-              <TableHead>{t("metadataIndexes.type")}</TableHead>
-              <TableHead>{t("metadataIndexes.kind")}</TableHead>
-              <TableHead>{t("metadataIndexes.status")}</TableHead>
-              {canManage ? <TableHead>{t("common.actions")}</TableHead> : null}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={canManage ? 5 : 4} className="py-6 text-sm text-muted-foreground">
-                  {t("metadataIndexes.empty")}
-                </TableCell>
-              </TableRow>
-            ) : rows.map((row) => (
-              <TableRow key={row.index_id} data-testid="metadata-row">
-                <TableCell className="font-mono text-xs">{row.path}</TableCell>
-                <TableCell className="text-sm">{row.data_type}</TableCell>
-                <TableCell className="text-sm">{row.value_kind}</TableCell>
-                <TableCell>
-                  <StatusBadge tone={statusTone(row.status)} title={row.error_message ?? undefined}>
-                    {row.status}
-                  </StatusBadge>
-                </TableCell>
-                {canManage ? (
-                  <TableCell>
-                    <div className="flex gap-1">
-                      {row.status === "failed" ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={retryMutation.isPending}
-                          onClick={() => retryMutation.mutate(row)}
-                        >
-                          {t("common.retry")}
-                        </Button>
-                      ) : null}
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled={deleteMutation.isPending}
-                        onClick={() => deleteMutation.mutate(row)}
-                      >
-                        {t("common.delete")}
-                      </Button>
-                    </div>
-                  </TableCell>
-                ) : null}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      <MetadataActionsContext value={renderActions}>{renderTable(table, t("metadataIndexes.empty"), "metadata-row", {
+        label: t("document.metadata"),
+        busy: indexesQuery.isFetching,
+        headerProps: (header) => ({ className: header.column.id === "actions" ? "w-10" : undefined }),
+        wrapRow: ({ original: row }, rowElement) => canManage ? <ContextMenu key={row.index_id}>
+          <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>
+          <ContextMenuPortal><ContextMenuContent data-theme={theme} onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(row, true)}</ContextMenuContent></ContextMenuPortal>
+        </ContextMenu> : rowElement,
+      })}</MetadataActionsContext>
 
       {pagination ? (
         <TablePagination
