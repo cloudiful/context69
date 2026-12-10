@@ -42,6 +42,7 @@ export const search = {
     publishedBefore: "发布时间止",
     moreFilters: "更多筛选",
     hideFilters: "收起筛选",
+    appliedFilters: "已应用 {count} 项高级筛选",
     run: "搜索",
     running: "搜索中...",
     waiting: "正在检索匹配内容...",

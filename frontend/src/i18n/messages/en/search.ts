@@ -42,6 +42,7 @@ export const search = {
     publishedBefore: "Published Before",
     moreFilters: "More Filters",
     hideFilters: "Hide Filters",
+    appliedFilters: "{count} applied advanced filters",
     run: "Run Search",
     running: "Running...",
     waiting: "Retrieving matches...",
