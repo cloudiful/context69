@@ -1,14 +1,21 @@
-import { useTable, type ColumnDef } from "@tanstack/react-table";
-import { useMemo } from "react";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuPortal, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuTrigger, MenuTriggerButton, RowContextMenuTrigger } from "@cloudiful/ui/menu";
+import { useTable, type CellContext, type ColumnDef } from "@tanstack/react-table";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { StatusBadge } from "@/components/common/status-badge";
-import { Button } from "@/components/ui/button";
+import { useResolvedTheme } from "@/hooks/use-preferences";
 import type { GitRepositorySource } from "@/services/api";
 import { formatTimestamp } from "@/lib/format";
 
 import { GitIndexStatusBadge, gitSkipTotal, shortSha } from "../presentation";
 import { gitTableFeatures, renderTable } from "./table";
+
+const SourceActionsContext = createContext<(source: GitRepositorySource) => ReactNode>(() => null);
+
+function SourceActionsCell({ row }: CellContext<typeof gitTableFeatures, GitRepositorySource, unknown>) {
+  return useContext(SourceActionsContext)(row.original);
+}
 
 export function SourcesTable({
   sources,
@@ -34,6 +41,30 @@ export function SourcesTable({
   onDelete: (source: GitRepositorySource) => void;
 }) {
   const { t } = useTranslation();
+  const theme = useResolvedTheme();
+
+  function menuItems(source: GitRepositorySource, context: boolean) {
+    const Item = context ? ContextMenuItem : DropdownMenuItem;
+    const busy = busyKey === source.repository_key;
+    return <>
+      <Item onSelect={() => onSelect(source)}>{t("groups.gitSources.browse")}</Item>
+      {canManage ? <>
+        <Item disabled={busy || !source.enabled} onSelect={() => onSync(source)}>{t("groups.gitSources.sync")}</Item>
+        <Item disabled={busy} onSelect={() => onRebuild(source)}>{t("groups.gitSources.rebuild")}</Item>
+        <Item onSelect={() => onEdit(source)}>{t("common.edit")}</Item>
+        <Item onSelect={() => onWebhook(source)}>{t("groups.gitSources.webhook")}</Item>
+        <Item disabled={busy} onSelect={() => onToggleEnabled(source)}>{source.enabled ? t("groups.gitSources.disable") : t("groups.gitSources.enable")}</Item>
+        <Item data-variant="destructive" disabled={busy} onSelect={() => onDelete(source)}>{t("groups.gitSources.delete")}</Item>
+      </> : null}
+    </>;
+  }
+
+  function renderActions(source: GitRepositorySource) {
+    return <DropdownMenu>
+      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme={theme} aria-label={`${t("common.actions")}: ${source.owner}/${source.name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
+      <DropdownMenuPortal><DropdownMenuContent data-theme={theme} align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(source, false)}</DropdownMenuContent></DropdownMenuPortal>
+    </DropdownMenu>;
+  }
 
   const columns = useMemo<ColumnDef<typeof gitTableFeatures, GitRepositorySource>[]>(() => {
     const base: ColumnDef<typeof gitTableFeatures, GitRepositorySource>[] = [
@@ -43,7 +74,7 @@ export function SourcesTable({
         cell: ({ row }) => (
           <button
             type="button"
-            className="grid max-w-72 gap-0.5 text-left"
+            className="grid min-w-48 max-w-72 gap-0.5 text-left"
             onClick={() => onSelect(row.original)}
           >
             <span className="truncate text-sm font-medium">{row.original.owner}/{row.original.name}</span>
@@ -96,7 +127,7 @@ export function SourcesTable({
         id: "sha",
         header: t("groups.gitSources.sha"),
         cell: ({ row }) => (
-          <div className="grid gap-0.5 font-mono text-xs">
+          <div className="grid gap-0.5 whitespace-nowrap font-mono text-xs">
             <span>{t("groups.gitSources.targetSha")}: {shortSha(row.original.checkpoint.target_commit_sha, 10)}</span>
             <span>{t("groups.gitSources.indexedSha")}: {shortSha(row.original.checkpoint.indexed_commit_sha, 10)}</span>
           </div>
@@ -106,7 +137,7 @@ export function SourcesTable({
         id: "refresh",
         header: t("groups.gitSources.refresh"),
         cell: ({ row }) => (
-          <div className="grid gap-0.5 text-xs">
+          <div className="grid gap-0.5 whitespace-nowrap text-xs">
             <span>
               {row.original.interval_seconds
                 ? t("groups.gitSources.intervalEvery", { seconds: row.original.interval_seconds })
@@ -126,69 +157,12 @@ export function SourcesTable({
       {
         accessorKey: "updated_at",
         header: t("groups.gitSources.updated"),
-        cell: ({ row }) => <span className="text-xs">{formatTimestamp(row.original.updated_at)}</span>,
+        cell: ({ row }) => <span className="whitespace-nowrap text-xs">{formatTimestamp(row.original.updated_at)}</span>,
       },
       {
         id: "actions",
-        header: t("common.actions"),
-        cell: ({ row }) => {
-          const source = row.original;
-          const busy = busyKey === source.repository_key;
-          return (
-            <div className="flex flex-wrap gap-1">
-              <Button type="button" size="sm" variant="outline" onClick={() => onSelect(source)}>
-                {t("groups.gitSources.browse")}
-              </Button>
-              {canManage ? (
-                <>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={busy || !source.enabled}
-                    onClick={() => onSync(source)}
-                  >
-                    {t("groups.gitSources.sync")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => onRebuild(source)}
-                  >
-                    {t("groups.gitSources.rebuild")}
-                  </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => onEdit(source)}>
-                    {t("common.edit")}
-                  </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => onWebhook(source)}>
-                    {t("groups.gitSources.webhook")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    disabled={busy}
-                    onClick={() => onToggleEnabled(source)}
-                  >
-                    {source.enabled ? t("groups.gitSources.disable") : t("groups.gitSources.enable")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className="text-destructive"
-                    disabled={busy}
-                    onClick={() => onDelete(source)}
-                  >
-                    {t("groups.gitSources.delete")}
-                  </Button>
-                </>
-              ) : null}
-            </div>
-          );
-        },
+        header: "",
+        cell: SourceActionsCell,
       },
     ];
     return base;
@@ -198,7 +172,14 @@ export function SourcesTable({
     features: gitTableFeatures,
     data: sources,
     columns,
+    getRowId: (source) => source.repository_key,
   });
 
-  return <div className="min-w-0 overflow-x-auto" data-testid="git-sources-table">{renderTable(table, t("groups.gitSources.empty"), "git-source-row")}</div>;
+  return <SourceActionsContext value={renderActions}><div className="min-w-0" data-testid="git-sources-table">{renderTable(table, t("groups.gitSources.empty"), "git-source-row", {
+    headerProps: (header) => ({ className: header.column.id === "actions" ? "w-10" : undefined }),
+    wrapRow: ({ original: source }, rowElement) => <ContextMenu key={source.repository_key}>
+      <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>
+      <ContextMenuPortal><ContextMenuContent data-theme={theme} onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(source, true)}</ContextMenuContent></ContextMenuPortal>
+    </ContextMenu>,
+  })}</div></SourceActionsContext>;
 }

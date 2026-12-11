@@ -1,5 +1,7 @@
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuPortal, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuTrigger, MenuTriggerButton, RowContextMenuTrigger } from "@cloudiful/ui/menu";
+import { useTable, type CellContext, type ColumnDef } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
@@ -17,17 +19,24 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { dataTableFeatures, renderTable } from "@/components/common/data-table";
+import { useResolvedTheme } from "@/hooks/use-preferences";
 import { SettingsGate } from "@/features/settings/settings-gate";
 import { useSettings } from "@/features/settings/settings-context";
 import { formatTimestamp } from "@/lib/format";
 import type { AdminUserResponse, AdminUserSortBy } from "@/services/api";
 
 type SortField = Extract<AdminUserSortBy, "login_name" | "display_name" | "created_at">;
+const UserActionsContext = createContext<(user: AdminUserResponse) => ReactNode>(() => null);
+
+function UserActionsCell({ row }: CellContext<typeof dataTableFeatures, AdminUserResponse, unknown>) {
+  return useContext(UserActionsContext)(row.original);
+}
 
 export function AdminUsersSection() {
   const { t } = useTranslation();
   const { adminUsers } = useSettings();
+  const theme = useResolvedTheme();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState({ login_name: "", display_name: "", password: "", is_admin: false });
@@ -54,6 +63,32 @@ export function AdminUsersSection() {
       ? <ArrowUp aria-hidden="true" className="size-3" />
       : <ArrowDown aria-hidden="true" className="size-3" />;
   }
+
+  function menuItems(user: AdminUserResponse, context: boolean) {
+    const Item = context ? ContextMenuItem : DropdownMenuItem;
+    return <>
+      <Item onSelect={() => { setEditing(user); setEditForm({ display_name: user.display_name, is_admin: user.is_admin }); }}>{t("common.edit")}</Item>
+      <Item onSelect={() => { setResetting(user); setResetPassword(""); }}>{t("adminUsers.resetPasswordAction")}</Item>
+      <Item data-variant={user.disabled_at ? undefined : "destructive"} onSelect={() => setStatusTarget({ user, enable: !!user.disabled_at })}>{user.disabled_at ? t("adminUsers.enableUser") : t("adminUsers.disableUser")}</Item>
+    </>;
+  }
+
+  function renderActions(user: AdminUserResponse) {
+    return <DropdownMenu>
+      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme={theme} aria-label={`${t("common.actions")}: ${user.login_name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
+      <DropdownMenuPortal><DropdownMenuContent data-theme={theme} align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(user, false)}</DropdownMenuContent></DropdownMenuPortal>
+    </DropdownMenu>;
+  }
+
+  const columns: ColumnDef<typeof dataTableFeatures, AdminUserResponse>[] = [
+    { id: "login_name", header: () => <SortableHead label={t("adminUsers.loginName")} onClick={() => toggleSort("login_name")} icon={sortIcon("login_name")} />, cell: ({ row }) => <span className="font-medium">{row.original.login_name}</span> },
+    { id: "display_name", header: () => <SortableHead label={t("adminUsers.displayName")} onClick={() => toggleSort("display_name")} icon={sortIcon("display_name")} />, cell: ({ row }) => row.original.display_name },
+    { id: "is_admin", header: t("adminUsers.isAdmin"), cell: ({ row }) => <Badge variant={row.original.is_admin ? "outline" : "secondary"}>{row.original.is_admin ? t("common.yes") : t("common.no")}</Badge> },
+    { id: "status", header: t("adminUsers.status"), cell: ({ row }) => <Badge variant={row.original.disabled_at ? "secondary" : "outline"} className="whitespace-nowrap">{row.original.disabled_at ? t("adminUsers.disabled") : t("adminUsers.active")}</Badge> },
+    { id: "created_at", header: () => <SortableHead label={t("adminUsers.createdAt")} onClick={() => toggleSort("created_at")} icon={sortIcon("created_at")} />, cell: ({ row }) => <span className="whitespace-nowrap">{formatTimestamp(row.original.created_at)}</span> },
+    { id: "actions", header: "", cell: UserActionsCell },
+  ];
+  const table = useTable({ features: dataTableFeatures, data: adminUsers.users, columns, getRowId: (user) => user.login_name });
 
   return (
     <SettingsSection title={t("adminUsers.title")}>
@@ -85,79 +120,15 @@ export function AdminUsersSection() {
           </div>
         ) : null}
 
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <SortableHead label={t("adminUsers.loginName")} onClick={() => toggleSort("login_name")} icon={sortIcon("login_name")} />
-              <SortableHead label={t("adminUsers.displayName")} onClick={() => toggleSort("display_name")} icon={sortIcon("display_name")} />
-              <TableHead>{t("adminUsers.isAdmin")}</TableHead>
-              <TableHead>{t("adminUsers.status")}</TableHead>
-              <SortableHead label={t("adminUsers.createdAt")} onClick={() => toggleSort("created_at")} icon={sortIcon("created_at")} />
-              <TableHead>{t("common.actions")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {adminUsers.users.length === 0 && !adminUsers.loadError ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-sm text-muted-foreground">
-                  {adminUsers.loading ? t("common.loading") : t(adminUsers.query.trim() ? "adminUsers.noMatches" : "adminUsers.empty")}
-                </TableCell>
-              </TableRow>
-            ) : (
-              adminUsers.users.map((user) => (
-                <TableRow key={user.login_name}>
-                  <TableCell className="font-medium">{user.login_name}</TableCell>
-                  <TableCell>{user.display_name}</TableCell>
-                  <TableCell>
-                    <Badge variant={user.is_admin ? "outline" : "secondary"}>
-                      {user.is_admin ? t("common.yes") : t("common.no")}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={user.disabled_at ? "secondary" : "outline"} className="whitespace-nowrap">
-                      {user.disabled_at ? t("adminUsers.disabled") : t("adminUsers.active")}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">{formatTimestamp(user.created_at)}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-nowrap items-center gap-1">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setEditing(user);
-                          setEditForm({ display_name: user.display_name, is_admin: user.is_admin });
-                        }}
-                      >
-                        {t("common.edit")}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setResetting(user);
-                          setResetPassword("");
-                        }}
-                      >
-                        {t("adminUsers.resetPasswordAction")}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant={user.disabled_at ? "outline" : "destructive"}
-                        size="sm"
-                        onClick={() => setStatusTarget({ user, enable: !!user.disabled_at })}
-                      >
-                        {user.disabled_at ? t("adminUsers.enableUser") : t("adminUsers.disableUser")}
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+        <UserActionsContext value={renderActions}>{renderTable(table, adminUsers.loadError ? "" : adminUsers.loading ? t("common.loading") : t(adminUsers.query.trim() ? "adminUsers.noMatches" : "adminUsers.empty"), "admin-user-row", {
+          label: t("adminUsers.title"),
+          busy: adminUsers.loading,
+          headerProps: (header) => ({ className: header.column.id === "actions" ? "w-10" : undefined }),
+          wrapRow: ({ original: user }, rowElement) => <ContextMenu key={user.login_name}>
+            <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>
+            <ContextMenuPortal><ContextMenuContent data-theme={theme} onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(user, true)}</ContextMenuContent></ContextMenuPortal>
+          </ContextMenu>,
+        })}</UserActionsContext>
         <TablePagination
           pagination={adminUsers.pagination}
           onPage={adminUsers.changePage}
@@ -346,11 +317,9 @@ function SortableHead({
   icon: ReactNode;
 }) {
   return (
-    <TableHead>
-      <button type="button" className="inline-flex items-center gap-1" onClick={onClick}>
-        {label}
-        {icon}
-      </button>
-    </TableHead>
+    <button type="button" className="inline-flex items-center gap-1" onClick={onClick}>
+      {label}
+      {icon}
+    </button>
   );
 }

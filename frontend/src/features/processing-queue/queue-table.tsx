@@ -1,5 +1,7 @@
-import { useTable, type ColumnDef } from "@tanstack/react-table";
-import { Ban, ChevronRight, Pause, Play, RefreshCw, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuPortal, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuTrigger, MenuTriggerButton, RowContextMenuTrigger } from "@cloudiful/ui/menu";
+import { useTable, type CellContext, type ColumnDef } from "@tanstack/react-table";
+import { createContext, useContext, type ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
@@ -11,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { SortDirection, TaskKind, TaskResponse, TaskSortBy, TaskStatus } from "@/services/api";
 import { formatTimestamp } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useResolvedTheme } from "@/hooks/use-preferences";
 
 import { QueueExpandedRow } from "./queue-expanded-row";
 import { QueueProgress } from "./queue-progress";
@@ -26,6 +29,11 @@ import type { QueueScope } from "./queue-updates";
 import { useElapsedNow } from "./use-elapsed";
 
 const TIME_SORT_FIELDS: readonly TaskSortBy[] = ["created_at", "updated_at"];
+const QueueActionsContext = createContext<(task: TaskResponse) => ReactNode>(() => null);
+
+function QueueActionsCell({ row }: CellContext<typeof dataTableFeatures, TaskResponse, unknown>) {
+  return useContext(QueueActionsContext)(row.original);
+}
 const progressCell: ColumnDef<typeof dataTableFeatures, TaskResponse>["cell"] = ({ row }) => <QueueProgress task={row.original} />;
 
 export interface QueueTableProps {
@@ -80,6 +88,35 @@ export function QueueTable({ items, loading, scope, expanded, isActing, isSelect
   onKindFilter, onStageFilter, onWaitingReasonFilter, onDependencyFilter, onRecover, onRerun,
   onCancel, onTrash, onRestore, onDelete }: QueueTableProps) {
   const { t } = useTranslation();
+  const theme = useResolvedTheme();
+
+  function menuItems(task: TaskResponse, context: boolean) {
+    const Item = context ? ContextMenuItem : DropdownMenuItem;
+    const acting = isActing(task);
+    const action = primaryAction(task);
+    return scope.view === "trash" ? <>
+      <Item disabled={acting} onSelect={() => onRestore(task)}>{t("processingQueue.restore")}</Item>
+      <Item data-variant="destructive" disabled={acting} onSelect={() => onDelete(task)}>{t("processingQueue.deletePermanently")}</Item>
+    </> : <>
+      {action === "retry" && isRecoverableTask(task) ? <Item disabled={acting} onSelect={() => onRecover(task)}>{t("processingQueue.retryTaskScope")}</Item> : null}
+      {action === "resume" && isRecoverableTask(task) ? <Item disabled={acting} onSelect={() => onRecover(task)}>{t("processingQueue.continue")}</Item> : null}
+      {canPauseTask(task) ? <Item disabled={acting} onSelect={() => onRecover(task)}>{t("processingQueue.pauseTask")}</Item> : null}
+      {canResumeTask(task) ? <Item disabled={acting} onSelect={() => onRecover(task)}>{t("processingQueue.resumePaused")}</Item> : null}
+      {action === "cancel" ? <Item disabled={acting} onSelect={() => onCancel(task)}>{t("processingQueue.cancel")}</Item> : null}
+      {isSourceRerunnableTask(task) ? <Item disabled={acting} onSelect={() => onRerun(task)}>{t("processingQueue.rerun")}</Item> : null}
+      {action === "trash" || task.status === "failed" || task.status === "cancelled" ? <Item data-variant="destructive" disabled={acting} onSelect={() => onTrash(task)}>{t("processingQueue.trash")}</Item> : null}
+    </>;
+  }
+
+  function renderActions(task: TaskResponse) {
+    return <DropdownMenu>
+      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme={theme} aria-label={`${t("common.actions")}: ${taskSubject(task) ?? task.task_id}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
+      <DropdownMenuPortal>
+        <DropdownMenuContent data-theme={theme} align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(task, false)}</DropdownMenuContent>
+      </DropdownMenuPortal>
+    </DropdownMenu>;
+  }
+
   const completed = scope.view === "completed";
   const trash = scope.view === "trash";
   const allOption = (label: string): QueueFilterOption => ({ label, value: null });
@@ -193,10 +230,10 @@ export function QueueTable({ items, loading, scope, expanded, isActing, isSelect
   if (completed) columns.push({ id: "completedAt", header: () => plainHead(t("processingQueue.completedAt")), cell: ({ row }) => <span className="whitespace-nowrap text-muted-foreground">{row.original.finished_at ? formatTimestamp(row.original.finished_at) : "--"}</span> });
   columns.push(
     { id: "elapsed", header: () => plainHead(t("processingQueue.elapsed")), cell: ({ row }) => <span className="whitespace-nowrap font-mono text-muted-foreground" title={t("processingQueue.elapsedHint")} data-testid="queue-elapsed">{taskElapsedDuration(row.original, elapsedNow)}</span> },
-    { id: "actions", header: () => plainHead(t("processingQueue.actions")), cell: ({ row }) => <TaskActions task={row.original} trash={trash} acting={isActing(row.original)} onRecover={onRecover} onRerun={onRerun} onCancel={onCancel} onTrash={onTrash} onRestore={onRestore} onDelete={onDelete} /> },
+    { id: "actions", header: "", cell: QueueActionsCell },
   );
   const table = useTable({ features: dataTableFeatures, data: items, columns, getRowId: (task) => task.task_id });
-  return <div className="min-w-0 bg-card" data-testid="processing-queue-table">{renderTable(table, loading ? t("common.loading") : emptyLabel, "queue-task-row", {
+  return <QueueActionsContext value={renderActions}><div className="min-w-0 bg-card" data-testid="processing-queue-table">{renderTable(table, loading ? t("common.loading") : emptyLabel, "queue-task-row", {
     label: t("processingQueue.task"), busy: loading,
     tableProps: { className: "min-w-[88rem]" },
     renderHeader: (header) => {
@@ -207,27 +244,16 @@ export function QueueTable({ items, loading, scope, expanded, isActing, isSelect
       const field = header.column.id as TaskSortBy;
       const sortable = ["kind", "group_path", "status", "stage", "created_at", "updated_at"].includes(field);
       const state = sortable ? sortState(field) : "none";
-      return { className: cn("whitespace-nowrap bg-muted", ["selection", "expand"].includes(header.column.id) && "w-10", header.column.id === "error" && "min-w-24"), "aria-sort": sortable ? state === "asc" ? "ascending" : state === "desc" ? "descending" : "none" : undefined, title: header.column.id === "elapsed" ? t("processingQueue.elapsedHint") : undefined };
+      return { className: cn("whitespace-nowrap bg-muted", ["selection", "expand", "actions"].includes(header.column.id) && "w-10", header.column.id === "error" && "min-w-24"), "aria-sort": sortable ? state === "asc" ? "ascending" : state === "desc" ? "descending" : "none" : undefined, title: header.column.id === "elapsed" ? t("processingQueue.elapsedHint") : undefined };
     },
     rowProps: ({ original: task }) => ({ "data-testid": "queue-task-row", "data-state": expanded[task.task_id] === true ? "open" : "closed" }),
+    wrapRow: ({ original: task }, rowElement) => <ContextMenu key={task.task_id}>
+      <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>
+      <ContextMenuPortal>
+        <ContextMenuContent data-theme={theme} onClick={(event) => event.stopPropagation()}>{menuItems(task, true)}</ContextMenuContent>
+      </ContextMenuPortal>
+    </ContextMenu>,
     renderDetail: ({ original: task }) => expanded[task.task_id] === true ? <QueueExpandedRow task={task} active={ACTIVE_STATUSES.includes(task.status)} isActing={isActing(task)} onRetry={onRecover} /> : null,
     detailCellProps: () => ({ className: "p-0" }),
-  })}</div>;
-}
-
-function TaskActions({ task, trash, acting, onRecover, onRerun, onCancel, onTrash, onRestore, onDelete }: Pick<QueueTableProps, "onRecover" | "onRerun" | "onCancel" | "onTrash" | "onRestore" | "onDelete"> & { task: TaskResponse; trash: boolean; acting: boolean }) {
-  const { t } = useTranslation();
-  const action = primaryAction(task);
-  return <div className="flex items-center gap-1">{trash ? <>
-    <Button type="button" variant="ghost" size="icon-sm" disabled={acting} aria-label={t("processingQueue.restore")} title={t("processingQueue.restore")} onClick={() => onRestore(task)}><Undo2 aria-hidden="true" /></Button>
-    <Button type="button" variant="ghost" size="icon-sm" disabled={acting} aria-label={t("processingQueue.deletePermanently")} title={t("processingQueue.deletePermanently")} onClick={() => onDelete(task)}><Trash2 aria-hidden="true" className="text-destructive" /></Button>
-  </> : <>
-    {action === "retry" && isRecoverableTask(task) ? <Button type="button" variant="ghost" size="sm" disabled={acting} title={t("processingQueue.retryTaskScope")} onClick={() => onRecover(task)}><RotateCcw aria-hidden="true" />{t("processingQueue.retryTaskScope")}</Button> : null}
-    {action === "resume" && isRecoverableTask(task) ? <Button type="button" variant="ghost" size="sm" disabled={acting} title={t("processingQueue.resumeHint")} onClick={() => onRecover(task)}><Play aria-hidden="true" />{t("processingQueue.continue")}</Button> : null}
-    {canPauseTask(task) ? <Button type="button" variant="ghost" size="sm" disabled={acting} title={t("processingQueue.pauseTaskHint")} onClick={() => onRecover(task)}><Pause aria-hidden="true" />{t("processingQueue.pauseTask")}</Button> : null}
-    {canResumeTask(task) ? <Button type="button" variant="ghost" size="sm" disabled={acting} title={t("processingQueue.resumePausedHint")} onClick={() => onRecover(task)}><Play aria-hidden="true" />{t("processingQueue.resumePaused")}</Button> : null}
-    {action === "cancel" ? <Button type="button" variant="ghost" size="icon-sm" disabled={acting} aria-label={t("processingQueue.cancel")} title={t("processingQueue.cancel")} onClick={() => onCancel(task)}><Ban aria-hidden="true" /></Button> : null}
-    {isSourceRerunnableTask(task) ? <Button type="button" variant="ghost" size="sm" disabled={acting} title={t("processingQueue.rerunHint")} onClick={() => onRerun(task)}><RefreshCw aria-hidden="true" />{t("processingQueue.rerun")}</Button> : null}
-    {action === "trash" || task.status === "failed" || task.status === "cancelled" ? <Button type="button" variant="ghost" size="icon-sm" disabled={acting} aria-label={t("processingQueue.trash")} title={t("processingQueue.trash")} onClick={() => onTrash(task)}><Trash2 aria-hidden="true" /></Button> : null}
-  </>}</div>;
+  })}</div></QueueActionsContext>;
 }
