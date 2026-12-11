@@ -106,10 +106,18 @@ pub(crate) fn sections_from_converted_document(
         .filter(|value| !value.trim().is_empty())
         .unwrap_or_default();
     let text = limit_docling_text(text)?;
+    let title = file
+        .metadata_json
+        .get("title")
+        .and_then(serde_json::Value::as_str)
+        .map(str::trim)
+        .filter(|title| !title.is_empty())
+        .unwrap_or(&file.filename)
+        .to_owned();
     Ok(vec![IngestSection {
         section_key: "document".to_string(),
-        section_label: file.filename.clone(),
-        title: file.filename.clone(),
+        section_label: title.clone(),
+        title,
         summary: None,
         body_text: normalize_body(&text),
         source_uri: None,
