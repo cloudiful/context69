@@ -36,7 +36,8 @@ SELECT
     task.updated_at,
     context.file_name,
     context.document_title,
-    context.focus_progress
+    context.focus_progress,
+    context.focus_stage_history
 FROM context69.tasks task
 LEFT JOIN LATERAL (
     SELECT
@@ -81,7 +82,8 @@ LEFT JOIN LATERAL (
               AND progress.pp ->> 'stage' IN ('storage', 'parsing', 'docling', 'chunking', 'indexing', 'finalizing')
                 THEN progress.pp
             ELSE NULL
-        END AS focus_progress
+        END AS focus_progress,
+        item.payload -> 'pipeline_stage_history' AS focus_stage_history
     FROM context69.task_items item
     CROSS JOIN LATERAL (
         SELECT item.payload -> 'pipeline_progress' AS pp

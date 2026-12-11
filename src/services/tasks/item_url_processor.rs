@@ -9,8 +9,11 @@ use uuid::Uuid;
 
 use super::TaskService;
 use super::item_processors::{ProcessResult, process_error, save_payload, set_file};
+use super::pipeline_progress::record_stage_completion;
 use crate::db::{ClaimedItem, TaskItemArtifactKind};
-use crate::services::library::{MAX_TASK_ITEM_ARTIFACT_BYTES, UploadedLibraryFile};
+use crate::services::library::{
+    MAX_TASK_ITEM_ARTIFACT_BYTES, PipelineProgressStage, UploadedLibraryFile,
+};
 
 pub(super) async fn process_url(
     service: &TaskService,
@@ -86,6 +89,7 @@ pub(super) async fn process_url(
         return Ok(ProcessResult::Progressed { next: "storage" });
     }
     if stage == "storage" {
+        let stored_now = item.file_id.is_none();
         let file = if let Some(file_id) = item.file_id {
             match service
                 .library()
@@ -316,6 +320,9 @@ pub(super) async fn process_url(
             save_payload(service.db(), item, payload).await?;
         }
         set_file(service.db(), task.id, item, file_id).await?;
+        if stored_now {
+            record_stage_completion(service.db(), item, PipelineProgressStage::Storage).await?;
+        }
         if let Some(object_id) = item.input_storage_object_id {
             // `set_file` cleared the reference, so the guarded release can now
             // bind the staged object to the file it backs.

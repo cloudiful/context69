@@ -333,6 +333,24 @@ impl Database {
         } else {
             request.status
         };
+        let payload_override = if status == "succeeded" {
+            let payload: Value = sqlx::query_file_scalar!(
+                "src/sql/db/tasks/finish_item_payload.sql",
+                request.item_id
+            )
+            .fetch_one(&mut *tx)
+            .await?;
+            crate::services::library::parse_stage_history(&payload).and_then(|_| {
+                crate::services::library::payload_with_stage_completion(
+                    &payload,
+                    crate::services::library::PipelineProgressStage::Finalizing,
+                    Utc::now(),
+                )
+                .ok()
+            })
+        } else {
+            None
+        };
         // `updated` is the item transition, never the attempt row count: an
         // attempt that maintenance already interrupted (or that the worker
         // fenced out with a stale id) still leaves the item terminal, and the
@@ -348,7 +366,8 @@ impl Database {
             request.execution.fencing_token(),
             request.attempt_id,
             request.execution.task_id(),
-            request.execution.generation
+            request.execution.generation,
+            payload_override
         )
         .fetch_one(&mut *tx)
         .await?;

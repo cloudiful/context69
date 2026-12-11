@@ -5323,6 +5323,7 @@ export interface components {
             resource_id?: string | null;
             retryable: boolean;
             stage?: string | null;
+            stage_history?: components["schemas"]["TaskStageCompletion"][] | null;
             /** Format: date-time */
             started_at?: string | null;
             status: components["schemas"]["TaskItemStatus"];
@@ -5511,6 +5512,7 @@ export interface components {
             /** Format: date-time */
             finished_at?: string | null;
             focus_progress?: components["schemas"]["TaskItemProgress"] | null;
+            focus_stage_history?: components["schemas"]["TaskStageCompletion"][] | null;
             group_path?: string | null;
             kind: components["schemas"]["TaskKind"];
             origin: components["schemas"]["TaskOrigin"];
@@ -5589,6 +5591,11 @@ export interface components {
         };
         /** @enum {string} */
         TaskSortBy: "created_at" | "updated_at" | "status" | "kind" | "stage" | "group_path" | "running_first";
+        TaskStageCompletion: {
+            /** Format: date-time */
+            completed_at: string;
+            stage: string;
+        };
         /** @enum {string} */
         TaskStatus: "queued" | "running" | "waiting" | "succeeded" | "failed" | "cancelled";
         /**

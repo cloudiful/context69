@@ -2220,7 +2220,8 @@ async fn complete_rebuild_transaction(
         fence.token(),
         attempt_id,
         fence.execution_task_id(),
-        fence.generation()
+        fence.generation(),
+        Option::<serde_json::Value>::None
     )
     .fetch_one(&mut *tx)
     .await?;

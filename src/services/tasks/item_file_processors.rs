@@ -12,7 +12,7 @@ use super::item_processors::{
     ProcessResult, process_error, resolved_section_payload, save_sections, set_file,
     waiting_for_error,
 };
-use super::pipeline_progress::record_stage;
+use super::pipeline_progress::{record_stage, record_stage_completion};
 use super::pipeline_progress_input::deserialize_worker_input;
 use crate::services::library::storage;
 use crate::services::library::{PipelineProgressStage, UnifiedIngestError, UploadedLibraryFile};
@@ -258,6 +258,7 @@ pub(super) async fn process_file(
         .await;
     }
     if stage == "storage" {
+        let stored_now = item.file_id.is_none();
         let file = if let Some(file_id) = item.file_id {
             match service
                 .library()
@@ -476,6 +477,9 @@ pub(super) async fn process_file(
             }
         };
         set_file(service.db(), task.id, item, file.file_id).await?;
+        if stored_now {
+            record_stage_completion(service.db(), item, PipelineProgressStage::Storage).await?;
+        }
         if let Some(object_id) = item.input_storage_object_id {
             service
                 .library()
@@ -693,6 +697,7 @@ pub(super) async fn process_file_stage(
                 Err(error) => return ingest_error_result(service, item, file_id, error).await,
             };
             item.payload = payload;
+            record_stage_completion(service.db(), item, PipelineProgressStage::Indexing).await?;
             Ok(ProcessResult::Progressed {
                 next: "translation",
             })

@@ -83,7 +83,8 @@ SELECT item.id,
              AND item.attempt_count::text = item.payload -> 'pipeline_progress' ->> 'attempt'
                THEN item.payload -> 'pipeline_progress'
            ELSE NULL
-       END AS pipeline_progress
+       END AS pipeline_progress,
+       item.payload -> 'pipeline_stage_history' AS stage_history
 FROM context69.task_items item
 LEFT JOIN context69.library_files file ON file.id = item.file_id
 -- The document a file produced is recorded per section, so a plain join would

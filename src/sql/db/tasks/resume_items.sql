@@ -44,10 +44,10 @@ WITH RECURSIVE inherited_groups AS (
       )
 ), resumed AS (
     UPDATE context69.task_items item
-    SET payload = CASE
+    SET payload = (CASE
             WHEN task.kind = 'translation' THEN item.payload - 'job_ids'
             ELSE item.payload
-        END,
+        END) - 'pipeline_progress' - 'pipeline_stage_history',
         status = 'queued',
         -- A resume restarts the collapsed item at `processing`; the worker
         -- re-derives its own progress from payload/file state.

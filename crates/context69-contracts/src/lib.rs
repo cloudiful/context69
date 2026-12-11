@@ -151,8 +151,8 @@ pub use context69_contracts_tasks::tasks::{
     TaskDiagnoseParent, TaskDiagnoseResponse, TaskItemProgress, TaskItemResponse, TaskItemStatus,
     TaskItemsQuery, TaskItemsResponse, TaskKind, TaskListQuery, TaskListView, TaskOrigin,
     TaskPageResponse, TaskProgress, TaskQueueStateResponse, TaskRef, TaskResponse,
-    TaskRetryResponse, TaskSortBy, TaskStatus, TaskStreamDone, TaskStreamEvent, TaskStreamQuery,
-    TaskStreamSnapshot, TaskStreamUpdate, TaskSubmitRequest, TextBatchRequest,
-    TranslationSubmitItem, UpdateTaskQueueStateRequest, UrlBatchRequest,
+    TaskRetryResponse, TaskSortBy, TaskStageCompletion, TaskStatus, TaskStreamDone,
+    TaskStreamEvent, TaskStreamQuery, TaskStreamSnapshot, TaskStreamUpdate, TaskSubmitRequest,
+    TextBatchRequest, TranslationSubmitItem, UpdateTaskQueueStateRequest, UrlBatchRequest,
 };
 pub use context69_contracts_translation::translation::*;

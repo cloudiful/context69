@@ -9,7 +9,9 @@ use uuid::Uuid;
 
 use super::TaskService;
 use super::pipeline_progress::payload_after_sections_saved;
-use crate::services::library::UnifiedIngestError;
+use crate::services::library::{
+    PipelineProgressStage, UnifiedIngestError, payload_with_stage_completion,
+};
 
 /// Outcome of one item run under the collapsed stage machine (issue 529
 /// Task 4). `Progressed` never leaves the worker: the blocking driver in
@@ -289,6 +291,13 @@ pub(super) async fn save_sections(
         obj.remove("indexing_checkpoint");
     }
     let payload = payload_after_sections_saved(item, &payload)?;
+    let payload =
+        payload_with_stage_completion(&payload, PipelineProgressStage::Parsing, Utc::now())
+            .map_err(|error| {
+                anyhow::Error::from(DomainError::internal(format!(
+                    "invalid pipeline stage history: {error}"
+                )))
+            })?;
     let fence = crate::library_store::TaskWriteFence::from_claimed_item(item)?;
     if !crate::library_store::write_task_item_payload(service.db(), fence, &payload).await? {
         return Err(DomainError::conflict("task item lease was lost while saving sections").into());

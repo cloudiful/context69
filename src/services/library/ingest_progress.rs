@@ -38,7 +38,7 @@ pub const PIPELINE_PROGRESS_MAX_BYTES: usize = 1024;
 /// as the persisted item stage column (that stays `processing` for the whole
 /// run). Text ingestion never reports [`Self::Docling`]: it has no remote
 /// conversion to wait for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PipelineProgressStage {
     Storage,
     Parsing,

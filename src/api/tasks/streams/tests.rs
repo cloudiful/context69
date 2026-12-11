@@ -115,6 +115,7 @@ fn task_stream_event_frames_carry_snapshot_update_done_error_shapes() {
         file_name: None,
         document_title: None,
         focus_progress: None,
+        focus_stage_history: None,
     };
     let snapshot = TaskStreamSnapshot {
         tasks: vec![task.clone()],
@@ -232,6 +233,7 @@ fn coalescer_test_task(
         file_name: None,
         document_title: None,
         focus_progress: None,
+        focus_stage_history: None,
     }
 }
 

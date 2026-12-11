@@ -224,6 +224,7 @@ pub struct TaskResponse {
     /// current attempt; malformed optional metadata drops the record without
     /// changing `stage`.
     pub focus_progress: Option<TaskItemProgress>,
+    pub focus_stage_history: Option<Vec<TaskStageCompletion>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema, JsonSchema)]
@@ -253,6 +254,7 @@ pub struct TaskItemResponse {
     /// that never reported progress, or whose recorded progress belongs to an
     /// older attempt.
     pub progress: Option<TaskItemProgress>,
+    pub stage_history: Option<Vec<TaskStageCompletion>>,
 }
 
 /// Truthful, stage-local progress for one running task item (issue 52).
@@ -288,6 +290,12 @@ pub struct TaskItemProgress {
     /// When real progress was last observed. A heartbeat or an unchanged
     /// remote status never moves it.
     pub last_progress_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema)]
+pub struct TaskStageCompletion {
+    pub stage: String,
+    pub completed_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema)]

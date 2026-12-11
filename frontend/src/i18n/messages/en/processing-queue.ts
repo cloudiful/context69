@@ -38,6 +38,7 @@ export const processingQueue = {
   waiting: "Waiting",
   progress: "Progress",
   filesProgress: "{succeeded} / {total} files",
+  filesProgressCompact: "{succeeded}/{total}",
   error: "Error",
   createdAt: "Created",
   updatedAt: "Updated",
@@ -222,18 +223,14 @@ export const processingQueue = {
   pipeline: {
     title: "Processing progress",
     inspect: "Inspect progress: {stage}, {status}",
-    allFiles: "All files · task totals",
-    currentFile: "Current file",
     current: "Current",
     unlocated: "Progress unavailable",
     converter: "Remote converter",
     remoteUnknown: "Unknown converter status ({status})",
-    currentCounts: "Current file counts",
     pausedAt: "Paused at",
     embedding: "Embedding",
     nodes: {
-      input: "Download / store", parse: "Parse / convert", chunks: "Chunk / embed",
-      index: "Index", finalize: "Finalize / post-process", delete: "Delete", sync: "Sync", translate: "Translate",
+      input: "Download / store", parse: "Parse / convert", index: "Build index", finalize: "Finalize", delete: "Delete", sync: "Sync", translate: "Translate",
     },
     remote: {
       pending: "Waiting for converter", started: "Converting", success: "Conversion finished",

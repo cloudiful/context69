@@ -8,7 +8,9 @@ use uuid::Uuid;
 use crate::db::{Database, StoredDoclingRemoteJob};
 use crate::docling::{ConvertedDocument, TaskStatus, TaskStatusObservation};
 use crate::domain_errors::DomainError;
-use crate::services::library::{LibraryDependency, LibraryService, UnifiedIngestError};
+use crate::services::library::{
+    LibraryDependency, LibraryService, PipelineProgressStage, UnifiedIngestError,
+};
 
 use super::docling_finalize::payload_with_sections;
 use super::item_processors::ProcessResult;
@@ -387,6 +389,12 @@ pub(super) async fn run_docling_stage_blocking(
                 // inline copy; on failure the durable inline checkpoint stays.
                 item.payload = payload;
                 ops.note_remote_success().await;
+                super::pipeline_progress::record_stage_completion(
+                    db,
+                    item,
+                    PipelineProgressStage::Docling,
+                )
+                .await?;
                 ops.externalize_sections(item, &sections).await?;
                 return Ok(ProcessResult::Progressed { next: "embedding" });
             }

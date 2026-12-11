@@ -16489,6 +16489,15 @@
               "null"
             ]
           },
+          "stage_history": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TaskStageCompletion"
+            }
+          },
           "started_at": {
             "type": [
               "string",
@@ -16955,6 +16964,15 @@
               }
             ]
           },
+          "focus_stage_history": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TaskStageCompletion"
+            }
+          },
           "group_path": {
             "type": [
               "string",
@@ -17157,6 +17175,22 @@
           "group_path",
           "running_first"
         ]
+      },
+      "TaskStageCompletion": {
+        "type": "object",
+        "required": [
+          "stage",
+          "completed_at"
+        ],
+        "properties": {
+          "completed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stage": {
+            "type": "string"
+          }
+        }
       },
       "TaskStatus": {
         "type": "string",
