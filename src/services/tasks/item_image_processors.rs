@@ -11,7 +11,7 @@ use context69_contracts::tasks::ImageBatchItem;
 
 use super::TaskService;
 use super::item_processors::{ProcessResult, process_error};
-use super::pipeline_progress::record_stage;
+use super::pipeline_progress::{record_stage, record_stage_completion};
 use super::pipeline_progress_input::{
     deserialize_worker_input, normalize_image_source, payload_with_image_expected_sha256,
     payload_with_resolved_image_source, persisted_image_expected_sha256,
@@ -170,6 +170,7 @@ pub(super) async fn process_image(
             {
                 return Ok(process_error(stage, error));
             }
+            record_stage_completion(service.db(), item, PipelineProgressStage::Storage).await?;
             Ok(ProcessResult::Progressed { next: "embedding" })
         }
         "embedding" => {
@@ -336,6 +337,7 @@ pub(super) async fn process_image(
             {
                 return Ok(process_error(stage, error));
             }
+            record_stage_completion(service.db(), item, PipelineProgressStage::Indexing).await?;
             Ok(ProcessResult::Progressed { next: "finalize" })
         }
         "finalize" => {

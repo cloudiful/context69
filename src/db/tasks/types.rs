@@ -67,6 +67,7 @@ pub struct StoredTask {
     /// narrowed to the item's current attempt. `None` when the focus item has
     /// published no progress for that attempt.
     pub focus_progress: Option<Value>,
+    pub focus_stage_history: Option<Value>,
 }
 
 /// A task item listed for inspection.
@@ -99,6 +100,7 @@ pub struct StoredTaskItem {
     /// `None` while the item has published none, when the recorded progress
     /// belongs to an older attempt, or when the stored record fails validation.
     pub pipeline_progress: Option<Value>,
+    pub stage_history: Option<Value>,
 }
 
 /// An item claimed by the dispatcher together with its parent task context.

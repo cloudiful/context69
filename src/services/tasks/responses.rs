@@ -7,7 +7,7 @@ use context69_contracts::{
 
 use crate::{db::StoredTaskItem, domain::GroupRecord, domain_errors::DomainError};
 
-use super::pipeline_progress::task_item_progress;
+use super::pipeline_progress::{task_item_progress, task_stage_history};
 
 pub(super) fn parse_kind(value: &str) -> Result<TaskKind> {
     match value {
@@ -72,6 +72,7 @@ pub(super) fn task_response(task: crate::db::StoredTask) -> TaskResponse {
         // The same projection the items endpoint uses, so a collapsed row can
         // never render a counter the items projection would drop.
         focus_progress: task_item_progress(task.focus_progress),
+        focus_stage_history: task_stage_history(task.focus_stage_history),
     }
 }
 
@@ -109,6 +110,7 @@ pub(super) fn task_item_response(item: StoredTaskItem) -> TaskItemResponse {
     // A record that fails validation is absent rather than partially
     // rendered, so a client never shows a counter this server could not check.
     let progress = task_item_progress(item.pipeline_progress);
+    let stage_history = task_stage_history(item.stage_history);
     TaskItemResponse {
         item_id: item.id,
         ordinal: item.ordinal,
@@ -129,6 +131,7 @@ pub(super) fn task_item_response(item: StoredTaskItem) -> TaskItemResponse {
         file_name: item.file_name,
         document_title: item.document_title,
         progress,
+        stage_history,
     }
 }
 

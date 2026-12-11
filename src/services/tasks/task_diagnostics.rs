@@ -180,6 +180,7 @@ mod tests {
             file_name: Some("report.pdf".to_string()),
             document_title: Some("Quarterly report".to_string()),
             focus_progress: None,
+            focus_stage_history: None,
         }
     }
 
@@ -205,6 +206,7 @@ mod tests {
             file_name: None,
             document_title: None,
             pipeline_progress: None,
+            stage_history: None,
         }
     }
 

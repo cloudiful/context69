@@ -38,6 +38,7 @@ export const processingQueue = {
   waiting: "等待",
   progress: "进度",
   filesProgress: "{succeeded} / {total} 个文件",
+  filesProgressCompact: "{succeeded}/{total}",
   error: "错误信息",
   createdAt: "创建时间",
   updatedAt: "更新时间",
@@ -216,18 +217,14 @@ export const processingQueue = {
   pipeline: {
     title: "处理进度",
     inspect: "查看进度：{stage}，{status}",
-    allFiles: "全部文件 · 任务总计",
-    currentFile: "当前文件",
     current: "当前",
     unlocated: "进度暂不可用",
     converter: "远端转换服务",
     remoteUnknown: "未知转换状态（{status}）",
-    currentCounts: "当前文件计数",
     pausedAt: "暂停时间",
     embedding: "向量化",
     nodes: {
-      input: "下载 / 存储", parse: "解析 / 转换", chunks: "分块 / 向量化",
-      index: "索引", finalize: "收尾 / 后处理", delete: "删除", sync: "同步", translate: "翻译",
+      input: "下载 / 存储", parse: "解析 / 转换", index: "构建索引", finalize: "收尾", delete: "删除", sync: "同步", translate: "翻译",
     },
     remote: {
       pending: "等待转换服务", started: "转换中", success: "转换已结束",

@@ -8,11 +8,13 @@
 --
 -- `$1` is the item, `$2` the status, `$3` the resource, `$4` the failure
 -- stage, `$5` the error message, `$6` the retryable flag, `$7` the fencing
--- token of the library attempt, `$8` the domain attempt, `$9` the library task
--- and `$10` the execution generation.
+-- token of the library attempt, `$8` the domain attempt, `$9` the library task,
+-- `$10` the execution generation and `$11` an optional validated payload
+-- override.
 WITH finished AS (
     UPDATE context69.task_items
-    SET status = $2,
+    SET payload = COALESCE($11, payload),
+        status = $2,
         stage = CASE WHEN $2 = 'succeeded' THEN 'finalize' ELSE stage END,
         resource_id = $3,
         failure_stage = $4,

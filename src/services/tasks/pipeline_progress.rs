@@ -8,14 +8,15 @@
 //! record the worker can write is exactly a record a client can read.
 
 use anyhow::Result;
+use chrono::Utc;
 use serde_json::Value;
 
-use crate::contracts::TaskItemProgress;
+use crate::contracts::{TaskItemProgress, TaskStageCompletion};
 use crate::db::{ClaimedItem, Database};
 use crate::domain_errors::DomainError;
 use crate::services::library::{
     PipelineProgress, PipelineProgressStage, parse_pipeline_progress, payload_with_progress,
-    pipeline_progress_from_value,
+    payload_with_stage_completion, pipeline_progress_from_value, stage_history_from_value,
 };
 
 /// Publish one progress record for the claimed item and keep the worker's
@@ -60,6 +61,29 @@ pub(super) async fn record_stage(
     let previous = parse_pipeline_progress(&item.payload);
     let progress = preserve_finalizing_counters(progress_for(item, stage), previous);
     record_item_progress(db, item, progress.observed_now()).await
+}
+
+pub(super) async fn record_stage_completion(
+    db: &Database,
+    item: &mut ClaimedItem,
+    stage: PipelineProgressStage,
+) -> Result<()> {
+    let payload =
+        payload_with_stage_completion(&item.payload, stage, Utc::now()).map_err(|error| {
+            DomainError::internal(format!("invalid pipeline stage history: {error}"))
+        })?;
+    if payload == item.payload {
+        return Ok(());
+    }
+    let fence = crate::library_store::TaskWriteFence::from_claimed_item(item)?;
+    if !crate::library_store::write_task_item_payload(db, fence, &payload).await? {
+        return Err(DomainError::conflict(
+            "task item lease was lost while recording a stage completion",
+        )
+        .into());
+    }
+    item.payload = payload;
+    Ok(())
 }
 
 /// Record a remote conversion status, but only when it actually changed.
@@ -107,6 +131,22 @@ pub(super) fn task_item_progress(stored: Option<Value>) -> Option<TaskItemProgre
         .as_ref()
         .and_then(pipeline_progress_from_value)
         .map(|progress| progress.as_response())
+}
+
+pub(super) fn task_stage_history(stored: Option<Value>) -> Option<Vec<TaskStageCompletion>> {
+    stored
+        .as_ref()
+        .and_then(stage_history_from_value)
+        .filter(|stages| !stages.is_empty())
+        .map(|stages| {
+            stages
+                .into_iter()
+                .map(|completion| TaskStageCompletion {
+                    stage: completion.stage.as_str().to_string(),
+                    completed_at: completion.completed_at,
+                })
+                .collect()
+        })
 }
 
 fn preserve_finalizing_counters(

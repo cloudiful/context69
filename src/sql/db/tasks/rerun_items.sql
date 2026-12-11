@@ -12,10 +12,10 @@ WITH locked_task AS MATERIALIZED (
     FOR UPDATE
 )
 SELECT item.id,
-       CASE
+       (CASE
            WHEN task.kind = 'translation' THEN item.payload - 'job_ids'
            ELSE item.payload
-       END AS payload,
+       END) - 'pipeline_progress' - 'pipeline_stage_history' AS payload,
        item.file_id,
        item.input_storage_object_id
 FROM context69.task_items item

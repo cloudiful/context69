@@ -72,9 +72,14 @@ mod ingest_checkpoint_persistence;
 mod ingest_progress;
 mod ingest_progress_codec;
 mod ingest_progress_resume;
+mod ingest_stage_history;
 pub use ingest_progress::{PIPELINE_PROGRESS_KEY, PipelineProgress, PipelineProgressStage};
 pub use ingest_progress_codec::{
     parse_pipeline_progress, payload_with_progress, pipeline_progress_from_value,
+};
+pub use ingest_stage_history::{
+    PIPELINE_STAGE_HISTORY_KEY, PIPELINE_STAGE_HISTORY_MAX_BYTES, PIPELINE_STAGE_HISTORY_VERSION,
+    StageCompletion, parse_stage_history, payload_with_stage_completion, stage_history_from_value,
 };
 mod ingest_documents;
 mod ingest_persistence;
