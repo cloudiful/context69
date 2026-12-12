@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useResolvedTheme } from "@/hooks/use-preferences";
 import type { GroupResponse, SearchSort, SourceStatus } from "@/services/api";
 import type { SearchFilters } from "@/types/ui";
 import type { SearchHistoryEntry } from "@/utils/search-history";
@@ -31,7 +30,6 @@ export function SearchForm({ filters, sources, groups, history, busy, appliedAdv
   onReset: () => void;
 }) {
   const { t } = useTranslation();
-  const theme = useResolvedTheme();
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   useEffect(() => {
@@ -49,7 +47,6 @@ export function SearchForm({ filters, sources, groups, history, busy, appliedAdv
       <form className="grid min-w-0 gap-2" onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
         <FilterBar
           label={t("search.form.query")}
-          theme={theme}
           actions={<Button type="submit" className="min-w-28" data-testid="search-submit" disabled={busy} aria-busy={busy}>{busy ? t("search.form.running") : t("search.form.run")}</Button>}
           advanced={{
             label: advancedOpen ? t("search.form.hideFilters") : t("search.form.moreFilters"),

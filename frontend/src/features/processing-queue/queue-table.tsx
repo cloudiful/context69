@@ -13,7 +13,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { SortDirection, TaskKind, TaskResponse, TaskSortBy, TaskStatus } from "@/services/api";
 import { formatTimestamp } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useResolvedTheme } from "@/hooks/use-preferences";
 
 import { QueueExpandedRow } from "./queue-expanded-row";
 import { QueueProgress } from "./queue-progress";
@@ -88,7 +87,6 @@ export function QueueTable({ items, loading, scope, expanded, isActing, isSelect
   onKindFilter, onStageFilter, onWaitingReasonFilter, onDependencyFilter, onRecover, onRerun,
   onCancel, onTrash, onRestore, onDelete }: QueueTableProps) {
   const { t } = useTranslation();
-  const theme = useResolvedTheme();
 
   function menuItems(task: TaskResponse, context: boolean) {
     const Item = context ? ContextMenuItem : DropdownMenuItem;
@@ -110,9 +108,9 @@ export function QueueTable({ items, loading, scope, expanded, isActing, isSelect
 
   function renderActions(task: TaskResponse) {
     return <DropdownMenu>
-      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme={theme} aria-label={`${t("common.actions")}: ${taskSubject(task) ?? task.task_id}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme="dark" aria-label={`${t("common.actions")}: ${taskSubject(task) ?? task.task_id}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
       <DropdownMenuPortal>
-        <DropdownMenuContent data-theme={theme} align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(task, false)}</DropdownMenuContent>
+        <DropdownMenuContent data-theme="dark" align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(task, false)}</DropdownMenuContent>
       </DropdownMenuPortal>
     </DropdownMenu>;
   }
@@ -250,7 +248,7 @@ export function QueueTable({ items, loading, scope, expanded, isActing, isSelect
     wrapRow: ({ original: task }, rowElement) => <ContextMenu key={task.task_id}>
       <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>
       <ContextMenuPortal>
-        <ContextMenuContent data-theme={theme} onClick={(event) => event.stopPropagation()}>{menuItems(task, true)}</ContextMenuContent>
+        <ContextMenuContent data-theme="dark" onClick={(event) => event.stopPropagation()}>{menuItems(task, true)}</ContextMenuContent>
       </ContextMenuPortal>
     </ContextMenu>,
     renderDetail: ({ original: task }) => expanded[task.task_id] === true ? <QueueExpandedRow task={task} active={ACTIVE_STATUSES.includes(task.status)} isActing={isActing(task)} onRetry={onRecover} /> : null,

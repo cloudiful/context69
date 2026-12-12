@@ -8,7 +8,6 @@ import { TablePagination } from "@/components/common/table-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useResolvedTheme } from "@/hooks/use-preferences";
 import type { GroupMemberResponse, MemberSortBy } from "@/services/api";
 
 import { membershipRoleLabel } from "./group-labels";
@@ -29,7 +28,6 @@ function MemberActionsCell({ row }: CellContext<typeof dataTableFeatures, GroupM
 export function GroupMembersPage() {
   const { t } = useTranslation();
   const state = useGroupWorkspaceContext();
-  const theme = useResolvedTheme();
 
   function menuItems(member: GroupMemberResponse, context: boolean) {
     const Item = context ? ContextMenuItem : DropdownMenuItem;
@@ -41,8 +39,8 @@ export function GroupMembersPage() {
 
   function renderActions(member: GroupMemberResponse) {
     return <DropdownMenu>
-      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme={theme} aria-label={`${t("common.actions")}: ${member.login_name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
-      <DropdownMenuPortal><DropdownMenuContent data-theme={theme} align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(member, false)}</DropdownMenuContent></DropdownMenuPortal>
+      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme="dark" aria-label={`${t("common.actions")}: ${member.login_name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
+      <DropdownMenuPortal><DropdownMenuContent data-theme="dark" align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(member, false)}</DropdownMenuContent></DropdownMenuPortal>
     </DropdownMenu>;
   }
 
@@ -77,7 +75,7 @@ export function GroupMembersPage() {
         headerProps: (header) => ({ className: header.column.id === "actions" ? "w-10" : undefined }),
         wrapRow: ({ original: member }, rowElement) => state.canManage ? <ContextMenu key={member.login_name}>
           <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>
-          <ContextMenuPortal><ContextMenuContent data-theme={theme} onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(member, true)}</ContextMenuContent></ContextMenuPortal>
+          <ContextMenuPortal><ContextMenuContent data-theme="dark" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(member, true)}</ContextMenuContent></ContextMenuPortal>
         </ContextMenu> : rowElement,
       })}</MemberActionsContext>
       {state.memberPage ? <TablePagination pagination={state.memberPage} onPage={state.setMemberPage} onPageSize={state.setPageSize} /> : null}

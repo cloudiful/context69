@@ -9,7 +9,3 @@ export function usePreferences(): PreferencesSnapshot {
     preferencesStore.getSnapshot,
   );
 }
-
-export function useResolvedTheme() {
-  return usePreferences().resolvedTheme;
-}

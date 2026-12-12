@@ -111,7 +111,6 @@ function captureSnapshot(overrides: Partial<{
 /** The appearance a save starts from. */
 const appearance = {
   locale: "en",
-  theme: "system",
   timeZone: "UTC",
 } as const satisfies AppearanceValues;
 
@@ -372,7 +371,7 @@ describe("the shared settings save", () => {
 
     // The operator edits the appearance, which was clean when Save was
     // clicked; the save must not commit it silently.
-    const editedAppearance = { ...appearance, theme: "dark" as const };
+    const editedAppearance = { ...appearance, locale: "zh-CN" as const };
     pending.resolve(makeDoclingResponse());
 
     const outcome = await running;

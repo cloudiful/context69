@@ -1,7 +1,6 @@
 import { TablePagination as SharedTablePagination } from "@cloudiful/ui/table";
 import { useTranslation } from "react-i18next";
 
-import { useResolvedTheme } from "@/hooks/use-preferences";
 import type { Pagination } from "@/services/api";
 
 const DEFAULT_PAGE_SIZE_OPTIONS = [25, 50, 100];
@@ -18,7 +17,6 @@ export function TablePagination({
   pageSizeOptions?: readonly number[];
 }) {
   const { t } = useTranslation();
-  const theme = useResolvedTheme();
 
   return (
     <SharedTablePagination
@@ -28,7 +26,6 @@ export function TablePagination({
       pageSizeOptions={pageSizeOptions}
       onPageChange={(index) => onPage(index + 1)}
       onPageSizeChange={onPageSize}
-      theme={theme}
       density="compact"
       label={t("common.pageOf", { page: pagination.page, totalPages: Math.max(1, pagination.total_pages) })}
       labels={{

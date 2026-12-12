@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-import { useResolvedTheme } from "@/hooks/use-preferences";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,8 +32,6 @@ interface MonacoApi {
 interface MonacoWorkerModule {
   default: new () => Worker;
 }
-
-const monacoTheme = (theme: string) => (theme === "dark" ? "vs-dark" : "vs");
 
 let workerEnvironmentInstalled = false;
 
@@ -102,10 +99,6 @@ export function MonacoEditor({
   const ariaLabelRef = useRef(ariaLabel);
   ariaLabelRef.current = ariaLabel;
 
-  const theme = useResolvedTheme();
-  const themeRef = useRef(theme);
-  themeRef.current = theme;
-
   const [monaco, setMonaco] = useState<MonacoApi | null>(null);
 
   useEffect(() => {
@@ -123,7 +116,7 @@ export function MonacoEditor({
         return;
       }
 
-      api.editor.setTheme(monacoTheme(themeRef.current));
+      api.editor.setTheme("vs-dark");
       const editor = api.editor.create(containerRef.current, {
         value: valueRef.current,
         language: languageRef.current,
@@ -186,10 +179,6 @@ export function MonacoEditor({
     }
     monaco.editor.setModelLanguage(model, language);
   }, [language, monaco]);
-
-  useEffect(() => {
-    monaco?.editor.setTheme(monacoTheme(theme));
-  }, [monaco, theme]);
 
   useEffect(() => {
     editorRef.current?.updateOptions({ readOnly });

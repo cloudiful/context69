@@ -1,33 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
+    <meta name="color-scheme" content="dark" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>html { color-scheme: dark; background: Canvas; }</style>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Context69 Console</title>
-    <script>
-      (function () {
-        var stored = null;
-        try {
-          stored = localStorage.getItem("context69.theme");
-        } catch (e) {
-          stored = null;
-        }
-        var theme = stored === "light" || stored === "dark" ? stored : null;
-        if (!theme) {
-          var dark = false;
-          try {
-            dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-          } catch (e) {
-            dark = false;
-          }
-          theme = dark ? "dark" : "light";
-        }
-        document.documentElement.dataset.theme = theme;
-        document.documentElement.classList.toggle("dark", theme === "dark");
-        document.documentElement.style.colorScheme = theme;
-      })();
-    </script>
   </head>
   <body>
     <div id="app"></div>

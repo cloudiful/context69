@@ -4,7 +4,6 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { StatusBadge } from "@/components/common/status-badge";
-import { useResolvedTheme } from "@/hooks/use-preferences";
 import type { GitProviderConnection } from "@/services/api";
 
 import { gitTableFeatures, renderTable } from "./table";
@@ -27,7 +26,6 @@ export function ConnectionsTable({
   onToggle: (connection: GitProviderConnection) => void;
 }) {
   const { t } = useTranslation();
-  const theme = useResolvedTheme();
 
   function menuItems(connection: GitProviderConnection, context: boolean) {
     const Item = context ? ContextMenuItem : DropdownMenuItem;
@@ -36,8 +34,8 @@ export function ConnectionsTable({
 
   function renderActions(connection: GitProviderConnection) {
     return canManage ? <DropdownMenu>
-      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme={theme} aria-label={`${t("common.actions")}: ${connection.display_name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
-      <DropdownMenuPortal><DropdownMenuContent data-theme={theme} align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(connection, false)}</DropdownMenuContent></DropdownMenuPortal>
+      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme="dark" aria-label={`${t("common.actions")}: ${connection.display_name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
+      <DropdownMenuPortal><DropdownMenuContent data-theme="dark" align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(connection, false)}</DropdownMenuContent></DropdownMenuPortal>
     </DropdownMenu> : null;
   }
 
@@ -109,7 +107,7 @@ export function ConnectionsTable({
     headerProps: (header) => ({ className: header.column.id === "actions" ? "w-10" : undefined }),
     wrapRow: ({ original: connection }, rowElement) => canManage ? <ContextMenu key={connection.connection_key}>
       <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>
-      <ContextMenuPortal><ContextMenuContent data-theme={theme} onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(connection, true)}</ContextMenuContent></ContextMenuPortal>
+      <ContextMenuPortal><ContextMenuContent data-theme="dark" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(connection, true)}</ContextMenuContent></ContextMenuPortal>
     </ContextMenu> : rowElement,
   })}</div></ConnectionActionsContext>;
 }
