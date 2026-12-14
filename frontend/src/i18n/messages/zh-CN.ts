@@ -4,7 +4,6 @@ import { nav } from "./zh-CN/nav";
 import { processingQueue } from "./zh-CN/processing-queue";
 import { auth } from "./zh-CN/auth";
 import { language } from "./zh-CN/language";
-import { theme } from "./zh-CN/theme";
 import { sidebar } from "./zh-CN/sidebar";
 import { members } from "./zh-CN/members";
 import { groups } from "./zh-CN/groups";
@@ -25,7 +24,6 @@ export const zhCN = {
   processingQueue,
   auth,
   language,
-  theme,
   sidebar,
   members,
   groups,

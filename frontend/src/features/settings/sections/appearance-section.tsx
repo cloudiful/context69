@@ -17,14 +17,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsGate } from "@/features/settings/settings-gate";
 import { useSettings } from "@/features/settings/settings-context";
-import type { ThemePreference } from "@/lib/preferences-store";
 import { AUTOMATIC_TIME_ZONE, browserTimeZone, isValidTimeZone, listSupportedTimeZones } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
 
 export function AppearanceSection() {
   const { t } = useTranslation();
   const { page } = useSettings();
-  const { draft, updateLocale, updateTheme, updateTimeZone } = page.appearance;
+  const { draft, updateLocale, updateTimeZone } = page.appearance;
 
   return (
     <SettingsSection title={t("settings.appearance.title")}>
@@ -39,19 +38,6 @@ export function AppearanceSection() {
               <SelectContent>
                 <SelectItem value="en">{t("language.en")}</SelectItem>
                 <SelectItem value="zh-CN">{t("language.zhCN")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </SettingsFieldRow>
-
-          <SettingsFieldRow label={t("theme.label")} htmlFor="settings-theme-select">
-            <Select value={draft.theme} onValueChange={(value) => updateTheme(value as ThemePreference)}>
-              <SelectTrigger id="settings-theme-select" data-testid="settings-theme-select" aria-label={t("theme.label")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="system">{t("settings.appearance.themeSystem")}</SelectItem>
-                <SelectItem value="light">{t("theme.light")}</SelectItem>
-                <SelectItem value="dark">{t("theme.dark")}</SelectItem>
               </SelectContent>
             </Select>
           </SettingsFieldRow>

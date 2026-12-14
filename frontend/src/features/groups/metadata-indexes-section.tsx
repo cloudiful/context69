@@ -21,7 +21,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
-import { useResolvedTheme } from "@/hooks/use-preferences";
 import { apiClient } from "@/services/api";
 import type { CreateMetadataIndexRequest, MetadataIndexResponse } from "@/services/api";
 
@@ -61,7 +60,6 @@ export function MetadataIndexesSection({
   canManage: boolean;
 }) {
   const { t } = useTranslation();
-  const theme = useResolvedTheme();
   const queryClient = useQueryClient();
   const [sourceKey, setSourceKey] = useState("");
   const [activeSourceKey, setActiveSourceKey] = useState("");
@@ -153,8 +151,8 @@ export function MetadataIndexesSection({
 
   function renderActions(row: MetadataIndexResponse) {
     return <DropdownMenu>
-      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme={theme} aria-label={`${t("common.actions")}: ${row.path}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
-      <DropdownMenuPortal><DropdownMenuContent data-theme={theme} align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(row, false)}</DropdownMenuContent></DropdownMenuPortal>
+      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme="dark" aria-label={`${t("common.actions")}: ${row.path}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
+      <DropdownMenuPortal><DropdownMenuContent data-theme="dark" align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(row, false)}</DropdownMenuContent></DropdownMenuPortal>
     </DropdownMenu>;
   }
 
@@ -222,7 +220,7 @@ export function MetadataIndexesSection({
         headerProps: (header) => ({ className: header.column.id === "actions" ? "w-10" : undefined }),
         wrapRow: ({ original: row }, rowElement) => canManage ? <ContextMenu key={row.index_id}>
           <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>
-          <ContextMenuPortal><ContextMenuContent data-theme={theme} onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(row, true)}</ContextMenuContent></ContextMenuPortal>
+          <ContextMenuPortal><ContextMenuContent data-theme="dark" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(row, true)}</ContextMenuContent></ContextMenuPortal>
         </ContextMenu> : rowElement,
       })}</MetadataActionsContext>
 

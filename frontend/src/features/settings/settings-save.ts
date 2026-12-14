@@ -22,7 +22,7 @@ export interface TranslationProviderDraft extends Omit<TranslationProviderInput,
 
 /** Whether two appearance drafts describe the same choice. */
 export function sameAppearance(left: AppearanceValues, right: AppearanceValues) {
-  return left.locale === right.locale && left.theme === right.theme && left.timeZone === right.timeZone;
+  return left.locale === right.locale && left.timeZone === right.timeZone;
 }
 
 /** The revision each resource was at when a snapshot was taken. */

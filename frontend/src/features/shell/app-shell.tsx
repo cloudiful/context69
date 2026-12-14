@@ -13,7 +13,7 @@ import { UserMenu } from "./user-menu";
 export function AppShell() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const { theme, locale } = usePreferences();
+  const { locale } = usePreferences();
   const isMobile = useIsMobile();
   const [collapsed, setCollapsed] = useState(() =>
     document.cookie.split("; ").includes("sidebar_state=false"),
@@ -59,7 +59,6 @@ export function AppShell() {
       brand={t("app.title")}
       brandHref="/"
       locale={locale}
-      theme={theme}
       collapsed={collapsed}
       onCollapsedChange={changeCollapsed}
       mobileOpen={mobileOpen}

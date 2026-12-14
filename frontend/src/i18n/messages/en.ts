@@ -4,7 +4,6 @@ import { nav } from "./en/nav";
 import { processingQueue } from "./en/processing-queue";
 import { auth } from "./en/auth";
 import { language } from "./en/language";
-import { theme } from "./en/theme";
 import { sidebar } from "./en/sidebar";
 import { members } from "./en/members";
 import { groups } from "./en/groups";
@@ -25,7 +24,6 @@ export const en = {
   processingQueue,
   auth,
   language,
-  theme,
   sidebar,
   members,
   groups,

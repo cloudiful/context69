@@ -26,7 +26,6 @@ export const settings = {
   appearance: {
     title: "Appearance",
     timeZoneLabel: "Time zone",
-    themeSystem: "System",
     timeZoneSearchPlaceholder: "Search time zones",
     timeZoneEmpty: "No matching time zone.",
     timeZoneAutomatic: "Automatic ({zone})",

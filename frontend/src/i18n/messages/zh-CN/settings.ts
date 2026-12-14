@@ -26,7 +26,6 @@ export const settings = {
   appearance: {
     title: "界面",
     timeZoneLabel: "时区",
-    themeSystem: "跟随系统",
     timeZoneSearchPlaceholder: "搜索时区",
     timeZoneEmpty: "没有匹配的时区。",
     timeZoneAutomatic: "自动（{zone}）",

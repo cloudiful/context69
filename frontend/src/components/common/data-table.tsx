@@ -9,8 +9,6 @@ import {
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useResolvedTheme } from "@/hooks/use-preferences";
-
 export const dataTableFeatures = tableFeatures({
   columnVisibilityFeature,
   rowSelectionFeature,
@@ -33,7 +31,6 @@ function SharedTable<TData extends RowData>({
   options: TableOptions<TData>;
 }) {
   const { t } = useTranslation();
-  const theme = useResolvedTheme();
   return (
     <DataTableView
       density="compact"
@@ -44,7 +41,6 @@ function SharedTable<TData extends RowData>({
         : rowTestId === "git-source-row" ? "groups.gitSources.sourcesTitle"
           : rowTestId === "git-file-row" ? "groups.gitSources.files" : "processingQueue.task")}
       emptyContent={emptyLabel}
-      theme={theme}
     />
   );
 }

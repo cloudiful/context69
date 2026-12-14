@@ -20,7 +20,6 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsBlock, SettingsSection } from "@/components/common/settings-section";
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
-import { useResolvedTheme } from "@/hooks/use-preferences";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SettingsGate } from "@/features/settings/settings-gate";
@@ -56,7 +55,6 @@ function statusOf(token: PersonalAccessTokenResponse) {
 export function AccessTokensSection() {
   const { t } = useTranslation();
   const { tokens } = useSettings();
-  const theme = useResolvedTheme();
   const { user } = useAuthSession();
   const userKey = user ? String(user.user_id) : "anonymous";
   const groupLabels = useGroupLabelCache(userKey);
@@ -163,8 +161,8 @@ export function AccessTokensSection() {
 
   function renderActions(token: PersonalAccessTokenResponse) {
     return <DropdownMenu>
-      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme={theme} aria-label={`${t("common.actions")}: ${token.name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
-      <DropdownMenuPortal><DropdownMenuContent data-theme={theme} align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(token, false)}</DropdownMenuContent></DropdownMenuPortal>
+      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme="dark" aria-label={`${t("common.actions")}: ${token.name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
+      <DropdownMenuPortal><DropdownMenuContent data-theme="dark" align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(token, false)}</DropdownMenuContent></DropdownMenuPortal>
     </DropdownMenu>;
   }
 
@@ -233,7 +231,7 @@ export function AccessTokensSection() {
               headerProps: (header) => ({ className: header.column.id === "actions" ? "w-10" : undefined }),
               wrapRow: ({ original: token }, rowElement) => <ContextMenu key={token.token_id}>
                 <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>
-                <ContextMenuPortal><ContextMenuContent data-theme={theme} onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(token, true)}</ContextMenuContent></ContextMenuPortal>
+                <ContextMenuPortal><ContextMenuContent data-theme="dark" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(token, true)}</ContextMenuContent></ContextMenuPortal>
               </ContextMenu>,
             })}</TokenActionsContext>
             <TablePagination

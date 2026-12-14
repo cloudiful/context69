@@ -4,7 +4,6 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { StatusBadge } from "@/components/common/status-badge";
-import { useResolvedTheme } from "@/hooks/use-preferences";
 import type { GitRepositorySource } from "@/services/api";
 import { formatTimestamp } from "@/lib/format";
 
@@ -41,7 +40,6 @@ export function SourcesTable({
   onDelete: (source: GitRepositorySource) => void;
 }) {
   const { t } = useTranslation();
-  const theme = useResolvedTheme();
 
   function menuItems(source: GitRepositorySource, context: boolean) {
     const Item = context ? ContextMenuItem : DropdownMenuItem;
@@ -61,8 +59,8 @@ export function SourcesTable({
 
   function renderActions(source: GitRepositorySource) {
     return <DropdownMenu>
-      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme={theme} aria-label={`${t("common.actions")}: ${source.owner}/${source.name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
-      <DropdownMenuPortal><DropdownMenuContent data-theme={theme} align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(source, false)}</DropdownMenuContent></DropdownMenuPortal>
+      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme="dark" aria-label={`${t("common.actions")}: ${source.owner}/${source.name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
+      <DropdownMenuPortal><DropdownMenuContent data-theme="dark" align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(source, false)}</DropdownMenuContent></DropdownMenuPortal>
     </DropdownMenu>;
   }
 
@@ -179,7 +177,7 @@ export function SourcesTable({
     headerProps: (header) => ({ className: header.column.id === "actions" ? "w-10" : undefined }),
     wrapRow: ({ original: source }, rowElement) => <ContextMenu key={source.repository_key}>
       <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>
-      <ContextMenuPortal><ContextMenuContent data-theme={theme} onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(source, true)}</ContextMenuContent></ContextMenuPortal>
+      <ContextMenuPortal><ContextMenuContent data-theme="dark" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(source, true)}</ContextMenuContent></ContextMenuPortal>
     </ContextMenu>,
   })}</div></SourceActionsContext>;
 }

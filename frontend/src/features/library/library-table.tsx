@@ -10,7 +10,6 @@ import { TablePagination } from "@/components/common/table-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useResolvedTheme } from "@/hooks/use-preferences";
 import { formatBytes, formatTimestamp } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { visibilityLabel } from "@/lib/visibility-label";
@@ -86,7 +85,6 @@ export interface LibraryTableProps {
 
 export function LibraryTable(props: LibraryTableProps) {
   const { t } = useTranslation();
-  const theme = useResolvedTheme();
 
   const selectableEntries = useMemo(() => props.entries.filter(canMutateEntry), [props.entries]);
   const allSelected = selectableEntries.length > 0 && selectableEntries.every((entry) => props.selectedKeys.has(entry.key));
@@ -125,9 +123,9 @@ export function LibraryTable(props: LibraryTableProps) {
 
   function renderActions(entry: LibraryBrowserEntry) {
     return <DropdownMenu>
-      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme={theme} aria-label={`${t("common.actions")}: ${entry.name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme="dark" aria-label={`${t("common.actions")}: ${entry.name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
       <DropdownMenuPortal>
-        <DropdownMenuContent data-theme={theme} align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(entry, false)}</DropdownMenuContent>
+        <DropdownMenuContent data-theme="dark" align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(entry, false)}</DropdownMenuContent>
       </DropdownMenuPortal>
     </DropdownMenu>;
   }
@@ -215,7 +213,7 @@ export function LibraryTable(props: LibraryTableProps) {
         wrapRow: ({ original: entry }, rowElement) => <ContextMenu key={entry.key}>
           <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>
           <ContextMenuPortal>
-            <ContextMenuContent data-theme={theme} onClick={(event) => event.stopPropagation()}>{menuItems(entry, true)}</ContextMenuContent>
+            <ContextMenuContent data-theme="dark" onClick={(event) => event.stopPropagation()}>{menuItems(entry, true)}</ContextMenuContent>
           </ContextMenuPortal>
         </ContextMenu>,
       })}

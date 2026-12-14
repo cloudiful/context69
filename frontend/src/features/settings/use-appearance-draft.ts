@@ -5,16 +5,13 @@ import { normalizeAppLocale, type AppLocale } from "@/i18n/locale";
 import {
   applyTimeZoneSelection,
   setLocale,
-  setTheme,
-  type ThemePreference,
 } from "@/lib/preferences-store";
 import { AUTOMATIC_TIME_ZONE, isValidTimeZone } from "@/lib/time-zone";
 
-export type AppearanceField = "locale" | "theme" | "timeZone";
+export type AppearanceField = "locale" | "timeZone";
 
 export interface AppearanceValues {
   locale: AppLocale;
-  theme: ThemePreference;
   timeZone: string;
 }
 
@@ -43,7 +40,6 @@ export function useAppearanceDraft() {
   // changes are this page's own commits, not a new baseline.
   const [saved, setSaved] = useState<AppearanceValues>(() => ({
     locale: preferences.locale,
-    theme: preferences.theme,
     timeZone: preferences.timeZone,
   }));
   const [draft, setDraftState] = useState<AppearanceValues>(saved);
@@ -63,7 +59,6 @@ export function useAppearanceDraft() {
   const dirtyFields = useMemo<AppearanceField[]>(() => {
     const fields: AppearanceField[] = [];
     if (draft.locale !== saved.locale) fields.push("locale");
-    if (draft.theme !== saved.theme) fields.push("theme");
     if (draft.timeZone !== saved.timeZone) fields.push("timeZone");
     return fields;
   }, [draft, saved]);
@@ -74,13 +69,6 @@ export function useAppearanceDraft() {
       return;
     }
     setDraft({ ...draftRef.current, locale });
-  }, []);
-
-  const updateTheme = useCallback((value: string) => {
-    if (value !== "dark" && value !== "light" && value !== "system") {
-      return;
-    }
-    setDraft({ ...draftRef.current, theme: value });
   }, []);
 
   const updateTimeZone = useCallback((value: string) => {
@@ -103,9 +91,6 @@ export function useAppearanceDraft() {
     if (!setLocale(snapshot.locale)) {
       unstoredFields.push("locale");
     }
-    if (!setTheme(snapshot.theme)) {
-      unstoredFields.push("theme");
-    }
     if (!applyTimeZoneSelection(snapshot.timeZone).stored) {
       unstoredFields.push("timeZone");
     }
@@ -127,7 +112,6 @@ export function useAppearanceDraft() {
     dirtyFields,
     unresolvedCommit,
     updateLocale,
-    updateTheme,
     updateTimeZone,
     captureSnapshot,
     commit,

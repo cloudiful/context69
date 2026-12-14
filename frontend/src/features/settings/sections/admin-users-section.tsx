@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/dialog";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
-import { useResolvedTheme } from "@/hooks/use-preferences";
 import { SettingsGate } from "@/features/settings/settings-gate";
 import { useSettings } from "@/features/settings/settings-context";
 import { formatTimestamp } from "@/lib/format";
@@ -36,7 +35,6 @@ function UserActionsCell({ row }: CellContext<typeof dataTableFeatures, AdminUse
 export function AdminUsersSection() {
   const { t } = useTranslation();
   const { adminUsers } = useSettings();
-  const theme = useResolvedTheme();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState({ login_name: "", display_name: "", password: "", is_admin: false });
@@ -75,8 +73,8 @@ export function AdminUsersSection() {
 
   function renderActions(user: AdminUserResponse) {
     return <DropdownMenu>
-      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme={theme} aria-label={`${t("common.actions")}: ${user.login_name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
-      <DropdownMenuPortal><DropdownMenuContent data-theme={theme} align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(user, false)}</DropdownMenuContent></DropdownMenuPortal>
+      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme="dark" aria-label={`${t("common.actions")}: ${user.login_name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
+      <DropdownMenuPortal><DropdownMenuContent data-theme="dark" align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(user, false)}</DropdownMenuContent></DropdownMenuPortal>
     </DropdownMenu>;
   }
 
@@ -126,7 +124,7 @@ export function AdminUsersSection() {
           headerProps: (header) => ({ className: header.column.id === "actions" ? "w-10" : undefined }),
           wrapRow: ({ original: user }, rowElement) => <ContextMenu key={user.login_name}>
             <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>
-            <ContextMenuPortal><ContextMenuContent data-theme={theme} onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(user, true)}</ContextMenuContent></ContextMenuPortal>
+            <ContextMenuPortal><ContextMenuContent data-theme="dark" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(user, true)}</ContextMenuContent></ContextMenuPortal>
           </ContextMenu>,
         })}</UserActionsContext>
         <TablePagination
