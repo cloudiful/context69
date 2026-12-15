@@ -3,7 +3,7 @@ import { Pause, Play, RefreshCw, Square, Zap } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudiful/ui/controls";
 import { useSettings } from "@/features/settings/settings-context";
 
 export function TestConnectionButton({
@@ -23,7 +23,6 @@ export function TestConnectionButton({
     <Button
       type="button"
       variant="outline"
-      size="sm"
       data-testid={testId}
       disabled={testing || disabled}
       aria-busy={testing}
@@ -57,7 +56,6 @@ export function VectorRebuildControl() {
         <Button
           type="button"
           variant="outline"
-          size="sm"
           data-testid="runtime-vector-rebuild"
           disabled={vector.running}
           aria-busy={vector.running}
@@ -70,7 +68,6 @@ export function VectorRebuildControl() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
             data-testid="runtime-vector-rebuild-pause"
             disabled={vector.pending !== null}
             onClick={() => void vector.pause()}
@@ -83,7 +80,6 @@ export function VectorRebuildControl() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
             data-testid="runtime-vector-rebuild-resume"
             disabled={vector.pending !== null}
             onClick={() => void vector.resume()}
@@ -96,7 +92,6 @@ export function VectorRebuildControl() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
             data-testid="runtime-vector-rebuild-cancel"
             disabled={vector.pending !== null}
             onClick={() => setCancelOpen(true)}

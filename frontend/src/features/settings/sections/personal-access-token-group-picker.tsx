@@ -2,10 +2,7 @@ import { Loader2, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { Badge, Button, Checkbox, Input } from "@cloudiful/ui/controls";
 import { errorMessage } from "@/features/settings/settings-error";
 import { useAuthSession } from "@/hooks/use-auth";
 import { apiClient, type GroupResponse, type Pagination } from "@/services/api";
@@ -105,7 +102,7 @@ export function PersonalAccessTokenGroupPicker({
     <div className="grid gap-2">
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="text-sm font-medium">{t("settings.personalAccessTokens.groupSelected")}</span>
-        <Badge variant="secondary">
+        <Badge>
           {t("settings.personalAccessTokens.groupSelectedCount", { count: selectedIds.length })}
         </Badge>
       </div>
@@ -118,7 +115,7 @@ export function PersonalAccessTokenGroupPicker({
             return (
               <Badge
                 key={id}
-                variant={label ? "secondary" : "outline"}
+                tone={label ? "neutral" : "info"}
                 className="max-w-full gap-1 py-0 pr-1"
                 title={label?.path}
               >
@@ -172,7 +169,6 @@ export function PersonalAccessTokenGroupPicker({
             <span className="text-destructive">{loadError}</span>
             <Button
               type="button"
-              size="sm"
               variant="outline"
               className="w-fit"
               onClick={() => setReloadKey((current) => current + 1)}
@@ -191,7 +187,7 @@ export function PersonalAccessTokenGroupPicker({
                   id={checkboxId}
                   className="mt-0.5"
                   checked={selectedIds.includes(group.group_id)}
-                  onCheckedChange={(checked) => toggleSelected(group.group_id, checked === true)}
+                  onChange={({ currentTarget: { checked } }) => toggleSelected(group.group_id, checked === true)}
                 />
                 <label htmlFor={checkboxId} className="grid min-w-0 cursor-pointer gap-0.5">
                   <span className="truncate text-sm">{group.name}</span>
@@ -209,18 +205,16 @@ export function PersonalAccessTokenGroupPicker({
             {t("settings.personalAccessTokens.groupPage", { page, total: totalPages })}
           </span>
           <div className="flex gap-1">
-            <Button
+            <Button className="min-h-6 px-2 py-0 text-xs"
               type="button"
-              size="xs"
               variant="outline"
               disabled={page <= 1}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
             >
               {t("settings.personalAccessTokens.groupPrevious")}
             </Button>
-            <Button
+            <Button className="min-h-6 px-2 py-0 text-xs"
               type="button"
-              size="xs"
               variant="outline"
               disabled={page >= totalPages}
               onClick={() => setPage((current) => Math.min(totalPages, current + 1))}

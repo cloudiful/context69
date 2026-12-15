@@ -2,8 +2,8 @@ import { ExternalLink, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button as LinkButton } from "@/components/ui/button";
+import { Badge, Button } from "@cloudiful/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePreferences } from "@/hooks/use-preferences";
 import { formatDate, formatScore } from "@/lib/format";
@@ -110,7 +110,6 @@ function ResultRow({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             data-testid="search-result-preview"
             onClick={() => onSelect(hit)}
           >
@@ -119,14 +118,13 @@ function ResultRow({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             data-testid="search-result-open"
             onClick={() => onOpen(hit)}
           >
             {t("common.open")}
           </Button>
           {isHttpUri(hit.source_uri) ? (
-            <Button asChild variant="ghost" size="icon-sm">
+            <LinkButton asChild variant="ghost" size="icon-sm">
               <a
                 data-testid="search-result-source-link"
                 href={hit.source_uri}
@@ -137,7 +135,7 @@ function ResultRow({
               >
                 <ExternalLink aria-hidden="true" />
               </a>
-            </Button>
+            </LinkButton>
           ) : null}
         </div>
       </div>
@@ -155,7 +153,7 @@ function ResultRow({
         <span aria-hidden="true">·</span>
         <span className="min-w-0 truncate">{hit.group_path}</span>
         {reasons.map((reason) => (
-          <Badge key={reason} variant="secondary" className="font-normal">
+          <Badge key={reason} className="font-normal">
             {reasonLabel(reason, t)}
           </Badge>
         ))}
@@ -258,7 +256,7 @@ export function SearchResults({
             <p className="text-sm font-medium">{t("search.scanningTitle")} · {elapsed}</p>
             <p className="text-xs text-muted-foreground">{t("search.form.waiting")}</p>
           </div>
-          <Button type="button" variant="ghost" size="sm" data-testid="search-cancel" onClick={onCancel}>
+          <Button type="button" variant="ghost" data-testid="search-cancel" onClick={onCancel}>
             {t("common.cancel")}
           </Button>
         </div>
@@ -319,7 +317,6 @@ export function SearchResults({
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   data-testid="search-prev"
                   disabled={!canGoPrev}
                   title={sort === "date" ? t("search.pagination.previousDisabledHint") : t("search.pagination.previous")}
@@ -334,7 +331,6 @@ export function SearchResults({
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   data-testid="search-next"
                   disabled={!canGoNext}
                   aria-label={t("search.pagination.next")}

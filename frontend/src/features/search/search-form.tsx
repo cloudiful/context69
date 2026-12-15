@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { FormField } from "@/components/common/form-field";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Input } from "@cloudiful/ui/controls";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { GroupResponse, SearchSort, SourceStatus } from "@/services/api";
@@ -80,10 +79,10 @@ export function SearchForm({ filters, sources, groups, history, busy, appliedAdv
                 <Input id="search-query" data-testid="search-query" className="pl-8" value={filters.query} placeholder={t("search.form.query")} aria-label={t("search.form.query")} autoComplete="off" onChange={(event) => patch({ query: event.target.value })} />
               </div>
               <Popover open={historyOpen} onOpenChange={setHistoryOpen}>
-                <PopoverTrigger asChild><Button type="button" variant="outline" size="icon" aria-label={t("search.history.title")} title={t("search.history.title")} data-testid="search-history"><Clock aria-hidden="true" /></Button></PopoverTrigger>
+                <PopoverTrigger asChild><Button className="size-9 p-0" type="button" variant="outline" aria-label={t("search.history.title")} title={t("search.history.title")} data-testid="search-history"><Clock aria-hidden="true" /></Button></PopoverTrigger>
                 <PopoverContent align="end" className="w-80 p-1">
                   <p className="px-2 py-1.5 text-xs font-medium text-muted-foreground">{t("search.history.title")}</p>
-                  {history.length === 0 ? <p className="px-2 py-1.5 text-sm text-muted-foreground">{t("search.history.empty")}</p> : <ul className="grid max-h-72 gap-0.5 overflow-y-auto">{history.map((entry) => <li key={`${entry.query}-${entry.sourceKey}-${entry.groupPath ?? ""}-${entry.limit}-${entry.sort ?? "relevance"}`}><Button type="button" variant="ghost" size="sm" className="w-full justify-start font-normal" data-testid="search-history-entry" onClick={() => { setHistoryOpen(false); onHistorySelect(entry); }}><span className="truncate">{entry.query}</span></Button></li>)}</ul>}
+                  {history.length === 0 ? <p className="px-2 py-1.5 text-sm text-muted-foreground">{t("search.history.empty")}</p> : <ul className="grid max-h-72 gap-0.5 overflow-y-auto">{history.map((entry) => <li key={`${entry.query}-${entry.sourceKey}-${entry.groupPath ?? ""}-${entry.limit}-${entry.sort ?? "relevance"}`}><Button type="button" variant="ghost" className="w-full justify-start font-normal" data-testid="search-history-entry" onClick={() => { setHistoryOpen(false); onHistorySelect(entry); }}><span className="truncate">{entry.query}</span></Button></li>)}</ul>}
                 </PopoverContent>
               </Popover>
             </div>

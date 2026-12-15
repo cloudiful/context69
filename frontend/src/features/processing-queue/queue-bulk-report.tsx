@@ -2,8 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button } from "@cloudiful/ui/controls";
 import {
   Dialog,
   DialogContent,
@@ -18,14 +17,14 @@ import {
   type QueueBulkReportEntry,
 } from "./queue-helpers";
 
-function entryBadgeVariant(status: QueueBulkReportEntry["status"]): "secondary" | "outline" | "destructive" {
+function entryBadgeTone(status: QueueBulkReportEntry["status"]): "success" | "neutral" | "danger" {
   switch (status) {
     case "accepted":
-      return "secondary";
+      return "success";
     case "skipped":
-      return "outline";
+      return "neutral";
     default:
-      return "destructive";
+      return "danger";
   }
 }
 
@@ -118,7 +117,7 @@ export function QueueBulkReportDialog({
                           : null}
                       </div>
                       <div className="flex items-center gap-2">
-                        <Badge variant={entryBadgeVariant(entry.status)}>
+                        <Badge tone={entryBadgeTone(entry.status)}>
                           {t(`processingQueue.bulkReport.statuses.${entry.status}`)}
                         </Badge>
                         {targetTaskId
@@ -126,7 +125,6 @@ export function QueueBulkReportDialog({
                               <Button
                                 type="button"
                                 variant="outline"
-                                size="sm"
                                 aria-label={t("processingQueue.bulkReport.openTaskNamed", { name: subject })}
                                 onClick={() => onOpenTask(targetTaskId)}
                               >
@@ -151,10 +149,9 @@ export function QueueBulkReportDialog({
                   className="flex items-center gap-2"
                   aria-label={t("processingQueue.bulkReport.pagination")}
                 >
-                  <Button
+                  <Button className="size-8 min-h-8 min-w-8 p-0"
                     type="button"
                     variant="outline"
-                    size="icon-sm"
                     aria-label={t("processingQueue.bulkReport.previousPage")}
                     disabled={currentPage <= 1}
                     onClick={() => setPage((value) => Math.max(1, value - 1))}
@@ -164,10 +161,9 @@ export function QueueBulkReportDialog({
                   <span className="text-xs text-muted-foreground">
                     {t("processingQueue.bulkReport.page", { page: currentPage, pages: pageCount })}
                   </span>
-                  <Button
+                  <Button className="size-8 min-h-8 min-w-8 p-0"
                     type="button"
                     variant="outline"
-                    size="icon-sm"
                     aria-label={t("processingQueue.bulkReport.nextPage")}
                     disabled={currentPage >= pageCount}
                     onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
@@ -177,7 +173,7 @@ export function QueueBulkReportDialog({
                 </nav>
               )
             : <span />}
-          <Button type="button" variant="outline" size="sm" onClick={onDismiss}>
+          <Button type="button" variant="outline" onClick={onDismiss}>
             {t("processingQueue.bulkReport.dismiss")}
           </Button>
         </div>

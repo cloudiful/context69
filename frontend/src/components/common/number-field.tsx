@@ -1,4 +1,4 @@
-import { Input } from "@/components/ui/input";
+import { Input } from "@cloudiful/ui/controls";
 
 import { FormField, type FieldLayout } from "./form-field";
 

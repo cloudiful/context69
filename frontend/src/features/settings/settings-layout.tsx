@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { Outlet, useBlocker, useLocation, useNavigate } from "react-router";
 
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button as LinkButton } from "@/components/ui/button";
+import { Badge, Button } from "@cloudiful/ui/controls";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthSession } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
@@ -72,10 +72,9 @@ function SettingsLayoutContent() {
               const active = location.pathname === section.path;
               return (
                 <li key={section.key}>
-                  <Button
+                  <LinkButton
                     asChild
                     variant="ghost"
-                    size="sm"
                     className={cn("w-full justify-start", active && "bg-muted font-medium")}
                   >
                     <a
@@ -88,7 +87,7 @@ function SettingsLayoutContent() {
                     >
                       {t(section.labelKey)}
                     </a>
-                  </Button>
+                  </LinkButton>
                 </li>
               );
             })}
@@ -105,9 +104,9 @@ function SettingsLayoutContent() {
           {page.hasChanges || page.saveMessage ? (
             <div className="flex flex-wrap items-center justify-end gap-1.5">
               {page.hasChanges ? (
-                <Badge variant="secondary">{t("settings.status.pending")}</Badge>
+                <Badge>{t("settings.status.pending")}</Badge>
               ) : null}
-              {page.saveMessage ? <Badge variant="outline">{page.saveMessage}</Badge> : null}
+              {page.saveMessage ? <Badge>{page.saveMessage}</Badge> : null}
             </div>
           ) : null}
 

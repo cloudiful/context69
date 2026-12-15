@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Copy } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudiful/ui/controls";
 import { formatJson } from "@/lib/format";
 
 const TOP_LEVEL_FIELD_LIMIT = 10;
@@ -46,9 +46,8 @@ function StringValue({ value }: { value: string }) {
       </span>
       <Button
         type="button"
-        size="xs"
         variant="ghost"
-        className="w-fit"
+        className="w-fit min-h-6 px-2 py-0 text-xs"
         aria-expanded={expanded}
         data-testid="document-result-string-toggle"
         onClick={() => setExpanded((current) => !current)}
@@ -120,9 +119,8 @@ function RawPayload({ result }: { result: Record<string, unknown> }) {
       <div className="grid gap-2 pt-1">
         <Button
           type="button"
-          size="xs"
           variant="outline"
-          className="w-fit"
+          className="w-fit min-h-6 px-2 py-0 text-xs"
           data-testid="document-result-copy"
           onClick={copy}
         >
@@ -182,9 +180,8 @@ export function ResultPayload({ result }: { result: Record<string, unknown> }) {
       {hiddenCount > 0 ? (
         <Button
           type="button"
-          size="xs"
           variant="ghost"
-          className="w-fit"
+          className="w-fit min-h-6 px-2 py-0 text-xs"
           aria-expanded={showAll}
           data-testid="document-result-show-more"
           onClick={() => setShowAll(true)}
@@ -194,9 +191,8 @@ export function ResultPayload({ result }: { result: Record<string, unknown> }) {
       ) : showAll && entries.length > TOP_LEVEL_FIELD_LIMIT ? (
         <Button
           type="button"
-          size="xs"
           variant="ghost"
-          className="w-fit"
+          className="w-fit min-h-6 px-2 py-0 text-xs"
           aria-expanded={showAll}
           data-testid="document-result-show-less"
           onClick={() => setShowAll(false)}

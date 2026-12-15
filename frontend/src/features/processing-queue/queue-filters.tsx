@@ -1,5 +1,5 @@
 import { Check, ListFilter } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudiful/ui/controls";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -59,8 +59,7 @@ export function QueueHeaderFilter({
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
-          className={cn("size-6 shrink-0", active ? "text-foreground" : "text-muted-foreground")}
+          className={cn("size-6 min-h-6 min-w-6 shrink-0 p-0", active ? "text-foreground" : "text-muted-foreground")}
           aria-label={ariaLabel}
           data-filter-active={active ? "true" : "false"}
           disabled={disabled}

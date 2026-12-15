@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { FormField } from "@/components/common/form-field";
-import { Button } from "@/components/ui/button";
+import { Button, Input, Textarea } from "@cloudiful/ui/controls";
 import {
   Dialog,
   DialogContent,
@@ -12,9 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { apiClient } from "@/services/api";
 import type { LibraryFileDetailResponse, SearchHit } from "@/services/api";
 
@@ -458,7 +456,6 @@ export function PreviewDialog({
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   className="w-fit"
                   onClick={onRetryDetail}
                 >
@@ -507,7 +504,6 @@ export function PreviewDialog({
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
                     className="w-fit"
                     onClick={retryDocuments}
                   >
@@ -544,7 +540,6 @@ export function PreviewDialog({
                   </span>
                   <Button
                     type="button"
-                    size="sm"
                     variant="outline"
                     aria-label={t("common.previous")}
                     disabled={currentPage <= 1}
@@ -554,7 +549,6 @@ export function PreviewDialog({
                   </Button>
                   <Button
                     type="button"
-                    size="sm"
                     variant="outline"
                     aria-label={t("common.next")}
                     disabled={currentPage >= totalPages}

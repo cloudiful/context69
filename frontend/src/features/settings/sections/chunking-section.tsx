@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { NumberField } from "@/components/common/number-field";
 import { SettingsFieldRow } from "@/components/common/settings-field-row";
 import { SettingsBlock, SettingsSection } from "@/components/common/settings-section";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudiful/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsGate } from "@/features/settings/settings-gate";
 import { useSettings } from "@/features/settings/settings-context";
@@ -164,7 +164,6 @@ export function ChunkingSection() {
                     <Button
                       type="button"
                       variant="outline"
-                      size="sm"
                       data-testid={`runtime-tokenizer-preset-prepare-${selectedPreset.id}`}
                       onClick={retryOrPreparePreset}
                     >

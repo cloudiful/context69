@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
 import { StatusBadge, type StatusTone } from "@/components/common/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudiful/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { TaskItemResponse, TaskItemStatus, TaskResponse } from "@/services/api";
 import { formatTimestamp } from "@/lib/format";
@@ -153,7 +153,6 @@ export function QueueExpandedRow({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
           disabled={isActing}
           title={t("processingQueue.retryTaskScope")}
           onClick={() => onRetry(task)}
@@ -197,7 +196,7 @@ export function QueueExpandedRow({
             {t("processingQueue.itemsCount", { shown: items.items.length, total: task.progress.total })}
           </span>
         </div>
-        <Button type="button" variant="ghost" size="sm" onClick={() => setDiagnoseOpen((open) => !open)}>
+        <Button type="button" variant="ghost" onClick={() => setDiagnoseOpen((open) => !open)}>
           {diagnoseOpen ? t("processingQueue.diagnose.hide") : t("processingQueue.diagnose.action")}
         </Button>
       </div>
@@ -219,7 +218,7 @@ export function QueueExpandedRow({
         ? (
             <div className="flex items-center gap-2 text-xs">
               <span className="text-destructive">{t("processingQueue.itemsLoadFailed")}</span>
-              <Button type="button" variant="outline" size="sm" onClick={items.reload}>
+              <Button type="button" variant="outline" onClick={items.reload}>
                 {t("processingQueue.retryLoadItems")}
               </Button>
             </div>
@@ -239,7 +238,6 @@ export function QueueExpandedRow({
             <Button
               type="button"
               variant="outline"
-              size="sm"
               data-testid="task-items-load-more"
               onClick={items.loadMore}
               disabled={items.loadingMore}

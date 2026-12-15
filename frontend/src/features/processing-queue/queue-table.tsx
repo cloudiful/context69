@@ -7,8 +7,7 @@ import { useTranslation } from "react-i18next";
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
 import { StatusBadge, type StatusTone } from "@/components/common/status-badge";
 import { TableColumnHeader, type ColumnSortDirection } from "@/components/common/table-column-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button } from "@cloudiful/ui/controls";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { SortDirection, TaskKind, TaskResponse, TaskSortBy, TaskStatus } from "@/services/api";
 import { formatTimestamp } from "@/lib/format";
@@ -173,7 +172,7 @@ export function QueueTable({ items, loading, scope, expanded, isActing, isSelect
     {
       id: "expand",
       header: "",
-      cell: ({ row: { original: task } }) => <Button type="button" variant="ghost" size="icon-sm" aria-expanded={expanded[task.task_id] === true} aria-label={expanded[task.task_id] ? t("processingQueue.collapse") : t("processingQueue.expand")} onClick={() => onToggleExpand(task.task_id)}><ChevronRight aria-hidden="true" className={cn("transition-transform", expanded[task.task_id] && "rotate-90")} /></Button>,
+      cell: ({ row: { original: task } }) => <Button className="size-8 min-h-8 min-w-8 p-0" type="button" variant="ghost" aria-expanded={expanded[task.task_id] === true} aria-label={expanded[task.task_id] ? t("processingQueue.collapse") : t("processingQueue.expand")} onClick={() => onToggleExpand(task.task_id)}><ChevronRight aria-hidden="true" className={cn("transition-transform", expanded[task.task_id] && "rotate-90")} /></Button>,
     },
     {
       id: "task",
@@ -187,14 +186,14 @@ export function QueueTable({ items, loading, scope, expanded, isActing, isSelect
     {
       id: "kind",
       header: () => sortableHead("kind", t("processingQueue.type"), { label: t("processingQueue.filterBy", { column: t("processingQueue.type") }), options: [allOption(t("processingQueue.allKinds")), ...options(TASK_KIND_VALUES, "processingQueue.kinds")], selected: scope.kind, onSelect: (value) => onKindFilter(value as TaskKind | null) }),
-      cell: ({ row }) => <Badge variant="secondary">{t(`processingQueue.kinds.${row.original.kind}`)}</Badge>,
+      cell: ({ row }) => <Badge>{t(`processingQueue.kinds.${row.original.kind}`)}</Badge>,
     },
     { id: "group_path", header: () => sortableHead("group_path", t("processingQueue.group")), cell: ({ row }) => <span className="block max-w-48 truncate" title={row.original.group_path ?? undefined}>{row.original.group_path || "--"}</span> },
   ];
   if (!trash) columns.push({
     id: "status",
     header: () => sortableHead("status", t("processingQueue.status"), scope.view === "processing" ? { label: t("processingQueue.filterBy", { column: t("processingQueue.status") }), options: [allOption(t("processingQueue.allStatuses")), ...options(PROCESSING_STATUS_FILTERS, "processingQueue.statuses")], selected: scope.status, onSelect: (value) => onStatusFilter(value as TaskStatus | null) } : undefined),
-    cell: ({ row: { original: task } }) => <div className="flex flex-wrap items-center gap-1"><StatusBadge tone={statusTone(task.status)}>{t(`processingQueue.statuses.${task.status}`)}</StatusBadge>{isPauseRequested(task) ? <Badge variant="secondary">{t(`processingQueue.pauseStates.${task.pause_state ?? "paused"}`)}</Badge> : null}</div>,
+    cell: ({ row: { original: task } }) => <div className="flex flex-wrap items-center gap-1"><StatusBadge tone={statusTone(task.status)}>{t(`processingQueue.statuses.${task.status}`)}</StatusBadge>{isPauseRequested(task) ? <Badge>{t(`processingQueue.pauseStates.${task.pause_state ?? "paused"}`)}</Badge> : null}</div>,
   });
   if (completed) columns.push({
     id: "dependency",

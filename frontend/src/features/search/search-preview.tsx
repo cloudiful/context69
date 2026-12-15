@@ -4,8 +4,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button } from "@cloudiful/ui/controls";
 import {
   Dialog,
   DialogContent,
@@ -92,7 +91,7 @@ export function SearchPreview({
                   {formatScore(hit.score)}
                 </span>
                 {reasons.map((reason) => (
-                  <Badge key={reason} variant="secondary" className="font-normal">
+                  <Badge key={reason} className="font-normal">
                     {reasonLabel(reason, t)}
                   </Badge>
                 ))}
@@ -129,7 +128,6 @@ export function SearchPreview({
                 <span>{documentQuery.error instanceof Error ? documentQuery.error.message : ""}</span>
                 <Button
                   type="button"
-                  size="sm"
                   variant="outline"
                   className="w-fit"
                   onClick={() => void documentQuery.refetch()}

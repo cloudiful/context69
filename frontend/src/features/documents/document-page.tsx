@@ -3,8 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button } from "@cloudiful/ui/controls";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePreferences } from "@/hooks/use-preferences";
 import { formatDate, formatJson, formatTimestamp } from "@/lib/format";
@@ -109,7 +108,7 @@ function InvalidBlockCard({
           </p>
           <p className="text-sm text-muted-foreground">{message}</p>
         </div>
-        <Button type="button" variant="outline" size="sm" disabled={reloading} onClick={onReload}>
+        <Button type="button" variant="outline" disabled={reloading} onClick={onReload}>
           {t("common.refresh")}
         </Button>
       </CardContent>
@@ -173,27 +172,27 @@ export function DocumentPage() {
           {state.document ? (
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               <span>{published}</span>
-              <Badge variant="outline" data-testid="document-visibility">
+              <Badge data-testid="document-visibility">
                 {visibilityLabel(t, state.document.visibility)}
               </Badge>
               {state.document.content_locale ? (
-                <Badge variant="secondary" data-testid="document-content-locale">
+                <Badge data-testid="document-content-locale">
                   {t("document.localeBadge", { locale: state.document.content_locale })}
                 </Badge>
               ) : null}
               {state.document.requested_locale
                 && state.document.requested_locale !== state.document.content_locale ? (
-                  <Badge variant="secondary" data-testid="document-requested-locale">
+                  <Badge data-testid="document-requested-locale">
                     {t("document.requestedBadge", { locale: state.document.requested_locale })}
                   </Badge>
                 ) : null}
               {state.document.translation_status ? (
-                <Badge variant="secondary" data-testid="document-translation-status">
+                <Badge data-testid="document-translation-status">
                   {t(`document.translationStatus.${state.document.translation_status}`)}
                 </Badge>
               ) : null}
               {state.document.is_fallback ? (
-                <Badge variant="outline" data-testid="document-fallback-badge">
+                <Badge data-testid="document-fallback-badge">
                   {t("document.fallbackBadge")}
                 </Badge>
               ) : null}
@@ -205,7 +204,6 @@ export function DocumentPage() {
             <Button
               type="button"
               variant="ghost"
-              size="sm"
               data-testid="document-back-to-search"
               onClick={state.goBackToSearch}
             >
@@ -216,7 +214,6 @@ export function DocumentPage() {
           {state.document ? (
             <Button
               type="button"
-              size="sm"
               variant="outline"
               data-testid="document-open-source"
               disabled={!state.libraryTarget && !state.originUrl}
@@ -253,7 +250,6 @@ export function DocumentPage() {
             {state.errorKind === "load_failed" ? (
               <Button
                 type="button"
-                size="sm"
                 variant="outline"
                 className="w-fit"
                 disabled={state.isFetching}
@@ -315,7 +311,6 @@ export function DocumentPage() {
               </span>
               <Button
                 type="button"
-                size="sm"
                 variant="outline"
                 aria-label={t("common.previous")}
                 disabled={currentPage <= 1}
@@ -325,7 +320,6 @@ export function DocumentPage() {
               </Button>
               <Button
                 type="button"
-                size="sm"
                 variant="outline"
                 aria-label={t("common.next")}
                 disabled={currentPage >= pageCount}

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudiful/ui/controls";
 import { resolveSearchErrorMessage } from "@/utils/search-errors";
 import { replaySearchEntry, type SearchHistoryEntry } from "@/utils/search-history";
 import { apiClient } from "@/services/api";
@@ -300,7 +300,7 @@ export function SearchPage() {
       {failure?.identity === identity ? (
         <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-3 text-sm">
           <span>{failure.message}</span>
-          <Button size="sm" variant="outline" disabled={loading || refining} onClick={() => void execute({ ...failure, syncRoute: false })}>
+          <Button variant="outline" disabled={loading || refining} onClick={() => void execute({ ...failure, syncRoute: false })}>
             {t("common.retry")}
           </Button>
         </div>

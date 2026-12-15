@@ -6,9 +6,7 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
 import { TablePagination } from "@/components/common/table-pagination";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Badge, Button, Input } from "@cloudiful/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Table,
@@ -183,7 +181,7 @@ export function GroupsListPage() {
       {error ? (
         <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-3 text-sm">
           <span>{error instanceof Error ? error.message : t("groups.loadFailed")}</span>
-          <Button type="button" size="sm" variant="outline" onClick={() => void groupsQuery.refetch()}>
+          <Button type="button" variant="outline" onClick={() => void groupsQuery.refetch()}>
             {t("common.retry")}
           </Button>
         </div>
@@ -240,11 +238,11 @@ export function GroupsListPage() {
                   </span>
                 </TableCell>
                 <TableCell>
-                  <Badge variant="secondary">{visibilityLabel(t, group.visibility)}</Badge>
+                  <Badge>{visibilityLabel(t, group.visibility)}</Badge>
                 </TableCell>
-                <TableCell><Badge variant="outline">{groupKindLabel(t, group.kind)}</Badge></TableCell>
+                <TableCell><Badge>{groupKindLabel(t, group.kind)}</Badge></TableCell>
                 <TableCell>
-                  <Badge variant={roleBadgeVariant(group.current_role)}>
+                  <Badge tone={roleBadgeVariant(group.current_role) === "default" ? "info" : "neutral"}>
                     {membershipRoleLabel(t, group.current_role)}
                   </Badge>
                 </TableCell>
@@ -254,7 +252,6 @@ export function GroupsListPage() {
                 <TableCell>
                   <Button
                     type="button"
-                    size="sm"
                     variant="outline"
                     onClick={(event) => {
                       event.stopPropagation();

@@ -3,10 +3,8 @@ import { useTranslation } from "react-i18next";
 
 import { MonacoEditor } from "@/components/common/monaco-editor";
 import { FormField } from "@/components/common/form-field";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Input, Textarea } from "@cloudiful/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import type { SourceConfigInput, Visibility } from "@/services/api";
 
 type SourceSyncStrategy = SourceConfigInput["sync_strategy"];
@@ -139,7 +137,6 @@ export function SourceConfigEditor({
             role="tab"
             aria-selected={mode === "form"}
             variant={mode === "form" ? "secondary" : "ghost"}
-            size="sm"
             onClick={() => setMode("form")}
           >
             {t("sources.form.formMode")}
@@ -149,7 +146,6 @@ export function SourceConfigEditor({
             role="tab"
             aria-selected={mode === "json"}
             variant={mode === "json" ? "secondary" : "ghost"}
-            size="sm"
             onClick={() => setMode("json")}
           >
             {t("sources.form.jsonMode")}

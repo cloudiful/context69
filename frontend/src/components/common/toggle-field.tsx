@@ -1,4 +1,4 @@
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@cloudiful/ui/controls";
 import { cn } from "@/lib/utils";
 
 import {
@@ -34,7 +34,7 @@ export function ToggleField({
       data-testid={testId}
       checked={checked}
       disabled={disabled}
-      onCheckedChange={onCheckedChange}
+      onChange={(event) => onCheckedChange(event.currentTarget.checked)}
     />
   );
   const labelText = (

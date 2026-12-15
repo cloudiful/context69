@@ -4,10 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { FormField } from "@/components/common/form-field";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+import { Button, Input, Switch, Textarea } from "@cloudiful/ui/controls";
 import { apiClient } from "@/services/api";
 
 interface TranslationForm {
@@ -119,7 +116,6 @@ export function TranslationSettingsSection({
           <Button
             type="button"
             variant="outline"
-            size="sm"
             disabled={settingsQuery.isFetching}
             data-testid="group-translation-retry"
             onClick={() => void settingsQuery.refetch()}
@@ -132,7 +128,7 @@ export function TranslationSettingsSection({
         <Switch
           checked={activeForm.enabled}
           disabled={!loaded || !canManage}
-          onCheckedChange={(checked) => setForm({ ...activeForm, enabled: checked })}
+          onChange={({ currentTarget: { checked } }) => setForm({ ...activeForm, enabled: checked })}
           aria-label={t("groups.translation.enabled")}
         />
         {t("groups.translation.enabled")}
