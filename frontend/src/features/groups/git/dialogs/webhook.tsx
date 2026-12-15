@@ -4,8 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { FormField } from "@/components/common/form-field";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button, Input } from "@cloudiful/ui/controls";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ApiError, apiClient, type GitProviderKind, type GitRepositorySource, type GitWebhookOwnership } from "@/services/api";
 import { resolveApiUrl } from "@/lib/api-base";
@@ -86,7 +84,7 @@ export function WebhookDialog({
         {registrationQuery.error && !missing ? (
           <div role="alert" className="rounded-md border border-destructive/40 p-3 text-sm">
             {registrationQuery.error instanceof Error ? registrationQuery.error.message : t("groups.gitSources.webhookLoadFailed")}
-            <Button type="button" size="sm" variant="outline" className="ml-2" onClick={() => { void registrationQuery.refetch(); }}>
+            <Button type="button" variant="outline" className="ml-2" onClick={() => { void registrationQuery.refetch(); }}>
               {t("common.retry")}
             </Button>
           </div>
@@ -94,8 +92,8 @@ export function WebhookDialog({
         {registration ? (
           <div className="grid gap-2 rounded-lg border p-3 text-sm" data-testid="git-webhook-registration">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline">{registration.provider}</Badge>
-              <Badge variant={registration.active ? "default" : "secondary"}>
+              <Badge>{registration.provider}</Badge>
+              <Badge tone={registration.active ? "info" : "neutral"}>
                 {registration.active ? t("groups.gitSources.webhookActive") : t("groups.gitSources.webhookInactive")}
               </Badge>
               <span className="font-mono text-xs">{registration.external_hook_id}</span>

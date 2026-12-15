@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@cloudiful/ui/tooltip";
 
 import { authSessionStore, type AuthSessionSnapshot } from "../lib/auth-store";
 import { i18n } from "../lib/i18n";

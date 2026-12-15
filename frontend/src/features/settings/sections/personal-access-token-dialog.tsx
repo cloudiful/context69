@@ -4,8 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { FormField } from "@/components/common/form-field";
 import { TextField } from "@/components/common/text-field";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button, Checkbox } from "@cloudiful/ui/controls";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@cloudiful/ui/tooltip";
 import { useAuthSession } from "@/hooks/use-auth";
 import {
   DEFAULT_EXPIRY_DAYS,
@@ -231,7 +230,7 @@ export function PersonalAccessTokenDialog({
                         className="mt-0.5"
                         checked={scopes.includes(scope)}
                         disabled={disabled}
-                        onCheckedChange={(checked) => toggleScope(scope, checked === true)}
+                        onChange={({ currentTarget: { checked } }) => toggleScope(scope, checked === true)}
                       />
                       <div className="flex min-w-0 items-center gap-1">
                         <label

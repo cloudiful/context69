@@ -2,9 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { FormField } from "@/components/common/form-field";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Badge, Button, Input } from "@cloudiful/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Visibility } from "@/services/api";
 
@@ -41,7 +39,7 @@ export function GroupSettingsPage() {
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 border-b pb-2">
             <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("groups.kind")}</dt>
-            <dd className="text-right"><Badge variant="outline">{state.group?.kind || "--"}</Badge></dd>
+            <dd className="text-right"><Badge>{state.group?.kind || "--"}</Badge></dd>
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 border-b pb-2">
             <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("groups.visibility")}</dt>
@@ -60,7 +58,7 @@ export function GroupSettingsPage() {
                   </SelectContent>
                 </Select>
               ) : (
-                <Badge variant="secondary">{state.group?.visibility || "--"}</Badge>
+                <Badge>{state.group?.visibility || "--"}</Badge>
               )}
             </dd>
           </div>

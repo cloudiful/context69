@@ -2,7 +2,7 @@ import { useId } from "react";
 import { ArrowDownToLine, Ban, CheckCircle2, Circle, Clock3, FileText, Languages, ListFilter, Pause, RefreshCw, Search, Trash2, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudiful/ui/controls";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatTimestamp } from "@/lib/format";
 import { cn } from "@/lib/utils";

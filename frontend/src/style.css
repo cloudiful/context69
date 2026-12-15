@@ -121,6 +121,21 @@
 }
 
 @layer base {
+    .cfui-control-field {
+        width: 100%;
+    }
+
+    .cfui-control-button > svg:not([class*="size-"]) {
+        width: 1rem;
+        height: 1rem;
+        flex-shrink: 0;
+    }
+
+    .cfui-control-field[data-slot="input-group-control"] {
+        min-height: 0;
+        outline: none;
+    }
+
   * {
     @apply border-border outline-ring/50;
     }

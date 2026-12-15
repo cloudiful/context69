@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { SettingsFieldRow } from "@/components/common/settings-field-row";
 import { SettingsBlock, SettingsSection } from "@/components/common/settings-section";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudiful/ui/controls";
 import {
   Command,
   CommandEmpty,

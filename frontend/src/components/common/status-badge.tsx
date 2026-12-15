@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@cloudiful/ui/controls"
 import { cn } from "@/lib/utils"
 
 export type StatusTone =
@@ -27,7 +27,6 @@ export type StatusBadgeProps = React.ComponentProps<"span"> & {
 export function StatusBadge({ tone = "neutral", className, ...props }: StatusBadgeProps) {
   return (
     <Badge
-      variant="outline"
       data-tone={tone}
       className={cn(TONE_CLASSES[tone], className)}
       {...props}

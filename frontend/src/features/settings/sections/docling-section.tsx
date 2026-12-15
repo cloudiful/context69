@@ -12,13 +12,10 @@ import { TableColumnHeader } from "@/components/common/table-column-header";
 import { TablePagination } from "@/components/common/table-pagination";
 import { TextField } from "@/components/common/text-field";
 import { ToggleField } from "@/components/common/toggle-field";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Badge, Button, Input, Switch } from "@cloudiful/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@cloudiful/ui/tooltip";
 import { useDoclingCleanup, DOCLING_CLEANUP_PAGE_SIZES } from "@/features/settings/use-docling-cleanup";
 import { DOCLING_REMOTE_TASKS_PAGE_SIZES } from "@/features/settings/use-docling-remote-tasks";
 import { SettingsGate } from "@/features/settings/settings-gate";
@@ -140,7 +137,7 @@ export function DoclingSection() {
                   data-testid="docling-ocr-enabled"
                   aria-label={t("settings.docling.ocrEnabled")}
                   checked={field.state.value}
-                  onCheckedChange={(checked) => field.handleChange(checked)}
+                  onChange={({ currentTarget: { checked } }) => field.handleChange(checked)}
                 />
               )}
             </form.Field>
@@ -210,7 +207,7 @@ export function DoclingSection() {
                   data-testid="docling-picture-description-enabled"
                   aria-label={t("settings.docling.pictureDescriptionEnabled")}
                   checked={field.state.value}
-                  onCheckedChange={(checked) => field.handleChange(checked)}
+                  onChange={({ currentTarget: { checked } }) => field.handleChange(checked)}
                 />
               )}
             </form.Field>
@@ -245,10 +242,9 @@ export function DoclingSection() {
                   </div>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button
+                      <Button className="size-8 min-h-8 min-w-8 p-0"
                         type="button"
                         variant="ghost"
-                        size="icon-sm"
                         data-testid="docling-vlm-mode-info"
                         aria-label={t("settings.docling.vlmModeInfoLabel")}
                       >
@@ -504,11 +500,10 @@ function RemoteTasksBlock({
       title={t("settings.docling.remoteTasks.title")}
       actions={
         <>
-          <Badge variant="secondary">{t("settings.docling.remoteTasks.readOnly")}</Badge>
+          <Badge>{t("settings.docling.remoteTasks.readOnly")}</Badge>
           <Button
             type="button"
             variant="outline"
-            size="sm"
             data-testid="docling-remote-refresh"
             disabled={loading}
             onClick={onRefresh}
@@ -572,7 +567,6 @@ function RemoteTasksBlock({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 data-testid="docling-remote-prev"
                 onClick={onPrev}
               >
@@ -581,7 +575,6 @@ function RemoteTasksBlock({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 data-testid="docling-remote-next"
                 disabled={!hasMore}
                 onClick={onNext}
@@ -636,7 +629,6 @@ function CleanupBlock() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
             data-testid="docling-cleanup-refresh"
             disabled={cleanup.loading}
             onClick={() => void cleanup.refresh()}
@@ -646,7 +638,6 @@ function CleanupBlock() {
           </Button>
           <Button
             type="button"
-            size="sm"
             disabled={denied || cleanup.cleaning}
             onClick={() => setConfirmOpen(true)}
           >
@@ -711,7 +702,6 @@ function CleanupBlock() {
         <Button
           type="button"
           variant="ghost"
-          size="sm"
           disabled={!cleanup.hasFilters}
           onClick={cleanup.resetFilters}
         >

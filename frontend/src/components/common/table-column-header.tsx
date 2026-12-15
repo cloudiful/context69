@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudiful/ui/controls";
 import { cn } from "@/lib/utils";
 
 export type ColumnSortDirection = "asc" | "desc" | "none";
@@ -41,7 +41,6 @@ export function TableColumnHeader({ label, sort, filter, className }: TableColum
             <Button
               type="button"
               variant="ghost"
-              size="sm"
               className="h-6 px-1 font-medium"
               data-sort={sort.direction}
               aria-label={sort.ariaLabel}

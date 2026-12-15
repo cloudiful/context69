@@ -8,8 +8,7 @@ import { SettingsBlock, SettingsSection } from "@/components/common/settings-sec
 import { TablePagination } from "@/components/common/table-pagination";
 import { TextField } from "@/components/common/text-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button, Switch } from "@cloudiful/ui/controls";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +17,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SettingsGate } from "@/features/settings/settings-gate";
 import { useSettings } from "@/features/settings/settings-context";
@@ -181,7 +179,7 @@ export function TranslationSection() {
                         id={`translation-${provider.provider}-enabled`}
                         aria-label={PROVIDER_LABELS[provider.provider] ?? provider.provider}
                         checked={provider.enabled}
-                        onCheckedChange={(checked) => page.updateTranslationProviders((current) => current.map((item) => (
+                        onChange={({ currentTarget: { checked } }) => page.updateTranslationProviders((current) => current.map((item) => (
                           item.provider === provider.provider ? { ...item, enabled: checked } : item
                         )))}
                       />
@@ -189,16 +187,15 @@ export function TranslationSection() {
                     <TableCell className="whitespace-nowrap">{quotaLabel(provider)}</TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground">{usageLabel(provider)}</TableCell>
                     <TableCell>
-                      <Badge variant={provider.endpoint ? "outline" : "secondary"} className="whitespace-nowrap">
+                      <Badge tone={provider.endpoint ? "info" : "neutral"} className="whitespace-nowrap">
                         {provider.endpoint ? t("settings.translation.configured") : t("settings.translation.notConfigured")}
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
-                        <Button
+                        <Button className="size-8 min-h-8 min-w-8 p-0"
                           type="button"
                           variant="ghost"
-                          size="icon-sm"
                           aria-label={t("common.edit")}
                           onClick={() => {
                             setEditing({ ...provider });
@@ -207,20 +204,18 @@ export function TranslationSection() {
                         >
                           <Pencil aria-hidden="true" />
                         </Button>
-                        <Button
+                        <Button className="size-8 min-h-8 min-w-8 p-0"
                           type="button"
                           variant="ghost"
-                          size="icon-sm"
                           aria-label={t("common.move")}
                           disabled={index <= 0}
                           onClick={() => move(provider, -1)}
                         >
                           <ArrowUp aria-hidden="true" />
                         </Button>
-                        <Button
+                        <Button className="size-8 min-h-8 min-w-8 p-0"
                           type="button"
                           variant="ghost"
-                          size="icon-sm"
                           aria-label={t("common.move")}
                           disabled={index >= providers.length - 1}
                           onClick={() => move(provider, 1)}

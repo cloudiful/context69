@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudiful/ui/controls";
 import { apiClient, type GitProviderConnection } from "@/services/api";
 import type {
   GitProviderConnectionRequest,
@@ -256,7 +256,6 @@ export function GitPage() {
           {error instanceof Error ? error.message : t("groups.gitSources.loadFailed")}
           <Button
             type="button"
-            size="sm"
             variant="outline"
             className="ml-2"
             onClick={() => {

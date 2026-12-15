@@ -4,8 +4,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Input } from "@cloudiful/ui/controls";
 import { buildSearchReturnLocation, isSearchReturn } from "@/utils/search-target";
 import { loadSearchSession } from "@/utils/search";
 
@@ -108,7 +107,6 @@ export function GroupOverviewPage() {
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             data-testid="group-back-to-search"
             onClick={goBackToSearch}
           >
@@ -185,7 +183,7 @@ export function GroupOverviewPage() {
       {state.childrenError ? (
         <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-3 text-sm">
           <span>{t("groups.childrenLoadFailed")}</span>
-          <Button size="sm" variant="outline" disabled={state.childrenFetching} onClick={state.retryChildren}>
+          <Button variant="outline" disabled={state.childrenFetching} onClick={state.retryChildren}>
             {t("common.retry")}
           </Button>
         </div>

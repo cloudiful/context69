@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate, useLocation } from "react-router";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudiful/ui/controls";
 import { useAuthSession } from "@/hooks/use-auth";
 import { ensureSessionReady, restoreSession } from "@/lib/auth-store";
 
@@ -34,7 +34,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
             <AlertTitle>{t("auth.sessionUnavailable")}</AlertTitle>
             <AlertDescription>{t("auth.sessionUnavailableMessage")}</AlertDescription>
           </Alert>
-          <Button size="sm" onClick={() => void restoreSession()}>
+          <Button onClick={() => void restoreSession()}>
             {t("common.retry")}
           </Button>
         </div>

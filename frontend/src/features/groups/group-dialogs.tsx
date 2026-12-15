@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { FormField } from "@/components/common/form-field";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button, Input } from "@cloudiful/ui/controls";
 import {
   Dialog,
   DialogContent,
@@ -12,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type {
   GroupMemberResponse,
@@ -324,7 +322,7 @@ export function MoveGroupDialog({
               );
             })}
           </div>
-          <Badge variant="secondary" className="w-fit">{target ? target.name : t("groups.noParentGroup")}</Badge>
+          <Badge className="w-fit">{target ? target.name : t("groups.noParentGroup")}</Badge>
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

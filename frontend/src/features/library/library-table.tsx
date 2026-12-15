@@ -7,9 +7,7 @@ import { useTranslation } from "react-i18next";
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
 import { StatusBadge, type StatusTone } from "@/components/common/status-badge";
 import { TablePagination } from "@/components/common/table-pagination";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Badge, Button, Checkbox } from "@cloudiful/ui/controls";
 import { formatBytes, formatTimestamp } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { visibilityLabel } from "@/lib/visibility-label";
@@ -137,13 +135,13 @@ export function LibraryTable(props: LibraryTableProps) {
   const columns: ColumnDef<typeof dataTableFeatures, LibraryBrowserEntry>[] = [
     {
       id: "selection",
-      header: () => <Checkbox aria-label={t("library.selectAll")} checked={allSelected} disabled={selectableEntries.length === 0} onCheckedChange={() => {
+      header: () => <Checkbox aria-label={t("library.selectAll")} checked={allSelected} disabled={selectableEntries.length === 0} onChange={() => {
         for (const entry of selectableEntries) {
           if (allSelected === props.selectedKeys.has(entry.key)) props.onToggleSelect(entry.key);
         }
       }} />,
       cell: ({ row: { original: entry } }) => entry.kind !== "group" && canMutateEntry(entry)
-        ? <Checkbox aria-label={entry.name} checked={props.selectedKeys.has(entry.key)} onCheckedChange={() => props.onToggleSelect(entry.key)} /> : null,
+        ? <Checkbox aria-label={entry.name} checked={props.selectedKeys.has(entry.key)} onChange={() => props.onToggleSelect(entry.key)} /> : null,
     },
     {
       id: "name",
@@ -156,7 +154,7 @@ export function LibraryTable(props: LibraryTableProps) {
       ) : (
         <div className="flex min-w-0 items-start gap-1.5" style={{ paddingLeft: `${entry.depth * 12}px` }}>
           {entry.kind === "folder" ? (
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={entry.name} aria-expanded={props.expandedKeys[entry.id ?? "__root__"] === true} onClick={() => props.onToggleFolder(entry.id)}>
+            <Button className="size-8 min-h-8 min-w-8 p-0" type="button" variant="ghost" aria-label={entry.name} aria-expanded={props.expandedKeys[entry.id ?? "__root__"] === true} onClick={() => props.onToggleFolder(entry.id)}>
               {props.expandedKeys[entry.id ?? "__root__"] ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
               <span className="sr-only">{entry.name}</span>
             </Button>
@@ -172,14 +170,14 @@ export function LibraryTable(props: LibraryTableProps) {
     {
       id: "status",
       header: () => sortHeader("status", t("library.statusLabel")),
-      cell: ({ row: { original: entry } }) => entry.kind === "group" ? <Badge variant="secondary">{visibilityLabel(t, entry.visibility)}</Badge>
+      cell: ({ row: { original: entry } }) => entry.kind === "group" ? <Badge>{visibilityLabel(t, entry.visibility)}</Badge>
         : entry.kind === "folder" ? <span className="text-sm text-muted-foreground">{entry.processingCount > 0 ? t("library.folderProcessing", { count: entry.processingCount }) : "-"}</span>
           : (
             <span className="inline-flex items-center gap-1.5">
               <StatusBadge tone={statusTone(entry.ingestStatus)} title={entry.errorMessage ?? undefined}>{libraryStatusLabel(t, entry.ingestStatus)}</StatusBadge>
               {props.unavailableFileIds.includes(entry.id) ? <Unlink aria-hidden="true" className="size-3.5 text-muted-foreground" /> : null}
-              {props.canRetryFile(entry) ? <Button type="button" variant="ghost" size="icon-sm" aria-label={t("common.retry")} aria-busy={props.retryingFileIds.includes(entry.id)} onClick={() => props.onRetryFile(entry.id)}><RefreshCw aria-hidden="true" className={cn(props.retryingFileIds.includes(entry.id) && "animate-spin")} /></Button> : null}
-              {props.canReprocess(entry) ? <Button type="button" variant="ghost" size="icon-sm" aria-label={t("library.reprocess")} aria-busy={props.reprocessingFileIds.includes(entry.id)} onClick={() => props.onReprocessFile(entry.id)}><RefreshCcw aria-hidden="true" className={cn(props.reprocessingFileIds.includes(entry.id) && "animate-spin")} /></Button> : null}
+              {props.canRetryFile(entry) ? <Button className="size-8 min-h-8 min-w-8 p-0" type="button" variant="ghost" aria-label={t("common.retry")} aria-busy={props.retryingFileIds.includes(entry.id)} onClick={() => props.onRetryFile(entry.id)}><RefreshCw aria-hidden="true" className={cn(props.retryingFileIds.includes(entry.id) && "animate-spin")} /></Button> : null}
+              {props.canReprocess(entry) ? <Button className="size-8 min-h-8 min-w-8 p-0" type="button" variant="ghost" aria-label={t("library.reprocess")} aria-busy={props.reprocessingFileIds.includes(entry.id)} onClick={() => props.onReprocessFile(entry.id)}><RefreshCcw aria-hidden="true" className={cn(props.reprocessingFileIds.includes(entry.id) && "animate-spin")} /></Button> : null}
             </span>
           ),
     },
@@ -198,7 +196,7 @@ export function LibraryTable(props: LibraryTableProps) {
 
   return (
     <LibraryActionsContext value={renderActions}><div className="grid min-w-0 gap-2">
-      {errorMessage ? <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-3 text-sm"><span>{errorMessage}</span><Button type="button" size="sm" variant="outline" onClick={props.onRefresh}>{t("common.retry")}</Button></div> : null}
+      {errorMessage ? <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-3 text-sm"><span>{errorMessage}</span><Button type="button" variant="outline" onClick={props.onRefresh}>{t("common.retry")}</Button></div> : null}
       {renderTable(table, <span data-testid={!props.loading && !props.childrenUnavailable ? "library-empty" : undefined}>{emptyLabel}</span>, "library-entry-row", {
         label: t("library.filename"),
         busy: props.loading,

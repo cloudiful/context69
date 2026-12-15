@@ -3,8 +3,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { StatusBadge, type StatusTone } from "@/components/common/status-badge";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button } from "@cloudiful/ui/controls";
 import type { TaskResponse, TaskStatus } from "@/services/api";
 
 import { QueueExpandedRow } from "./queue-expanded-row";
@@ -100,7 +99,7 @@ export function QueueFocusedTask({
                     </StatusBadge>
                     {isPauseRequested(task)
                       ? (
-                          <Badge variant="secondary" data-testid="queue-focused-task-pause-state">
+                          <Badge data-testid="queue-focused-task-pause-state">
                             {t(`processingQueue.pauseStates.${task.pause_state ?? "paused"}`)}
                           </Badge>
                         )
@@ -121,7 +120,6 @@ export function QueueFocusedTask({
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   disabled={isActing(task)}
                   onClick={() => onRetry(task)}
                 >
@@ -135,7 +133,6 @@ export function QueueFocusedTask({
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   disabled={isActing(task)}
                   onClick={() => onRetry(task)}
                 >
@@ -144,7 +141,7 @@ export function QueueFocusedTask({
                 </Button>
               )
             : null}
-          <Button type="button" variant="ghost" size="sm" onClick={onDismiss}>
+          <Button type="button" variant="ghost" onClick={onDismiss}>
             <X aria-hidden="true" />
             {t("processingQueue.focus.dismiss")}
           </Button>

@@ -7,8 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { FormField } from "@/components/common/form-field";
 import { TablePagination } from "@/components/common/table-pagination";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button, Textarea } from "@cloudiful/ui/controls";
 import {
   Dialog,
   DialogContent,
@@ -20,8 +19,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsBlock, SettingsSection } from "@/components/common/settings-section";
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
-import { Textarea } from "@/components/ui/textarea";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@cloudiful/ui/tooltip";
 import { SettingsGate } from "@/features/settings/settings-gate";
 import { useSettings } from "@/features/settings/settings-context";
 import {
@@ -44,12 +42,12 @@ function TokenActionsCell({ row }: CellContext<typeof dataTableFeatures, Persona
 
 function statusOf(token: PersonalAccessTokenResponse) {
   if (token.revoked_at) {
-    return { labelKey: "settings.personalAccessTokens.statusRevoked", variant: "destructive" as const };
+    return { labelKey: "settings.personalAccessTokens.statusRevoked", tone: "danger" as const };
   }
   if (new Date(token.expires_at).getTime() <= Date.now()) {
-    return { labelKey: "settings.personalAccessTokens.statusExpired", variant: "secondary" as const };
+    return { labelKey: "settings.personalAccessTokens.statusExpired", tone: "neutral" as const };
   }
-  return { labelKey: "settings.personalAccessTokens.statusActive", variant: "outline" as const };
+  return { labelKey: "settings.personalAccessTokens.statusActive", tone: "success" as const };
 }
 
 export function AccessTokensSection() {
@@ -168,7 +166,7 @@ export function AccessTokensSection() {
 
   const columns: ColumnDef<typeof dataTableFeatures, PersonalAccessTokenResponse>[] = [
     { id: "name", header: t("settings.personalAccessTokens.name"), cell: ({ row: { original: token } }) => <div className="grid gap-0.5"><span className="font-medium">{token.name}</span><span className="font-mono text-xs text-muted-foreground">{token.display_prefix}…</span></div> },
-    { id: "scopes", header: t("settings.personalAccessTokens.scopes"), cell: ({ row }) => <div className="flex max-w-48 flex-wrap gap-1">{row.original.scopes.map((scope) => <Badge key={scope} variant="outline">{t(`settings.personalAccessTokens.scopeLabel.${scope}`)}</Badge>)}</div> },
+    { id: "scopes", header: t("settings.personalAccessTokens.scopes"), cell: ({ row }) => <div className="flex max-w-48 flex-wrap gap-1">{row.original.scopes.map((scope) => <Badge key={scope}>{t(`settings.personalAccessTokens.scopeLabel.${scope}`)}</Badge>)}</div> },
     { id: "groups", header: t("settings.personalAccessTokens.groupRange"), cell: ({ row: { original: token } }) => {
       const groupIds = token.group_scope.mode === "groups" ? token.group_scope.group_ids : [];
       return token.group_scope.mode === "all" ? <span className="text-sm">{t("settings.personalAccessTokens.groupRangeAll")}</span> : <Tooltip>
@@ -183,11 +181,11 @@ export function AccessTokensSection() {
     { id: "expires_at", header: t("settings.personalAccessTokens.expiresAt"), cell: ({ row }) => <span className="whitespace-nowrap">{formatTimestamp(row.original.expires_at)}</span> },
     { id: "last_used_at", header: t("settings.personalAccessTokens.lastUsedAt"), cell: ({ row: { original: token } }) => !token.last_used_at ? <span className="text-sm text-muted-foreground">{t("settings.personalAccessTokens.neverUsed")}</span> : <div className="flex flex-wrap items-center gap-1 whitespace-nowrap">
       <span>{token.last_used_precision === "exact" ? formatTimestamp(token.last_used_at) : formatDate(token.last_used_at, UTC_TIME_ZONE)}</span>
-      {token.last_used_precision === "exact" ? null : <Tooltip><TooltipTrigger asChild><Badge variant="outline" className="cursor-default text-[10px]">{t("settings.personalAccessTokens.lastUsedLegacyDay")}</Badge></TooltipTrigger><TooltipContent>{t("settings.personalAccessTokens.lastUsedLegacyHint")}</TooltipContent></Tooltip>}
+      {token.last_used_precision === "exact" ? null : <Tooltip><TooltipTrigger asChild><Badge className="cursor-default text-[10px]">{t("settings.personalAccessTokens.lastUsedLegacyDay")}</Badge></TooltipTrigger><TooltipContent>{t("settings.personalAccessTokens.lastUsedLegacyHint")}</TooltipContent></Tooltip>}
     </div> },
     { id: "status", header: t("settings.personalAccessTokens.status"), cell: ({ row }) => {
       const status = statusOf(row.original);
-      return <Badge variant={status.variant} className="whitespace-nowrap">{t(status.labelKey)}</Badge>;
+      return <Badge tone={status.tone} className="whitespace-nowrap">{t(status.labelKey)}</Badge>;
     } },
     { id: "actions", header: "", cell: TokenActionsCell },
   ];
@@ -202,10 +200,9 @@ export function AccessTokensSection() {
         <>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button
+              <Button className="size-8 min-h-8 min-w-8 p-0"
                 type="button"
                 variant="ghost"
-                size="icon-sm"
                 aria-label={t("settings.personalAccessTokens.usageHintLabel")}
               >
                 <Info aria-hidden="true" />
@@ -215,7 +212,7 @@ export function AccessTokensSection() {
               {t("settings.personalAccessTokens.usageHint")}
             </TooltipContent>
           </Tooltip>
-          <Button type="button" size="sm" data-testid="personal-access-token-add" onClick={openCreate}>
+          <Button type="button" data-testid="personal-access-token-add" onClick={openCreate}>
             <Plus aria-hidden="true" />
             {t("settings.personalAccessTokens.addAction")}
           </Button>

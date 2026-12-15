@@ -9,8 +9,7 @@ import { SettingsBlock, SettingsSection } from "@/components/common/settings-sec
 import { TablePagination } from "@/components/common/table-pagination";
 import { TextField } from "@/components/common/text-field";
 import { ToggleField } from "@/components/common/toggle-field";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button } from "@cloudiful/ui/controls";
 import {
   Dialog,
   DialogContent,
@@ -81,8 +80,8 @@ export function AdminUsersSection() {
   const columns: ColumnDef<typeof dataTableFeatures, AdminUserResponse>[] = [
     { id: "login_name", header: () => <SortableHead label={t("adminUsers.loginName")} onClick={() => toggleSort("login_name")} icon={sortIcon("login_name")} />, cell: ({ row }) => <span className="font-medium">{row.original.login_name}</span> },
     { id: "display_name", header: () => <SortableHead label={t("adminUsers.displayName")} onClick={() => toggleSort("display_name")} icon={sortIcon("display_name")} />, cell: ({ row }) => row.original.display_name },
-    { id: "is_admin", header: t("adminUsers.isAdmin"), cell: ({ row }) => <Badge variant={row.original.is_admin ? "outline" : "secondary"}>{row.original.is_admin ? t("common.yes") : t("common.no")}</Badge> },
-    { id: "status", header: t("adminUsers.status"), cell: ({ row }) => <Badge variant={row.original.disabled_at ? "secondary" : "outline"} className="whitespace-nowrap">{row.original.disabled_at ? t("adminUsers.disabled") : t("adminUsers.active")}</Badge> },
+    { id: "is_admin", header: t("adminUsers.isAdmin"), cell: ({ row }) => <Badge tone={row.original.is_admin ? "info" : "neutral"}>{row.original.is_admin ? t("common.yes") : t("common.no")}</Badge> },
+    { id: "status", header: t("adminUsers.status"), cell: ({ row }) => <Badge tone={row.original.disabled_at ? "neutral" : "info"} className="whitespace-nowrap">{row.original.disabled_at ? t("adminUsers.disabled") : t("adminUsers.active")}</Badge> },
     { id: "created_at", header: () => <SortableHead label={t("adminUsers.createdAt")} onClick={() => toggleSort("created_at")} icon={sortIcon("created_at")} />, cell: ({ row }) => <span className="whitespace-nowrap">{formatTimestamp(row.original.created_at)}</span> },
     { id: "actions", header: "", cell: UserActionsCell },
   ];
@@ -104,7 +103,7 @@ export function AdminUsersSection() {
               onChange={(event) => adminUsers.setQuery(event.target.value)}
             />
           </InputGroup>
-          <Button type="button" size="sm" disabled={adminUsers.createBusy} onClick={() => setCreateOpen(true)}>
+          <Button type="button" disabled={adminUsers.createBusy} onClick={() => setCreateOpen(true)}>
             {t("adminUsers.create")}
           </Button>
         </div>
@@ -112,7 +111,7 @@ export function AdminUsersSection() {
         {adminUsers.loadError ? (
           <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-3 text-sm">
             <span>{adminUsers.loadError}</span>
-            <Button size="sm" variant="outline" disabled={adminUsers.loading} onClick={adminUsers.retry}>
+            <Button variant="outline" disabled={adminUsers.loading} onClick={adminUsers.retry}>
               {t("common.retry")}
             </Button>
           </div>

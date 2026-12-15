@@ -8,8 +8,7 @@ import { toast } from "sonner";
 import { TablePagination } from "@/components/common/table-pagination";
 import { FormField } from "@/components/common/form-field";
 import { StatusBadge, type StatusTone } from "@/components/common/status-badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button, Checkbox, Input } from "@cloudiful/ui/controls";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
 import { apiClient } from "@/services/api";
@@ -271,7 +269,7 @@ export function MetadataIndexesSection({
               <Checkbox
                 checked={sortable}
                 disabled={valueKind === "array"}
-                onCheckedChange={(checked) => setSortable(checked === true)}
+                onChange={({ currentTarget: { checked } }) => setSortable(checked === true)}
               />
               {t("metadataIndexes.sortable")}
             </label>

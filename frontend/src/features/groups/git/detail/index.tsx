@@ -4,9 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { FormField } from "@/components/common/form-field";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Badge, Button, Input } from "@cloudiful/ui/controls";
 import type {
   GitCodeSearchHit,
   GitRepositoryFile,
@@ -204,19 +202,19 @@ export function SourceDetail({
         <div className="flex flex-wrap gap-1">
           {canManage ? (
             <>
-              <Button type="button" size="sm" variant="outline" disabled={!source.enabled} onClick={onSync}>
+              <Button type="button" variant="outline" disabled={!source.enabled} onClick={onSync}>
                 {t("groups.gitSources.sync")}
               </Button>
-              <Button type="button" size="sm" variant="outline" onClick={onRebuild}>
+              <Button type="button" variant="outline" onClick={onRebuild}>
                 {t("groups.gitSources.rebuild")}
               </Button>
-              <Button type="button" size="sm" variant="outline" onClick={onEdit}>
+              <Button type="button" variant="outline" onClick={onEdit}>
                 {t("common.edit")}
               </Button>
-              <Button type="button" size="sm" variant="outline" onClick={onWebhook}>
+              <Button type="button" variant="outline" onClick={onWebhook}>
                 {t("groups.gitSources.webhook")}
               </Button>
-              <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={onDelete}>
+              <Button type="button" variant="ghost" className="text-destructive" onClick={onDelete}>
                 {t("groups.gitSources.delete")}
               </Button>
             </>
@@ -261,7 +259,6 @@ export function SourceDetail({
               ) : null}
               <Button
                 type="button"
-                size="sm"
                 variant="outline"
                 disabled={cursorStack.length === 0 || filesQuery.isFetching}
                 onClick={() => {
@@ -273,7 +270,6 @@ export function SourceDetail({
               </Button>
               <Button
                 type="button"
-                size="sm"
                 variant="outline"
                 disabled={!filesQuery.data?.pagination.has_more || filesQuery.isFetching}
                 onClick={() => {
@@ -291,7 +287,7 @@ export function SourceDetail({
           {filesQuery.error ? (
             <div role="alert" className="rounded-md border border-destructive/40 p-2 text-sm">
               {filesQuery.error instanceof Error ? filesQuery.error.message : t("groups.gitSources.filesLoadFailed")}
-              <Button type="button" size="sm" variant="outline" className="ml-2" onClick={() => { void filesQuery.refetch(); }}>
+              <Button type="button" variant="outline" className="ml-2" onClick={() => { void filesQuery.refetch(); }}>
                 {t("common.retry")}
               </Button>
             </div>
@@ -331,7 +327,6 @@ export function SourceDetail({
                 ) : null}
                 <Button
                   type="button"
-                  size="sm"
                   variant="outline"
                   disabled={(contentWindow?.startLine ?? 1) <= 1}
                   onClick={() => {
@@ -348,7 +343,6 @@ export function SourceDetail({
                 </Button>
                 <Button
                   type="button"
-                  size="sm"
                   variant="outline"
                   onClick={() => {
                     const totalLines = fileDetailQuery.data?.file.line_count ?? 0;
@@ -373,7 +367,7 @@ export function SourceDetail({
               {contentQuery.error ? (
                 <div role="alert" className="rounded-md border border-destructive/40 p-2 text-sm">
                   {contentQuery.error instanceof Error ? contentQuery.error.message : t("groups.gitSources.fileLoadFailed")}
-                  <Button type="button" size="sm" variant="outline" className="ml-2" onClick={() => { void contentQuery.refetch(); }}>
+                  <Button type="button" variant="outline" className="ml-2" onClick={() => { void contentQuery.refetch(); }}>
                     {t("common.retry")}
                   </Button>
                 </div>
@@ -394,7 +388,6 @@ export function SourceDetail({
               {contentQuery.hasNextPage ? (
                 <Button
                   type="button"
-                  size="sm"
                   variant="outline"
                   className="justify-self-start"
                   disabled={contentQuery.isFetchingNextPage}
@@ -478,7 +471,7 @@ export function SourceDetail({
         {searchQuery.error ? (
           <div role="alert" className="rounded-md border border-destructive/40 p-2 text-sm">
             {searchQuery.error instanceof Error ? searchQuery.error.message : t("groups.gitSources.searchFailed")}
-            <Button type="button" size="sm" variant="outline" className="ml-2" onClick={() => { void searchQuery.refetch(); }}>
+            <Button type="button" variant="outline" className="ml-2" onClick={() => { void searchQuery.refetch(); }}>
               {t("common.retry")}
             </Button>
           </div>

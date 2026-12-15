@@ -5,7 +5,7 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { SettingsBlock, SettingsSection } from "@/components/common/settings-section";
 import { TextField } from "@/components/common/text-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudiful/ui/controls";
 import { SettingsGate } from "@/features/settings/settings-gate";
 import { useSettings } from "@/features/settings/settings-context";
 
@@ -35,7 +35,6 @@ export function VectorIndexSection() {
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   data-testid="runtime-requires-rebuild-action"
                   disabled={vector.running}
                   onClick={() => vector.setConfirmOpen(true)}

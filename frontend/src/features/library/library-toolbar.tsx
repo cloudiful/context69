@@ -1,14 +1,13 @@
 import { ArrowUp, ChevronDown, Plus, RefreshCcw, RotateCcw, ScanText, Search, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@/components/ui/button";
+import { Button, Input } from "@cloudiful/ui/controls";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { LibraryIngestStatus } from "@/services/api";
@@ -87,10 +86,9 @@ export function LibraryToolbar({
     <div className="flex min-w-0 flex-wrap items-center gap-1.5 border-b pb-2">
       {showTrail ? (
         <>
-          <Button
+          <Button className="size-9 p-0"
             type="button"
             variant="ghost"
-            size="icon"
             data-testid="library-go-up"
             aria-label={t("library.goUp")}
             title={t("library.goUp")}

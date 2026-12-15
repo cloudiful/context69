@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { StatusBadge, type StatusTone } from "@/components/common/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudiful/ui/controls";
 import { apiClient } from "@/services/api";
 import { formatTimestamp } from "@/lib/format";
 
@@ -48,7 +48,7 @@ export function QueueDiagnosePanel({ taskId }: { taskId: string }) {
     return (
       <div className="flex items-center gap-2 text-xs">
         <span className="text-destructive">{t("processingQueue.diagnose.failed")}</span>
-        <Button type="button" variant="outline" size="sm" onClick={() => void diagnose.refetch()}>
+        <Button type="button" variant="outline" onClick={() => void diagnose.refetch()}>
           {t("processingQueue.diagnose.retry")}
         </Button>
       </div>

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { FormField } from "@/components/common/form-field";
 import { ToggleField } from "@/components/common/toggle-field";
-import { Button } from "@/components/ui/button";
+import { Button, Input, Textarea } from "@cloudiful/ui/controls";
 import {
   Dialog,
   DialogContent,
@@ -12,9 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import type {
   GitIndexProfile,
   GitPinnedCommitPatch,

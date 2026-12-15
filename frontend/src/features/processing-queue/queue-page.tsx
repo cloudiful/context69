@@ -6,8 +6,7 @@ import { useSearchParams } from "react-router";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { TablePagination } from "@/components/common/table-pagination";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Input } from "@cloudiful/ui/controls";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthSession } from "@/hooks/use-auth";
 import type { TaskListView } from "@/services/api";
@@ -74,7 +73,7 @@ export function ProcessingQueuePage() {
             </TabsList>
           </Tabs>
           <form
-            className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none"
+            className="flex min-w-0 basis-full items-center sm:basis-auto"
             onSubmit={(event) => {
               event.preventDefault();
               queue.submitSearch();
@@ -110,7 +109,7 @@ export function ProcessingQueuePage() {
                     : null}
                   {queue.selectionCount > 0
                     ? (
-                        <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={queue.clearSelection}>
+                        <Button type="button" variant="ghost" disabled={busy} onClick={queue.clearSelection}>
                           <X aria-hidden="true" />
                           {t("processingQueue.clearSelection")}
                         </Button>
@@ -134,7 +133,6 @@ export function ProcessingQueuePage() {
                               key={option.action}
                               type="button"
                               variant="outline"
-                              size="sm"
                               disabled={busy}
                               onClick={() => queue.runBulkAction(option.action)}
                             >
@@ -150,7 +148,6 @@ export function ProcessingQueuePage() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
             disabled={busy}
             aria-label={t("processingQueue.selectAllMatchingHint")}
             title={t("processingQueue.selectAllMatchingHint")}
@@ -163,7 +160,6 @@ export function ProcessingQueuePage() {
             <Button
               type="button"
               variant="outline"
-              size="sm"
               data-testid="queue-pause-toggle"
               aria-pressed={queue.queuePaused === true}
               disabled={queue.queueControlBusy || !queue.queueStateKnown}
@@ -180,7 +176,7 @@ export function ProcessingQueuePage() {
                 : t("processingQueue.queuePause")}
             </Button>
           ) : null}
-          <Button type="button" variant="outline" size="sm" onClick={queue.refresh}>
+          <Button type="button" variant="outline" onClick={queue.refresh}>
             <RotateCcw aria-hidden="true" />
             {t("processingQueue.refresh")}
           </Button>
@@ -200,7 +196,6 @@ export function ProcessingQueuePage() {
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 onClick={queue.refreshQueueState}
               >
                 <RotateCcw aria-hidden="true" />

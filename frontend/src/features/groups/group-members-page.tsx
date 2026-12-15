@@ -5,9 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
 import { TablePagination } from "@/components/common/table-pagination";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Badge, Button, Input } from "@cloudiful/ui/controls";
 import type { GroupMemberResponse, MemberSortBy } from "@/services/api";
 
 import { membershipRoleLabel } from "./group-labels";
@@ -49,7 +47,7 @@ export function GroupMembersPage() {
     header: () => <button type="button" className="inline-flex items-center gap-1" onClick={() => state.setMemberSort(column.field, state.memberSort?.field === column.field && state.memberSort.direction === "asc" ? "desc" : "asc")}>
       {t(column.labelKey)}{state.memberSort?.field === column.field ? (state.memberSort.direction === "asc" ? " ↑" : " ↓") : ""}
     </button>,
-    cell: ({ row: { original: member } }) => column.field === "role" ? <Badge variant={roleBadgeVariant(member.role)}>{membershipRoleLabel(t, member.role)}</Badge>
+    cell: ({ row: { original: member } }) => column.field === "role" ? <Badge tone={roleBadgeVariant(member.role) === "default" ? "info" : "neutral"}>{membershipRoleLabel(t, member.role)}</Badge>
       : <span className={column.field === "login_name" ? "font-mono text-xs" : "text-sm"}>{column.field === "login_name" ? member.login_name : member.display_name}</span>,
   }));
   if (state.canManage) columns.push({ id: "actions", header: "", cell: MemberActionsCell });
@@ -62,11 +60,11 @@ export function GroupMembersPage() {
           <h2 className="text-base font-semibold">{t("groups.membersTitle")}</h2>
           <Input className="w-56" value={state.memberSearch} aria-label={t("members.searchUserPlaceholder")} placeholder={t("members.searchUserPlaceholder")} data-testid="members-search" onChange={(event) => state.setMemberSearch(event.target.value)} />
         </div>
-        {state.canManage ? <Button type="button" size="sm" data-testid="members-add" onClick={state.openCreateMember}>{t("members.add")}</Button> : null}
+        {state.canManage ? <Button type="button" data-testid="members-add" onClick={state.openCreateMember}>{t("members.add")}</Button> : null}
       </div>
       {state.membersError ? <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-3 text-sm">
         <span>{t("groups.membersLoadFailed")}</span>
-        <Button size="sm" variant="outline" disabled={state.membersFetching} onClick={state.retryMembers}>{t("common.retry")}</Button>
+        <Button variant="outline" disabled={state.membersFetching} onClick={state.retryMembers}>{t("common.retry")}</Button>
       </div> : null}
       <MemberActionsContext value={renderActions}>{renderTable(table, state.membersLoading && state.members.length === 0 ? t("common.loading") : state.membersError ? "" : t(state.memberSearch.trim() ? "members.noMatches" : "members.empty"), "members-row", {
         label: t("groups.membersTitle"),

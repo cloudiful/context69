@@ -3,8 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button, Checkbox } from "@cloudiful/ui/controls";
 import { apiClient, groupLibrarySettingsQueryKey } from "@/services/api";
 import type { SourcePolicy } from "@/services/api";
 
@@ -63,7 +62,6 @@ export function LibrarySettingsSection({
           <Button
             type="button"
             variant="outline"
-            size="sm"
             disabled={settingsQuery.isFetching}
             onClick={() => void settingsQuery.refetch()}
           >
@@ -76,7 +74,7 @@ export function LibrarySettingsSection({
           checked={releaseAfterProcessing}
           disabled={!settings || !canManage}
           data-testid="group-library-release-source"
-          onCheckedChange={(checked) => setDraft({ groupPath, value: checked === true ? "release_after_processing" : "retain" })}
+          onChange={({ currentTarget: { checked } }) => setDraft({ groupPath, value: checked === true ? "release_after_processing" : "retain" })}
         />
         <span className="grid gap-1">
           <span>{t("groups.librarySettings.releaseAfterProcessing")}</span>

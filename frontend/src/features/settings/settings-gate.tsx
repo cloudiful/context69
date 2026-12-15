@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudiful/ui/controls";
 
 import { useSettings } from "./settings-context";
 import { errorMessage } from "./settings-error";
@@ -22,7 +22,7 @@ export function SettingsGate({ children }: { children: ReactNode }) {
         <AlertTitle>{t("settings.loadFailed")}</AlertTitle>
         <AlertDescription className="grid gap-2">
           <span>{errorMessage(page.loadError, t("settings.loadFailed"))}</span>
-          <Button size="sm" variant="outline" className="w-fit" onClick={page.reload}>
+          <Button variant="outline" className="w-fit" onClick={page.reload}>
             {t("common.retry")}
           </Button>
         </AlertDescription>

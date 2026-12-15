@@ -4,7 +4,7 @@ import { FormField, type FieldLayout } from "@/components/common/form-field";
 import { SettingsBlock } from "@/components/common/settings-section";
 import { TextField } from "@/components/common/text-field";
 import { ToggleField } from "@/components/common/toggle-field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@cloudiful/ui/controls";
 import { useSettings } from "@/features/settings/settings-context";
 
 import { TestConnectionButton } from "./test-connection-button";

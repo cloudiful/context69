@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge, Button } from "@cloudiful/ui/controls";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import type { DocumentResultResponse } from "@/services/api";
@@ -21,7 +20,7 @@ function CurrentResultGroup({ group }: { group: DocumentResultProducerGroup }) {
       {group.kinds.map((kind) => (
         <div key={kind.resultKind} className="grid gap-1.5" data-testid="document-result-kind">
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="outline">{kind.resultKind}</Badge>
+            <Badge>{kind.resultKind}</Badge>
             <span className="text-xs text-muted-foreground">{kind.items[0]?.schema_ref}</span>
           </div>
           {kind.items.map((item) => (
@@ -38,7 +37,7 @@ function HistoryEntry({ entry }: { entry: HistoryResult }) {
   return (
     <div className="grid gap-1.5 border-b py-2 last:border-b-0" data-testid="document-result-history-item">
       <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant={entry.isCurrent ? "default" : "secondary"} data-testid="document-result-version-badge">
+        <Badge tone={entry.isCurrent ? "info" : "neutral"} data-testid="document-result-version-badge">
           {entry.isCurrent ? t("document.resultCurrent") : t("document.resultHistorical")}
         </Badge>
         <span className="text-sm font-medium">{entry.result.producer}</span>
@@ -75,7 +74,6 @@ export function DocumentResultsPanel({
         <div className="flex items-center gap-1" role="group" aria-label={t("document.resultsView")}>
           <Button
             type="button"
-            size="sm"
             variant={view === "current" ? "secondary" : "ghost"}
             aria-pressed={view === "current"}
             data-testid="document-results-current"
@@ -85,7 +83,6 @@ export function DocumentResultsPanel({
           </Button>
           <Button
             type="button"
-            size="sm"
             variant={view === "history" ? "secondary" : "ghost"}
             aria-pressed={view === "history"}
             data-testid="document-results-history"
@@ -103,7 +100,6 @@ export function DocumentResultsPanel({
               <AlertDescription className="grid gap-2">
                 <Button
                   type="button"
-                  size="sm"
                   variant="outline"
                   className="w-fit"
                   disabled={results.current.isFetching}
@@ -129,7 +125,6 @@ export function DocumentResultsPanel({
               {results.current.hasNextPage ? (
                 <Button
                   type="button"
-                  size="sm"
                   variant="outline"
                   className="w-fit"
                   disabled={results.current.isFetchingNextPage}
@@ -147,7 +142,6 @@ export function DocumentResultsPanel({
             <AlertDescription className="grid gap-2">
               <Button
                 type="button"
-                size="sm"
                 variant="outline"
                 className="w-fit"
                 disabled={results.history.isFetching}
@@ -173,7 +167,6 @@ export function DocumentResultsPanel({
             {results.history.hasNextPage ? (
               <Button
                 type="button"
-                size="sm"
                 variant="outline"
                 className="w-fit"
                 disabled={results.history.isFetchingNextPage}
