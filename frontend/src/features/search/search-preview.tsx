@@ -1,5 +1,6 @@
+import { LoadingState } from "@cloudiful/ui/feedback";
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { ExternalLink, Loader2 } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -117,10 +118,7 @@ export function SearchPreview({
           ) : null}
 
           {documentQuery.isPending ? (
-            <p role="status" className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-              {t("search.preview.loading")}
-            </p>
+            <LoadingState density="compact">{t("search.preview.loading")}</LoadingState>
           ) : documentQuery.isError ? (
             <Alert variant="destructive">
               <AlertTitle>{t("search.preview.loadFailed")}</AlertTitle>

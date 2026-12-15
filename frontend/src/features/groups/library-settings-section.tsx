@@ -1,3 +1,4 @@
+import { ErrorState } from "@cloudiful/ui/feedback";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -57,17 +58,14 @@ export function LibrarySettingsSection({
     <section className="grid gap-3 rounded-lg border p-3" data-testid="group-library-settings">
       <strong className="text-sm font-medium">{t("groups.librarySettings.title")}</strong>
       {settingsQuery.error ? (
-        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">
-          <span>{settingsQuery.error instanceof Error ? settingsQuery.error.message : t("groups.librarySettings.loadFailed")}</span>
-          <Button
+        <ErrorState density="compact" action={<Button
             type="button"
             variant="outline"
             disabled={settingsQuery.isFetching}
             onClick={() => void settingsQuery.refetch()}
           >
             {t("common.retry")}
-          </Button>
-        </div>
+          </Button>}>{settingsQuery.error instanceof Error ? settingsQuery.error.message : t("groups.librarySettings.loadFailed")}</ErrorState>
       ) : null}
       <label className="flex items-start gap-2 text-sm">
         <Checkbox

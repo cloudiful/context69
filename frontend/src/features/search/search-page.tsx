@@ -1,3 +1,4 @@
+import { ErrorState } from "@cloudiful/ui/feedback";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -298,12 +299,9 @@ export function SearchPage() {
       />
 
       {failure?.identity === identity ? (
-        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-3 text-sm">
-          <span>{failure.message}</span>
-          <Button variant="outline" disabled={loading || refining} onClick={() => void execute({ ...failure, syncRoute: false })}>
+        <ErrorState density="compact" action={<Button variant="outline" disabled={loading || refining} onClick={() => void execute({ ...failure, syncRoute: false })}>
             {t("common.retry")}
-          </Button>
-        </div>
+          </Button>}>{failure.message}</ErrorState>
       ) : null}
 
       {showPanel ? (

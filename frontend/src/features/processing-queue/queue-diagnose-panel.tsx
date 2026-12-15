@@ -1,3 +1,4 @@
+import { LoadingState, EmptyState } from "@cloudiful/ui/feedback";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
@@ -42,7 +43,7 @@ export function QueueDiagnosePanel({ taskId }: { taskId: string }) {
   });
 
   if (diagnose.isLoading) {
-    return <p className="text-xs text-muted-foreground">{t("common.loading")}</p>;
+    return <LoadingState density="compact">{t("common.loading")}</LoadingState>;
   }
   if (diagnose.isError || !diagnose.data) {
     return (
@@ -112,7 +113,7 @@ export function QueueDiagnosePanel({ taskId }: { taskId: string }) {
 
       <section className="space-y-1">
         {report.items.length === 0
-          ? <p className="text-muted-foreground">{t("processingQueue.diagnose.noItems")}</p>
+          ? <EmptyState density="compact">{t("processingQueue.diagnose.noItems")}</EmptyState>
           : (
               <ul className="space-y-1.5">
                 {report.items.map((item) => (

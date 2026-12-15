@@ -1,3 +1,4 @@
+import { ErrorState, LoadingState, EmptyState } from "@cloudiful/ui/feedback";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, Search, Users } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -179,12 +180,9 @@ export function GroupsListPage() {
       </div>
 
       {error ? (
-        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-3 text-sm">
-          <span>{error instanceof Error ? error.message : t("groups.loadFailed")}</span>
-          <Button type="button" variant="outline" onClick={() => void groupsQuery.refetch()}>
+        <ErrorState density="compact" action={<Button type="button" variant="outline" onClick={() => void groupsQuery.refetch()}>
             {t("common.retry")}
-          </Button>
-        </div>
+          </Button>}>{error instanceof Error ? error.message : t("groups.loadFailed")}</ErrorState>
       ) : null}
 
       <div className="min-w-0 overflow-x-auto">
@@ -215,12 +213,12 @@ export function GroupsListPage() {
           <TableBody>
             {groupsQuery.isLoading && groups.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="py-8 text-sm text-muted-foreground">{t("common.loading")}</TableCell>
+                <TableCell colSpan={7} className="py-8 text-sm text-muted-foreground"><LoadingState density="compact">{t("common.loading")}</LoadingState></TableCell>
               </TableRow>
             ) : groups.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="py-8 text-sm text-muted-foreground" data-testid="groups-empty">
-                  {t("groups.emptyMessage")}
+                  <EmptyState density="compact">{t("groups.emptyMessage")}</EmptyState>
                 </TableCell>
               </TableRow>
             ) : groups.map((group) => (

@@ -1,3 +1,4 @@
+import { Alert } from "@cloudiful/ui/feedback";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -166,9 +167,7 @@ export function SourceConfigEditor({
       </div>
 
       {!draft ? (
-        <p role="alert" className="rounded-md border border-destructive/40 p-2 text-sm text-destructive">
-          {t("library.sourceConfigInvalid")}
-        </p>
+        <Alert density="compact" tone="danger">{t("library.sourceConfigInvalid")}</Alert>
       ) : null}
 
       {mode === "json" ? (

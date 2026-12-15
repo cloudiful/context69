@@ -1,3 +1,4 @@
+import { FormField as SharedField } from "@cloudiful/ui/form";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -32,6 +33,15 @@ export function FormField({
   layout?: FieldLayout;
   controlClassName?: string;
 }) {
+  if (htmlFor) {
+    const field = (
+      <SharedField label={label} htmlFor={htmlFor} layout={layout} hint={helper || undefined}
+        error={error ? <span role="alert">{error}</span> : undefined}>
+        <div className={cn("w-full", layout === "row" && "max-w-md", controlClassName)}>{children}</div>
+      </SharedField>
+    );
+    return className ? <div className={className}>{field}</div> : field;
+  }
   const helperText = helper ? <p className="text-xs text-muted-foreground">{helper}</p> : null;
   const errorText = error ? (
     <p role="alert" className="text-xs text-destructive">

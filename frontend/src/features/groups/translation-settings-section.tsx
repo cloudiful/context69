@@ -1,3 +1,4 @@
+import { ErrorState } from "@cloudiful/ui/feedback";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -111,9 +112,7 @@ export function TranslationSettingsSection({
         <span className="text-xs text-muted-foreground">{stats}</span>
       </div>
       {settingsQuery.error ? (
-        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">
-          <span>{settingsQuery.error instanceof Error ? settingsQuery.error.message : t("groups.translation.loadFailed")}</span>
-          <Button
+        <ErrorState density="compact" action={<Button
             type="button"
             variant="outline"
             disabled={settingsQuery.isFetching}
@@ -121,8 +120,7 @@ export function TranslationSettingsSection({
             onClick={() => void settingsQuery.refetch()}
           >
             {t("common.retry")}
-          </Button>
-        </div>
+          </Button>}>{settingsQuery.error instanceof Error ? settingsQuery.error.message : t("groups.translation.loadFailed")}</ErrorState>
       ) : null}
       <label className="flex items-center gap-2 text-sm">
         <Switch

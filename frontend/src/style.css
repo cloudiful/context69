@@ -4,6 +4,22 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+.cfui-table-container:has(.cfui-table-empty),
+[data-slot="table-container"]:has(td > .cfui-state) {
+    container-type: inline-size;
+}
+
+.cfui-table-empty > .cfui-state,
+[data-slot="table-container"] td > .cfui-state {
+    position: sticky;
+    left: 16px;
+    width: calc(100cqi - 32px);
+}
+
+.cfui-modal, .cfui-modal-backdrop {
+    z-index: 50;
+}
+
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: var(--cfui-font-sans);

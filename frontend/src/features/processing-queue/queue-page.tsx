@@ -5,7 +5,8 @@ import { useSearchParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { TablePagination } from "@/components/common/table-pagination";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
+import { Alert, ErrorState } from "@cloudiful/ui/feedback";
 import { Button, Input } from "@cloudiful/ui/controls";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthSession } from "@/hooks/use-auth";
@@ -184,35 +185,20 @@ export function ProcessingQueuePage() {
       </div>
 
       {isAdmin && queue.queueStateError ? (
-        <Alert variant="destructive" data-testid="queue-state-error">
-          <AlertTitle>{t("processingQueue.queueStateFailed")}</AlertTitle>
-          <AlertDescription>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>
-                {queue.queueStateError instanceof Error
-                  ? queue.queueStateError.message
-                  : null}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={queue.refreshQueueState}
-              >
-                <RotateCcw aria-hidden="true" />
-                {t("processingQueue.queueStateRetry")}
-              </Button>
-            </div>
-          </AlertDescription>
-        </Alert>
+        <div data-testid="queue-state-error">
+          <ErrorState density="compact" title={t("processingQueue.queueStateFailed")}
+            action={<Button type="button" variant="outline" onClick={queue.refreshQueueState}>
+              <RotateCcw aria-hidden="true" />
+              {t("processingQueue.queueStateRetry")}
+            </Button>}>
+            {queue.queueStateError instanceof Error ? queue.queueStateError.message : null}
+          </ErrorState>
+        </div>
       ) : null}
 
       {isAdmin && queue.queuePaused === true ? (
-        <div
-          role="status"
-          data-testid="queue-paused-banner"
-          className="rounded-md border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-sm"
-        >
-          {t("processingQueue.queuePausedBanner")}
+        <div data-testid="queue-paused-banner">
+          <Alert density="compact" tone="warning">{t("processingQueue.queuePausedBanner")}</Alert>
         </div>
       ) : null}
 
@@ -244,17 +230,16 @@ export function ProcessingQueuePage() {
 
       {queue.error
         ? (
-            <Alert variant="destructive">
-              <AlertTitle>{t("processingQueue.loadFailed")}</AlertTitle>
-              <AlertDescription>
-                {queue.error instanceof Error ? queue.error.message : null}
-              </AlertDescription>
-            </Alert>
+            <ErrorState density="compact" title={t("processingQueue.loadFailed")}
+              action={<Button variant="outline" onClick={queue.refresh}>{t("common.retry")}</Button>}>
+              {queue.error instanceof Error ? queue.error.message : null}
+            </ErrorState>
           )
         : null}
 
       <QueueTable
         items={queue.items}
+        failed={!!queue.error}
         loading={queue.loading}
         scope={queue.scope}
         expanded={queue.expanded}

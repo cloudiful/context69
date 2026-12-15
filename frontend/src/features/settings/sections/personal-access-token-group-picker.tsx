@@ -1,4 +1,5 @@
-import { Loader2, Search, X } from "lucide-react";
+import { LoadingState, EmptyState } from "@cloudiful/ui/feedback";
+import { Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -160,10 +161,7 @@ export function PersonalAccessTokenGroupPicker({
 
       <div className="max-h-64 min-h-24 overflow-y-auto rounded-md border">
         {loading ? (
-          <div role="status" className="flex items-center gap-2 p-3 text-sm text-muted-foreground">
-            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-            {t("settings.personalAccessTokens.groupLoading")}
-          </div>
+          <LoadingState density="compact">{t("settings.personalAccessTokens.groupLoading")}</LoadingState>
         ) : loadError ? (
           <div className="grid gap-2 p-3 text-sm">
             <span className="text-destructive">{loadError}</span>
@@ -177,7 +175,7 @@ export function PersonalAccessTokenGroupPicker({
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <p className="p-3 text-sm text-muted-foreground">{t("settings.personalAccessTokens.groupEmpty")}</p>
+          <EmptyState density="compact">{t("settings.personalAccessTokens.groupEmpty")}</EmptyState>
         ) : (
           items.map((group) => {
             const checkboxId = `pat-group-${group.group_id}`;

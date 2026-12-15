@@ -1,3 +1,4 @@
+import { LoadingState, EmptyState } from "@cloudiful/ui/feedback";
 import { useTranslation } from "react-i18next";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -110,13 +111,9 @@ export function DocumentResultsPanel({
               </AlertDescription>
             </Alert>
           ) : results.current.isLoading ? (
-            <p className="text-sm text-muted-foreground" role="status" data-testid="document-results-loading">
-              {t("document.resultsLoading")}
-            </p>
+            <div data-testid="document-results-loading"><LoadingState density="compact">{t("document.resultsLoading")}</LoadingState></div>
           ) : results.current.groups.length === 0 ? (
-            <p className="text-sm text-muted-foreground" data-testid="document-results-empty">
-              {t("document.resultsEmptyCurrent")}
-            </p>
+            <div data-testid="document-results-empty"><EmptyState density="compact">{t("document.resultsEmptyCurrent")}</EmptyState></div>
           ) : (
             <div className="grid gap-3">
               {results.current.groups.map((group) => (
@@ -152,13 +149,9 @@ export function DocumentResultsPanel({
             </AlertDescription>
           </Alert>
         ) : results.history.isLoading ? (
-          <p className="text-sm text-muted-foreground" role="status" data-testid="document-results-loading">
-            {t("document.resultsLoading")}
-          </p>
+          <div data-testid="document-results-loading"><LoadingState density="compact">{t("document.resultsLoading")}</LoadingState></div>
         ) : results.history.items.length === 0 ? (
-          <p className="text-sm text-muted-foreground" data-testid="document-results-empty">
-            {t("document.resultsEmptyHistory")}
-          </p>
+          <div data-testid="document-results-empty"><EmptyState density="compact">{t("document.resultsEmptyHistory")}</EmptyState></div>
         ) : (
           <div className="grid gap-1">
             {results.history.items.map((entry) => (

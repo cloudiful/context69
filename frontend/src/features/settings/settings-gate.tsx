@@ -1,8 +1,7 @@
-import { Loader2 } from "lucide-react";
+import { ErrorState, LoadingState } from "@cloudiful/ui/feedback";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@cloudiful/ui/controls";
 
 import { useSettings } from "./settings-context";
@@ -18,25 +17,15 @@ export function SettingsGate({ children }: { children: ReactNode }) {
 
   if (page.loadError) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>{t("settings.loadFailed")}</AlertTitle>
-        <AlertDescription className="grid gap-2">
-          <span>{errorMessage(page.loadError, t("settings.loadFailed"))}</span>
-          <Button variant="outline" className="w-fit" onClick={page.reload}>
-            {t("common.retry")}
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <ErrorState density="compact" title={t("settings.loadFailed")}
+        action={<Button variant="outline" onClick={page.reload}>{t("common.retry")}</Button>}>
+        {errorMessage(page.loadError, t("settings.loadFailed"))}
+      </ErrorState>
     );
   }
 
   if (page.loading) {
-    return (
-      <div role="status" className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-        <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-        {t("settings.loadingMessage")}
-      </div>
-    );
+    return <LoadingState density="compact">{t("settings.loadingMessage")}</LoadingState>;
   }
 
   return <>{children}</>;

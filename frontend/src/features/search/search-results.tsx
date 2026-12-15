@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button as LinkButton } from "@/components/ui/button";
+import { EmptyState } from "@cloudiful/ui/feedback";
 import { Badge, Button } from "@cloudiful/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePreferences } from "@/hooks/use-preferences";
@@ -262,10 +263,9 @@ export function SearchResults({
         </div>
       ) : showEmpty ? (
         <div className="grid flex-1 place-items-center p-4">
-          <div className="grid max-w-md gap-1 text-center">
-            <p className="text-sm font-medium">{t("search.noMatchesTitle")}</p>
-            <p className="text-sm text-muted-foreground">{t("search.noMatchesMessage")}</p>
-          </div>
+          <EmptyState density="compact" title={t("search.noMatchesTitle")}>
+            {t("search.noMatchesMessage")}
+          </EmptyState>
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-2 p-2">

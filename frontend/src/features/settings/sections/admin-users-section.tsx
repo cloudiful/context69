@@ -1,3 +1,4 @@
+import { ErrorState } from "@cloudiful/ui/feedback";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuPortal, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuTrigger, MenuTriggerButton, RowContextMenuTrigger } from "@cloudiful/ui/menu";
 import { useTable, type CellContext, type ColumnDef } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
@@ -109,15 +110,12 @@ export function AdminUsersSection() {
         </div>
 
         {adminUsers.loadError ? (
-          <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-3 text-sm">
-            <span>{adminUsers.loadError}</span>
-            <Button variant="outline" disabled={adminUsers.loading} onClick={adminUsers.retry}>
+          <ErrorState density="compact" action={<Button variant="outline" disabled={adminUsers.loading} onClick={adminUsers.retry}>
               {t("common.retry")}
-            </Button>
-          </div>
+            </Button>}>{adminUsers.loadError}</ErrorState>
         ) : null}
 
-        <UserActionsContext value={renderActions}>{renderTable(table, adminUsers.loadError ? "" : adminUsers.loading ? t("common.loading") : t(adminUsers.query.trim() ? "adminUsers.noMatches" : "adminUsers.empty"), "admin-user-row", {
+        <UserActionsContext value={renderActions}>{renderTable(table, adminUsers.loadError ? "" : t(adminUsers.query.trim() ? "adminUsers.noMatches" : "adminUsers.empty"), "admin-user-row", {
           label: t("adminUsers.title"),
           busy: adminUsers.loading,
           headerProps: (header) => ({ className: header.column.id === "actions" ? "w-10" : undefined }),

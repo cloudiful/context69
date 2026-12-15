@@ -1,3 +1,4 @@
+import { LoadingState } from "@cloudiful/ui/feedback";
 import { Pause, Play, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -159,7 +160,7 @@ export function QueueFocusedTask({
               </p>
             )
           : loading || !task
-            ? <p className="p-3 text-sm text-muted-foreground">{t("common.loading")}</p>
+            ? <LoadingState density="compact">{t("common.loading")}</LoadingState>
             : (
                 <QueueExpandedRow
                   task={task}

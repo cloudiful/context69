@@ -20,6 +20,7 @@ export function TablePagination({
 
   return (
     <SharedTablePagination
+      hideSinglePageNavigation={pagination.page <= 1}
       pageIndex={pagination.page - 1}
       pageCount={Math.max(1, pagination.total_pages)}
       pageSize={pagination.page_size}

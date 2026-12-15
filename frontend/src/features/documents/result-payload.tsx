@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy } from "lucide-react";
+import { CopyButton, EmptyState } from "@cloudiful/ui/feedback";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@cloudiful/ui/controls";
@@ -9,7 +9,7 @@ const TOP_LEVEL_FIELD_LIMIT = 10;
 const LONG_VALUE_LIMIT = 200;
 const LONG_VALUE_LINE_LIMIT = 3;
 
-type CopyState = "idle" | "success" | "failed" | "unavailable";
+
 
 function isScalar(value: unknown): value is string | number | boolean | null {
   return value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean";
@@ -95,21 +95,8 @@ function FieldValue({ value }: { value: unknown }) {
 
 function RawPayload({ result }: { result: Record<string, unknown> }) {
   const { t } = useTranslation();
-  const [copyState, setCopyState] = useState<CopyState>("idle");
   const raw = formatJson(result);
-
-  const copy = async () => {
-    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-      setCopyState("unavailable");
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(raw);
-      setCopyState("success");
-    } catch {
-      setCopyState("failed");
-    }
-  };
+  const available = typeof navigator !== "undefined" && !!navigator.clipboard?.writeText;
 
   return (
     <details className="grid gap-1" data-testid="document-result-raw">
@@ -117,30 +104,13 @@ function RawPayload({ result }: { result: Record<string, unknown> }) {
         {t("document.resultRawJson")}
       </summary>
       <div className="grid gap-2 pt-1">
-        <Button
-          type="button"
-          variant="outline"
-          className="w-fit min-h-6 px-2 py-0 text-xs"
-          data-testid="document-result-copy"
-          onClick={copy}
-        >
-          <Copy aria-hidden="true" />
-          {t("document.resultCopyJson")}
-        </Button>
-        <p
-          role="status"
-          aria-live="polite"
-          className="text-xs text-muted-foreground"
-          data-testid="document-result-copy-status"
-        >
-          {copyState === "success"
-            ? t("document.resultCopySuccess")
-            : copyState === "failed"
-              ? t("document.resultCopyFailed")
-              : copyState === "unavailable"
-                ? t("document.resultCopyUnavailable")
-                : ""}
-        </p>
+        <div data-testid="document-result-copy">
+          <CopyButton value={raw} labels={{
+            idle: t("document.resultCopyJson"),
+            copied: t("document.resultCopySuccess"),
+            failed: t(available ? "document.resultCopyFailed" : "document.resultCopyUnavailable"),
+          }} />
+        </div>
         <pre
           data-testid="document-result-payload"
           className="max-h-64 overflow-auto rounded-lg bg-muted/50 px-3 py-2 text-xs leading-6 break-words whitespace-pre-wrap"
@@ -162,9 +132,7 @@ export function ResultPayload({ result }: { result: Record<string, unknown> }) {
   return (
     <div className="grid gap-2 rounded-lg border bg-card/40 px-3 py-2" data-testid="document-result">
       {entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground" data-testid="document-result-empty-payload">
-          {t("document.resultEmptyPayload")}
-        </p>
+        <div data-testid="document-result-empty-payload"><EmptyState density="compact">{t("document.resultEmptyPayload")}</EmptyState></div>
       ) : (
         <dl className="grid gap-1.5" data-testid="document-result-fields">
           {visibleEntries.map(([key, value]) => (

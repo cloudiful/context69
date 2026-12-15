@@ -1,3 +1,4 @@
+import { ErrorState, Alert } from "@cloudiful/ui/feedback";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -252,9 +253,7 @@ export function GitPage() {
       </header>
 
       {error ? (
-        <div role="alert" className="rounded-md border border-destructive/40 p-3 text-sm">
-          {error instanceof Error ? error.message : t("groups.gitSources.loadFailed")}
-          <Button
+        <ErrorState density="compact" action={<Button
             type="button"
             variant="outline"
             className="ml-2"
@@ -264,14 +263,15 @@ export function GitPage() {
             }}
           >
             {t("common.retry")}
-          </Button>
-        </div>
+          </Button>}>{error instanceof Error ? error.message : t("groups.gitSources.loadFailed")}</ErrorState>
       ) : null}
 
       <section className="grid gap-2 rounded-lg border p-3">
         <h3 className="text-sm font-medium">{t("groups.gitSources.sourcesTitle")}</h3>
         <SourcesTable
           sources={sources}
+          loading={sourcesQuery.isLoading}
+          failed={sourcesQuery.isError}
           canManage={state.canManage}
           busyKey={busySourceKey}
           onSelect={(source) => setSelectedKey(source.repository_key)}
@@ -290,12 +290,12 @@ export function GitPage() {
           <span className="text-xs text-muted-foreground">{t("groups.gitSources.connectionsDescription")}</span>
         </div>
         {connectionsQuery.error ? (
-          <div role="alert" className="rounded-md border border-destructive/40 p-2 text-sm">
-            {connectionsQuery.error instanceof Error ? connectionsQuery.error.message : t("groups.gitSources.connectionsLoadFailed")}
-          </div>
+          <Alert density="compact" tone="danger">{connectionsQuery.error instanceof Error ? connectionsQuery.error.message : t("groups.gitSources.connectionsLoadFailed")}</Alert>
         ) : null}
         <ConnectionsTable
           connections={connections}
+          loading={connectionsQuery.isLoading}
+          failed={connectionsQuery.isError}
           canManage={state.canManage}
           busyKey={busyConnectionKey}
           onToggle={(connection) => {
