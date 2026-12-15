@@ -1,3 +1,4 @@
+import { Alert } from "@cloudiful/ui/feedback";
 import { Info } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -5,14 +6,7 @@ import { useTranslation } from "react-i18next";
 import { FormField } from "@/components/common/form-field";
 import { TextField } from "@/components/common/text-field";
 import { Button, Checkbox } from "@cloudiful/ui/controls";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@cloudiful/ui/overlay";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@cloudiful/ui/tooltip";
 import { useAuthSession } from "@/hooks/use-auth";
@@ -53,6 +47,7 @@ export function PersonalAccessTokenDialog({
   busy,
   error,
   onOpenChange,
+  onCloseAutoFocus,
   onSubmit,
 }: {
   open: boolean;
@@ -61,6 +56,7 @@ export function PersonalAccessTokenDialog({
   busy: boolean;
   error: string | null;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus: (event: Event) => void;
   onSubmit: (value: PersonalAccessTokenFormValue) => void;
 }) {
   const { t } = useTranslation();
@@ -138,25 +134,28 @@ export function PersonalAccessTokenDialog({
     : t("settings.personalAccessTokens.scopesRequired");
 
   return (
-    <Dialog open={open} onOpenChange={(next) => {
-      if (!next && busy) {
-        return;
-      }
-      onOpenChange(next);
-    }}>
-      <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-4xl">
-        <DialogHeader>
-          <DialogTitle>
-            {t(mode === "create"
-              ? "settings.personalAccessTokens.createTitle"
-              : "settings.personalAccessTokens.editTitle")}
-          </DialogTitle>
-          <DialogDescription>
-            {t(mode === "create"
-              ? "settings.personalAccessTokens.createDescription"
-              : "settings.personalAccessTokens.editDescription")}
-          </DialogDescription>
-        </DialogHeader>
+    <Dialog open={open} pending={busy} onOpenChange={onOpenChange}
+      className="sm:w-4xl"
+      onCloseAutoFocus={onCloseAutoFocus}
+      onOpenAutoFocus={(event) => {
+        const input = document.getElementById("personal-access-token-name");
+        if (input instanceof HTMLInputElement && !input.disabled) {
+          event.preventDefault();
+          input.focus();
+        }
+      }}
+      closeLabel={t("common.close")}
+      title={t(mode === "create" ? "settings.personalAccessTokens.createTitle" : "settings.personalAccessTokens.editTitle")}
+      description={t(mode === "create" ? "settings.personalAccessTokens.createDescription" : "settings.personalAccessTokens.editDescription")}
+      footer={<>
+        <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
+          {t("common.cancel")}
+        </Button>
+        <Button type="button" data-testid="personal-access-token-submit" disabled={!canSubmit} aria-busy={busy} onClick={submit}>
+          {t(mode === "create" ? "settings.personalAccessTokens.createAction" : "settings.personalAccessTokens.saveAction")}
+        </Button>
+      </>}
+    >
 
         <div className="grid gap-4">
           <div
@@ -267,9 +266,7 @@ export function PersonalAccessTokenDialog({
                 </p>
               ) : null}
               {scopes.length === 0 ? (
-                <p role="alert" className="text-xs text-destructive">
-                  {t("settings.personalAccessTokens.scopesRequired")}
-                </p>
+                <Alert density="compact" tone="danger">{t("settings.personalAccessTokens.scopesRequired")}</Alert>
               ) : null}
             </section>
 
@@ -320,9 +317,7 @@ export function PersonalAccessTokenDialog({
                 </p>
               )}
               {missingGroup ? (
-                <p role="alert" className="text-xs text-destructive">
-                  {t("settings.personalAccessTokens.groupScopeRequired")}
-                </p>
+                <Alert density="compact" tone="danger">{t("settings.personalAccessTokens.groupScopeRequired")}</Alert>
               ) : null}
             </section>
           </div>
@@ -335,27 +330,10 @@ export function PersonalAccessTokenDialog({
           </div>
 
           {error ? (
-            <p role="alert" className="text-sm text-destructive">{error}</p>
+            <Alert density="compact" tone="danger">{error}</Alert>
           ) : null}
         </div>
 
-        <DialogFooter>
-          <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            type="button"
-            data-testid="personal-access-token-submit"
-            disabled={!canSubmit}
-            aria-busy={busy}
-            onClick={submit}
-          >
-            {t(mode === "create"
-              ? "settings.personalAccessTokens.createAction"
-              : "settings.personalAccessTokens.saveAction")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
     </Dialog>
   );
 }

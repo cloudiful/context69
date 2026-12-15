@@ -1,3 +1,4 @@
+import { ErrorState, Alert, LoadingState } from "@cloudiful/ui/feedback";
 import { useForm } from "@tanstack/react-form";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -285,14 +286,13 @@ export function SourceDetail({
             </div>
           </div>
           {filesQuery.error ? (
-            <div role="alert" className="rounded-md border border-destructive/40 p-2 text-sm">
-              {filesQuery.error instanceof Error ? filesQuery.error.message : t("groups.gitSources.filesLoadFailed")}
-              <Button type="button" variant="outline" className="ml-2" onClick={() => { void filesQuery.refetch(); }}>
+            <ErrorState density="compact" action={<Button type="button" variant="outline" className="ml-2" onClick={() => { void filesQuery.refetch(); }}>
                 {t("common.retry")}
-              </Button>
-            </div>
+              </Button>}>{filesQuery.error instanceof Error ? filesQuery.error.message : t("groups.gitSources.filesLoadFailed")}</ErrorState>
           ) : null}
           <FilesTable
+            loading={filesQuery.isLoading}
+            failed={filesQuery.isError}
             files={filesQuery.data?.files ?? []}
             selectedPath={selectedPath}
             onSelect={selectFile}
@@ -360,23 +360,18 @@ export function SourceDetail({
                 </Button>
               </div>
               {fileDetailQuery.error ? (
-                <div role="alert" className="rounded-md border border-destructive/40 p-2 text-sm">
-                  {fileDetailQuery.error instanceof Error ? fileDetailQuery.error.message : t("groups.gitSources.fileLoadFailed")}
-                </div>
+                <Alert density="compact" tone="danger">{fileDetailQuery.error instanceof Error ? fileDetailQuery.error.message : t("groups.gitSources.fileLoadFailed")}</Alert>
               ) : null}
               {contentQuery.error ? (
-                <div role="alert" className="rounded-md border border-destructive/40 p-2 text-sm">
-                  {contentQuery.error instanceof Error ? contentQuery.error.message : t("groups.gitSources.fileLoadFailed")}
-                  <Button type="button" variant="outline" className="ml-2" onClick={() => { void contentQuery.refetch(); }}>
+                <ErrorState density="compact" action={<Button type="button" variant="outline" className="ml-2" onClick={() => { void contentQuery.refetch(); }}>
                     {t("common.retry")}
-                  </Button>
-                </div>
+                  </Button>}>{contentQuery.error instanceof Error ? contentQuery.error.message : t("groups.gitSources.fileLoadFailed")}</ErrorState>
               ) : null}
               <p className="text-xs text-muted-foreground">
                 {t("groups.gitSources.linesShown", { start: windowStart, end: windowEnd })}
               </p>
               {contentQuery.isLoading ? (
-                <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
+                <LoadingState density="compact">{t("common.loading")}</LoadingState>
               ) : (
                 <pre
                   className="max-h-96 overflow-auto rounded-md border bg-muted/40 p-2 font-mono text-xs leading-5"
@@ -469,12 +464,9 @@ export function SourceDetail({
         </form>
 
         {searchQuery.error ? (
-          <div role="alert" className="rounded-md border border-destructive/40 p-2 text-sm">
-            {searchQuery.error instanceof Error ? searchQuery.error.message : t("groups.gitSources.searchFailed")}
-            <Button type="button" variant="outline" className="ml-2" onClick={() => { void searchQuery.refetch(); }}>
+          <ErrorState density="compact" action={<Button type="button" variant="outline" className="ml-2" onClick={() => { void searchQuery.refetch(); }}>
               {t("common.retry")}
-            </Button>
-          </div>
+            </Button>}>{searchQuery.error instanceof Error ? searchQuery.error.message : t("groups.gitSources.searchFailed")}</ErrorState>
         ) : null}
         {searchQuery.data ? (
           <div className="grid gap-2">

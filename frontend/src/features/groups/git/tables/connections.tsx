@@ -16,10 +16,14 @@ function ConnectionActionsCell({ row }: CellContext<typeof gitTableFeatures, Git
 
 export function ConnectionsTable({
   connections,
+  loading,
+  failed,
   canManage,
   busyKey,
   onToggle,
 }: {
+  loading: boolean;
+  failed: boolean;
   connections: GitProviderConnection[];
   canManage: boolean;
   busyKey: string | null;
@@ -103,7 +107,8 @@ export function ConnectionsTable({
     getRowId: (connection) => connection.connection_key,
   });
 
-  return <ConnectionActionsContext value={renderActions}><div className="min-w-0" data-testid="git-connections-table">{renderTable(table, t("groups.gitSources.emptyConnections"), "git-connection-row", {
+  return <ConnectionActionsContext value={renderActions}><div className="min-w-0" data-testid="git-connections-table">{renderTable(table, failed ? null : t("groups.gitSources.emptyConnections"), "git-connection-row", {
+    busy: loading,
     headerProps: (header) => ({ className: header.column.id === "actions" ? "w-10" : undefined }),
     wrapRow: ({ original: connection }, rowElement) => canManage ? <ContextMenu key={connection.connection_key}>
       <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>

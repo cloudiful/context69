@@ -8,9 +8,13 @@ import { gitTableFeatures, renderTable } from "./table";
 
 export function FilesTable({
   files,
+  loading,
+  failed,
   selectedPath,
   onSelect,
 }: {
+  loading: boolean;
+  failed: boolean;
   files: GitRepositoryFile[];
   selectedPath: string | null;
   onSelect: (file: GitRepositoryFile) => void;
@@ -56,7 +60,7 @@ export function FilesTable({
 
   return (
     <div className="min-w-0 overflow-x-auto" data-testid="git-files-table" data-selected-path={selectedPath ?? ""}>
-      {renderTable(table, t("groups.gitSources.emptyFiles"), "git-file-row")}
+      {renderTable(table, failed ? null : t("groups.gitSources.emptyFiles"), "git-file-row", { busy: loading })}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { Alert } from "@cloudiful/ui/feedback";
+import { Dialog as SharedDialog } from "@cloudiful/ui/overlay";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuPortal, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuTrigger, MenuTriggerButton, RowContextMenuTrigger } from "@cloudiful/ui/menu";
 import { useTable, type CellContext, type ColumnDef } from "@tanstack/react-table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,14 +11,6 @@ import { TablePagination } from "@/components/common/table-pagination";
 import { FormField } from "@/components/common/form-field";
 import { StatusBadge, type StatusTone } from "@/components/common/status-badge";
 import { Button, Checkbox, Input } from "@cloudiful/ui/controls";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
 import { apiClient } from "@/services/api";
@@ -207,9 +201,7 @@ export function MetadataIndexesSection({
       </div>
 
       {indexesQuery.error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {indexesQuery.error instanceof Error ? indexesQuery.error.message : t("metadataIndexes.loadFailed")}
-        </p>
+        <Alert density="compact" tone="danger">{indexesQuery.error instanceof Error ? indexesQuery.error.message : t("metadataIndexes.loadFailed")}</Alert>
       ) : null}
 
       <MetadataActionsContext value={renderActions}>{renderTable(table, t("metadataIndexes.empty"), "metadata-row", {
@@ -233,12 +225,24 @@ export function MetadataIndexesSection({
         />
       ) : null}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("metadataIndexes.add")}</DialogTitle>
-            <DialogDescription>{t("metadataIndexes.addDescription", { source: activeSourceKey })}</DialogDescription>
-          </DialogHeader>
+      <SharedDialog open={dialogOpen} onOpenChange={setDialogOpen}
+        closeLabel={t("common.close")}
+        title={t("metadataIndexes.add")}
+        description={t("metadataIndexes.addDescription", { source: activeSourceKey })}
+        footer={<>
+            <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              type="button"
+              disabled={!canSubmit || createMutation.isPending}
+              aria-busy={createMutation.isPending}
+              onClick={() => createMutation.mutate()}
+            >
+              {t("common.create")}
+            </Button>
+        </>}
+      >
           <div className="grid gap-3">
             <FormField label={t("metadataIndexes.path")} htmlFor="metadata-path">
               <Input
@@ -274,21 +278,7 @@ export function MetadataIndexesSection({
               {t("metadataIndexes.sortable")}
             </label>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              type="button"
-              disabled={!canSubmit || createMutation.isPending}
-              aria-busy={createMutation.isPending}
-              onClick={() => createMutation.mutate()}
-            >
-              {t("common.create")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </SharedDialog>
     </section>
   );
 }

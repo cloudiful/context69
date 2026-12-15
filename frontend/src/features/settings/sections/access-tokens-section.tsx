@@ -1,21 +1,15 @@
+import { Alert } from "@cloudiful/ui/feedback";
+import { Dialog as SharedDialog } from "@cloudiful/ui/overlay";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuPortal, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuTrigger, MenuTriggerButton, RowContextMenuTrigger } from "@cloudiful/ui/menu";
 import { useTable, type CellContext, type ColumnDef } from "@tanstack/react-table";
 import { Info, Plus } from "lucide-react";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { FormField } from "@/components/common/form-field";
 import { TablePagination } from "@/components/common/table-pagination";
 import { Badge, Button, Textarea } from "@cloudiful/ui/controls";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsBlock, SettingsSection } from "@/components/common/settings-section";
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
@@ -97,17 +91,35 @@ export function AccessTokensSection() {
     return `${names.slice(0, 2).join(", ")} +${names.length - 2}`;
   }
 
+  const triggers = useRef(new Map<string, HTMLButtonElement>());
+  const addButton = useRef<HTMLButtonElement>(null);
+  const returnToken = useRef<string | null>(null);
+
+  function restoreFocus(event: Event) {
+    event.preventDefault();
+    if (document.activeElement !== document.body) return;
+    const trigger = returnToken.current ? triggers.current.get(returnToken.current) : null;
+    if (trigger?.isConnected && !trigger.disabled) {
+      trigger.focus();
+    } else if (addButton.current?.isConnected && !addButton.current.disabled) {
+      addButton.current.focus();
+    }
+  }
+
   function openCreate() {
+    returnToken.current = null;
     tokens.clearActionError();
     setEditor({ mode: "create" });
   }
 
   function openEdit(token: PersonalAccessTokenResponse) {
+    returnToken.current = token.token_id;
     tokens.clearActionError();
     setEditor({ mode: "edit", token });
   }
 
   function openRotate(token: PersonalAccessTokenResponse) {
+    returnToken.current = token.token_id;
     tokens.clearActionError();
     setRotateTarget(token);
   }
@@ -159,7 +171,17 @@ export function AccessTokensSection() {
 
   function renderActions(token: PersonalAccessTokenResponse) {
     return <DropdownMenu>
-      <DropdownMenuTrigger asChild><MenuTriggerButton data-theme="dark" aria-label={`${t("common.actions")}: ${token.name}`} onClick={(event) => event.stopPropagation()} /></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild>
+        <MenuTriggerButton
+          ref={(button) => {
+            if (button) triggers.current.set(token.token_id, button);
+            else triggers.current.delete(token.token_id);
+          }}
+          data-theme="dark"
+          aria-label={`${t("common.actions")}: ${token.name}`}
+          onClick={(event) => event.stopPropagation()}
+        />
+      </DropdownMenuTrigger>
       <DropdownMenuPortal><DropdownMenuContent data-theme="dark" align="end" onClick={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>{menuItems(token, false)}</DropdownMenuContent></DropdownMenuPortal>
     </DropdownMenu>;
   }
@@ -212,7 +234,7 @@ export function AccessTokensSection() {
               {t("settings.personalAccessTokens.usageHint")}
             </TooltipContent>
           </Tooltip>
-          <Button type="button" data-testid="personal-access-token-add" onClick={openCreate}>
+          <Button ref={addButton} type="button" data-testid="personal-access-token-add" onClick={openCreate}>
             <Plus aria-hidden="true" />
             {t("settings.personalAccessTokens.addAction")}
           </Button>
@@ -222,7 +244,7 @@ export function AccessTokensSection() {
       <SettingsGate>
         <div className="grid gap-3">
           <SettingsBlock compact>
-            <TokenActionsContext value={renderActions}>{renderTable(table, tokens.loading ? t("common.loading") : t("settings.personalAccessTokens.empty"), "personal-access-token-row", {
+            <TokenActionsContext value={renderActions}>{renderTable(table, t("settings.personalAccessTokens.empty"), "personal-access-token-row", {
               label: t("settings.personalAccessTokens.title"),
               busy: tokens.loading,
               headerProps: (header) => ({ className: header.column.id === "actions" ? "w-10" : undefined }),
@@ -246,6 +268,7 @@ export function AccessTokensSection() {
         token={editor?.mode === "edit" ? editor.token : null}
         busy={dialogBusy}
         error={dialogBusy ? null : tokens.actionError}
+        onCloseAutoFocus={restoreFocus}
         onOpenChange={(open) => {
           if (!open) {
             closeEditor();
@@ -259,6 +282,7 @@ export function AccessTokensSection() {
         token={rotateTarget}
         busy={tokens.busyAction === "rotate"}
         error={tokens.busyAction === "rotate" ? null : tokens.actionError}
+        onCloseAutoFocus={restoreFocus}
         onOpenChange={(open) => {
           if (!open) {
             closeRotate();
@@ -294,16 +318,23 @@ export function AccessTokensSection() {
         onCancel={() => setRevokeTarget(null)}
       />
 
-      <Dialog open={tokens.reveal !== null} onOpenChange={(open) => {
+      <SharedDialog onCloseAutoFocus={restoreFocus} open={tokens.reveal !== null} onOpenChange={(open) => {
         if (!open) {
           tokens.dismissReveal();
         }
-      }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("settings.personalAccessTokens.revealTitle")}</DialogTitle>
-            <DialogDescription>{t("settings.personalAccessTokens.revealWarning")}</DialogDescription>
-          </DialogHeader>
+      }}
+        closeLabel={t("common.close")}
+        title={t("settings.personalAccessTokens.revealTitle")}
+        description={t("settings.personalAccessTokens.revealWarning")}
+        footer={<>
+            <Button type="button" variant="outline" onClick={() => void tokens.copy()}>
+              {t("settings.personalAccessTokens.copyAction")}
+            </Button>
+            <Button type="button" onClick={tokens.dismissReveal}>
+              {t("common.close")}
+            </Button>
+        </>}
+      >
           <Textarea
             data-testid="personal-access-token-secret"
             value={tokens.reveal?.access_token ?? ""}
@@ -312,16 +343,7 @@ export function AccessTokensSection() {
             aria-label={t("settings.personalAccessTokens.revealTitle")}
             className="font-mono text-xs"
           />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => void tokens.copy()}>
-              {t("settings.personalAccessTokens.copyAction")}
-            </Button>
-            <Button type="button" onClick={tokens.dismissReveal}>
-              {t("common.close")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </SharedDialog>
     </SettingsSection>
   );
 }
@@ -332,6 +354,7 @@ function RotateTokenDialog({
   busy,
   error,
   onOpenChange,
+  onCloseAutoFocus,
   onConfirm,
 }: {
   open: boolean;
@@ -339,6 +362,7 @@ function RotateTokenDialog({
   busy: boolean;
   error: string | null;
   onOpenChange: (open: boolean) => void;
+  onCloseAutoFocus: (event: Event) => void;
   onConfirm: (expiresInDays: number) => void;
 }) {
   const { t } = useTranslation();
@@ -351,19 +375,26 @@ function RotateTokenDialog({
   }, [open]);
 
   return (
-    <Dialog open={open} onOpenChange={(next) => {
-      if (!next && busy) {
-        return;
-      }
-      onOpenChange(next);
-    }}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("settings.personalAccessTokens.rotateTitle")}</DialogTitle>
-          <DialogDescription>
-            {t("settings.personalAccessTokens.rotateDescription", { name: token?.name ?? "" })}
-          </DialogDescription>
-        </DialogHeader>
+    <SharedDialog open={open} pending={busy} onOpenChange={onOpenChange}
+      onCloseAutoFocus={onCloseAutoFocus}
+      closeLabel={t("common.close")}
+      title={t("settings.personalAccessTokens.rotateTitle")}
+      description={t("settings.personalAccessTokens.rotateDescription", { name: token?.name ?? "" })}
+      footer={<>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={busy}
+            aria-busy={busy}
+            onClick={() => onConfirm(expiresInDays)}
+          >
+            {t("settings.personalAccessTokens.rotateAction")}
+          </Button>
+      </>}
+    >
         <div className="grid gap-2">
           <FormField
             label={t("settings.personalAccessTokens.rotateExpiry")}
@@ -391,23 +422,8 @@ function RotateTokenDialog({
           <p className="text-xs text-muted-foreground">
             {t("settings.personalAccessTokens.rotateRevalidates")}
           </p>
-          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+          {error ? <Alert density="compact" tone="danger">{error}</Alert> : null}
         </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={busy}
-            aria-busy={busy}
-            onClick={() => onConfirm(expiresInDays)}
-          >
-            {t("settings.personalAccessTokens.rotateAction")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SharedDialog>
   );
 }

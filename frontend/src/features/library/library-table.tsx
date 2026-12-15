@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
 import { StatusBadge, type StatusTone } from "@/components/common/status-badge";
 import { TablePagination } from "@/components/common/table-pagination";
+import { ErrorState } from "@cloudiful/ui/feedback";
 import { Badge, Button, Checkbox } from "@cloudiful/ui/controls";
 import { formatBytes, formatTimestamp } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -191,13 +192,13 @@ export function LibraryTable(props: LibraryTableProps) {
   ];
   const table = useTable({ features: dataTableFeatures, data: rows, columns, getRowId: (entry) => entry.key });
   const errorMessage = props.error instanceof Error ? props.error.message : props.error ? t("library.loadFailed") : null;
-  const emptyLabel = props.loading ? t("common.loading") : props.childrenUnavailable ? "" : props.resourceQuery || props.statusFilter
+  const emptyLabel = props.resourceQuery || props.statusFilter
     ? t("library.noMatchingResources") : props.childSearchActive ? t("groups.noMatchingChildren") : t("library.emptyFolderMessage");
 
   return (
     <LibraryActionsContext value={renderActions}><div className="grid min-w-0 gap-2">
-      {errorMessage ? <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-3 text-sm"><span>{errorMessage}</span><Button type="button" variant="outline" onClick={props.onRefresh}>{t("common.retry")}</Button></div> : null}
-      {renderTable(table, <span data-testid={!props.loading && !props.childrenUnavailable ? "library-empty" : undefined}>{emptyLabel}</span>, "library-entry-row", {
+      {errorMessage ? <ErrorState density="compact" action={<Button type="button" variant="outline" onClick={props.onRefresh}>{t("common.retry")}</Button>}>{errorMessage}</ErrorState> : null}
+      {renderTable(table, props.childrenUnavailable || errorMessage ? null : <span data-testid="library-empty">{emptyLabel}</span>, "library-entry-row", {
         label: t("library.filename"),
         busy: props.loading,
         tableProps: { "data-testid": "library-table", className: "min-w-[48rem] table-fixed" },

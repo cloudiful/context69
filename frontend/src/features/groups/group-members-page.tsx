@@ -1,3 +1,4 @@
+import { ErrorState } from "@cloudiful/ui/feedback";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuPortal, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuTrigger, MenuTriggerButton, RowContextMenuTrigger } from "@cloudiful/ui/menu";
 import { useTable, type CellContext, type ColumnDef } from "@tanstack/react-table";
 import { createContext, useContext, type ReactNode } from "react";
@@ -62,11 +63,8 @@ export function GroupMembersPage() {
         </div>
         {state.canManage ? <Button type="button" data-testid="members-add" onClick={state.openCreateMember}>{t("members.add")}</Button> : null}
       </div>
-      {state.membersError ? <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-3 text-sm">
-        <span>{t("groups.membersLoadFailed")}</span>
-        <Button variant="outline" disabled={state.membersFetching} onClick={state.retryMembers}>{t("common.retry")}</Button>
-      </div> : null}
-      <MemberActionsContext value={renderActions}>{renderTable(table, state.membersLoading && state.members.length === 0 ? t("common.loading") : state.membersError ? "" : t(state.memberSearch.trim() ? "members.noMatches" : "members.empty"), "members-row", {
+      {state.membersError ? <ErrorState density="compact" action={<Button variant="outline" disabled={state.membersFetching} onClick={state.retryMembers}>{t("common.retry")}</Button>}>{t("groups.membersLoadFailed")}</ErrorState> : null}
+      <MemberActionsContext value={renderActions}>{renderTable(table, state.membersError ? "" : t(state.memberSearch.trim() ? "members.noMatches" : "members.empty"), "members-row", {
         label: t("groups.membersTitle"),
         busy: state.membersLoading,
         tableProps: { "data-testid": "members-table" },

@@ -1,3 +1,5 @@
+import { Alert, LoadingState } from "@cloudiful/ui/feedback";
+import { Dialog as SharedDialog } from "@cloudiful/ui/overlay";
 import { useQueries } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -54,12 +56,24 @@ export function CreateFolderDialog({
   }, [open]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("library.newFolder")}</DialogTitle>
-          <DialogDescription>{parentName}</DialogDescription>
-        </DialogHeader>
+    <SharedDialog open={open} onOpenChange={onOpenChange}
+      closeLabel={t("common.close")}
+      title={t("library.newFolder")}
+      description={parentName}
+      footer={<>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            type="button"
+            disabled={busy || !name.trim()}
+            aria-busy={busy}
+            onClick={() => onSubmit(name)}
+          >
+            {t("common.create")}
+          </Button>
+      </>}
+    >
         <FormField label={t("library.folderName")} htmlFor="new-folder-name">
           <Input
             id="new-folder-name"
@@ -74,21 +88,7 @@ export function CreateFolderDialog({
             }}
           />
         </FormField>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            type="button"
-            disabled={busy || !name.trim()}
-            aria-busy={busy}
-            onClick={() => onSubmit(name)}
-          >
-            {t("common.create")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SharedDialog>
   );
 }
 
@@ -119,12 +119,25 @@ export function CreateTextFileDialog({
   const valid = title.trim().length > 0 && content.trim().length > 0;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{t("library.newTextFile")}</DialogTitle>
-          <DialogDescription>{parentName}</DialogDescription>
-        </DialogHeader>
+    <SharedDialog open={open} onOpenChange={onOpenChange}
+      closeLabel={t("common.close")}
+      className="sm:w-2xl"
+      title={t("library.newTextFile")}
+      description={parentName}
+      footer={<>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            type="button"
+            disabled={busy || !valid}
+            aria-busy={busy}
+            onClick={() => onSubmit({ title, content })}
+          >
+            {t("common.create")}
+          </Button>
+      </>}
+    >
         <div className="grid gap-3">
           <FormField label={t("library.textTitle")} htmlFor="new-text-title">
             <Input
@@ -145,21 +158,7 @@ export function CreateTextFileDialog({
             />
           </FormField>
         </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            type="button"
-            disabled={busy || !valid}
-            aria-busy={busy}
-            onClick={() => onSubmit({ title, content })}
-          >
-            {t("common.create")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SharedDialog>
   );
 }
 
@@ -184,12 +183,24 @@ export function MoveEntryDialog({
   }, [state]);
 
   return (
-    <Dialog open={!!state} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("common.move")}</DialogTitle>
-          <DialogDescription>{state?.entry.name}</DialogDescription>
-        </DialogHeader>
+    <SharedDialog open={!!state} onOpenChange={onOpenChange}
+      closeLabel={t("common.close")}
+      title={t("common.move")}
+      description={state?.entry.name}
+      footer={<>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            type="button"
+            disabled={busy}
+            aria-busy={busy}
+            onClick={() => onSubmit(target === "__root__" ? null : target)}
+          >
+            {t("common.move")}
+          </Button>
+      </>}
+    >
         <FormField label={t("library.targetFolder")} htmlFor="move-target-folder">
           <Select value={target} onValueChange={setTarget}>
             <SelectTrigger id="move-target-folder" className="w-full" data-testid="move-target-folder">
@@ -205,21 +216,7 @@ export function MoveEntryDialog({
             </SelectContent>
           </Select>
         </FormField>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            type="button"
-            disabled={busy}
-            aria-busy={busy}
-            onClick={() => onSubmit(target === "__root__" ? null : target)}
-          >
-            {t("common.move")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SharedDialog>
   );
 }
 
@@ -265,12 +262,25 @@ export function SourceFolderDialog({
   }
 
   return (
-    <Dialog open={state.open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(96vw,60rem)] sm:max-w-[min(96vw,60rem)]">
-        <DialogHeader>
-          <DialogTitle>{state.title}</DialogTitle>
-          <DialogDescription>{t("library.sourceConfigDescription")}</DialogDescription>
-        </DialogHeader>
+    <SharedDialog open={state.open} onOpenChange={onOpenChange}
+      closeLabel={t("common.close")}
+      className="w-[min(96vw,60rem)]"
+      title={state.title}
+      description={t("library.sourceConfigDescription")}
+      footer={<>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            type="button"
+            disabled={state.busy || (!state.folderId && !state.folderName.trim())}
+            aria-busy={state.busy}
+            onClick={submit}
+          >
+            {t("common.save")}
+          </Button>
+      </>}
+    >
         <div className="grid min-w-0 gap-2">
           <SourceConfigEditor
             value={state.value}
@@ -284,24 +294,10 @@ export function SourceFolderDialog({
             onFolderNameChange={onChangeFolderName}
           />
           {error ? (
-            <p role="alert" className="text-sm text-destructive">{error}</p>
+            <Alert density="compact" tone="danger">{error}</Alert>
           ) : null}
         </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            type="button"
-            disabled={state.busy || (!state.folderId && !state.folderName.trim())}
-            aria-busy={state.busy}
-            onClick={submit}
-          >
-            {t("common.save")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SharedDialog>
   );
 }
 
@@ -435,8 +431,8 @@ export function PreviewDialog({
           data-testid="library-preview"
           ref={scrollRef}
         >
-          {loading ? <p className="text-sm text-muted-foreground">{t("common.loading")}</p> : null}
-          {message ? <p role="alert" className="text-sm text-destructive">{message}</p> : null}
+          {loading ? <LoadingState density="compact">{t("common.loading")}</LoadingState> : null}
+          {message ? <Alert density="compact" tone="danger">{message}</Alert> : null}
           {detail ? (
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span>{detail.media_type}</span>
@@ -610,14 +606,19 @@ export function ScopedSearchDialog({
   const { t } = useTranslation();
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(96vw,48rem)] sm:max-w-[min(96vw,48rem)]">
-        <DialogHeader>
-          <DialogTitle>{t("search.scoped.title", { folder: folderName })}</DialogTitle>
-          <DialogDescription>{t("search.scoped.description", { query })}</DialogDescription>
-        </DialogHeader>
+    <SharedDialog open={open} onOpenChange={onOpenChange}
+      closeLabel={t("common.close")}
+      className="w-[min(96vw,48rem)]"
+      title={t("search.scoped.title", { folder: folderName })}
+      description={t("search.scoped.description", { query })}
+      footer={<>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            {t("common.close")}
+          </Button>
+      </>}
+    >
         <div className="grid max-h-[60vh] gap-2 overflow-y-auto" data-testid="scoped-search-results">
-          {loading ? <p className="text-sm text-muted-foreground">{t("common.loading")}</p> : null}
+          {loading ? <LoadingState density="compact">{t("common.loading")}</LoadingState> : null}
           {!loading && results.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("search.scoped.empty")}</p>
           ) : null}
@@ -634,12 +635,6 @@ export function ScopedSearchDialog({
             </button>
           ))}
         </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            {t("common.close")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SharedDialog>
   );
 }

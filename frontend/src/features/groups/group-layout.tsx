@@ -1,3 +1,4 @@
+import { Alert } from "@cloudiful/ui/feedback";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useParams } from "react-router";
@@ -113,9 +114,7 @@ function GroupLayoutBody({ groupPath }: { groupPath: string }) {
       </header>
 
       {state.error ? (
-        <div role="alert" className="rounded-md border border-destructive/40 p-3 text-sm">
-          {state.error instanceof Error ? state.error.message : t("groups.loadFailed")}
-        </div>
+        <Alert density="compact" tone="danger">{state.error instanceof Error ? state.error.message : t("groups.loadFailed")}</Alert>
       ) : null}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="group-section-content">

@@ -18,6 +18,8 @@ function SourceActionsCell({ row }: CellContext<typeof gitTableFeatures, GitRepo
 
 export function SourcesTable({
   sources,
+  loading,
+  failed,
   canManage,
   busyKey,
   onSelect,
@@ -29,6 +31,8 @@ export function SourcesTable({
   onDelete,
 }: {
   sources: GitRepositorySource[];
+  loading: boolean;
+  failed: boolean;
   canManage: boolean;
   busyKey: string | null;
   onSelect: (source: GitRepositorySource) => void;
@@ -173,7 +177,8 @@ export function SourcesTable({
     getRowId: (source) => source.repository_key,
   });
 
-  return <SourceActionsContext value={renderActions}><div className="min-w-0" data-testid="git-sources-table">{renderTable(table, t("groups.gitSources.empty"), "git-source-row", {
+  return <SourceActionsContext value={renderActions}><div className="min-w-0" data-testid="git-sources-table">{renderTable(table, failed ? null : t("groups.gitSources.empty"), "git-source-row", {
+    busy: loading,
     headerProps: (header) => ({ className: header.column.id === "actions" ? "w-10" : undefined }),
     wrapRow: ({ original: source }, rowElement) => <ContextMenu key={source.repository_key}>
       <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>

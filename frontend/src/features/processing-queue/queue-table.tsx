@@ -37,6 +37,7 @@ const progressCell: ColumnDef<typeof dataTableFeatures, TaskResponse>["cell"] = 
 export interface QueueTableProps {
   items: TaskResponse[];
   loading: boolean;
+  failed: boolean;
   scope: QueueScope;
   expanded: Record<string, boolean>;
   isActing: (task: TaskResponse) => boolean;
@@ -81,7 +82,7 @@ function primaryAction(task: TaskResponse): "cancel" | "retry" | "resume" | "tra
   return null;
 }
 
-export function QueueTable({ items, loading, scope, expanded, isActing, isSelected, selectionDisabled,
+export function QueueTable({ items, loading, failed, scope, expanded, isActing, isSelected, selectionDisabled,
   filtersDisabled, onToggleSelect, onTogglePageSelection, onToggleExpand, onSort, onStatusFilter,
   onKindFilter, onStageFilter, onWaitingReasonFilter, onDependencyFilter, onRecover, onRerun,
   onCancel, onTrash, onRestore, onDelete }: QueueTableProps) {
@@ -230,7 +231,7 @@ export function QueueTable({ items, loading, scope, expanded, isActing, isSelect
     { id: "actions", header: "", cell: QueueActionsCell },
   );
   const table = useTable({ features: dataTableFeatures, data: items, columns, getRowId: (task) => task.task_id });
-  return <QueueActionsContext value={renderActions}><div className="min-w-0 bg-card" data-testid="processing-queue-table">{renderTable(table, loading ? t("common.loading") : emptyLabel, "queue-task-row", {
+  return <QueueActionsContext value={renderActions}><div className="min-w-0 bg-card" data-testid="processing-queue-table">{renderTable(table, failed ? null : emptyLabel, "queue-task-row", {
     label: t("processingQueue.task"), busy: loading,
     tableProps: { className: "min-w-[88rem]" },
     renderHeader: (header) => {

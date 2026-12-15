@@ -1,3 +1,4 @@
+import { ErrorState, LoadingState } from "@cloudiful/ui/feedback";
 import { useForm } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -79,15 +80,12 @@ export function WebhookDialog({
           <DialogDescription>{t("groups.gitSources.webhookDescription")}</DialogDescription>
         </DialogHeader>
         {registrationQuery.isLoading ? (
-          <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
+          <LoadingState density="compact">{t("common.loading")}</LoadingState>
         ) : null}
         {registrationQuery.error && !missing ? (
-          <div role="alert" className="rounded-md border border-destructive/40 p-3 text-sm">
-            {registrationQuery.error instanceof Error ? registrationQuery.error.message : t("groups.gitSources.webhookLoadFailed")}
-            <Button type="button" variant="outline" className="ml-2" onClick={() => { void registrationQuery.refetch(); }}>
+          <ErrorState density="compact" action={<Button type="button" variant="outline" className="ml-2" onClick={() => { void registrationQuery.refetch(); }}>
               {t("common.retry")}
-            </Button>
-          </div>
+            </Button>}>{registrationQuery.error instanceof Error ? registrationQuery.error.message : t("groups.gitSources.webhookLoadFailed")}</ErrorState>
         ) : null}
         {registration ? (
           <div className="grid gap-2 rounded-lg border p-3 text-sm" data-testid="git-webhook-registration">

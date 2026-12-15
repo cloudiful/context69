@@ -1,3 +1,4 @@
+import { SettingsSection as SharedSection } from "@cloudiful/ui/form";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -46,16 +47,10 @@ export function SettingsBlock({
   className?: string;
 }) {
   return (
-    <section id={id} className={cn("grid gap-2 rounded-lg border bg-card p-3", className)}>
-      {title || actions ? (
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="grid gap-0.5">
-            {title ? <h2 className="text-sm font-semibold">{title}</h2> : null}
-          </div>
-          {actions ? <div className="flex flex-wrap items-center gap-1.5">{actions}</div> : null}
-        </div>
-      ) : null}
-      <div className={cn("grid min-w-0 gap-3", compact && "gap-2")}>{children}</div>
-    </section>
+    <div id={id} className={cn("min-w-0 rounded-lg border bg-card p-3", className)}>
+      <SharedSection heading={title} actions={actions}>
+        <div className={cn("grid min-w-0 gap-3", compact && "gap-2")}>{children}</div>
+      </SharedSection>
+    </div>
   );
 }

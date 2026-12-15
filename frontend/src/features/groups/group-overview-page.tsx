@@ -1,3 +1,4 @@
+import { ErrorState } from "@cloudiful/ui/feedback";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
@@ -181,12 +182,9 @@ export function GroupOverviewPage() {
       ) : null}
 
       {state.childrenError ? (
-        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-3 text-sm">
-          <span>{t("groups.childrenLoadFailed")}</span>
-          <Button variant="outline" disabled={state.childrenFetching} onClick={state.retryChildren}>
+        <ErrorState density="compact" action={<Button variant="outline" disabled={state.childrenFetching} onClick={state.retryChildren}>
             {t("common.retry")}
-          </Button>
-        </div>
+          </Button>}>{t("groups.childrenLoadFailed")}</ErrorState>
       ) : null}
 
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">

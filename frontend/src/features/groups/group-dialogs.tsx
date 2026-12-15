@@ -1,3 +1,4 @@
+import { Dialog as SharedDialog } from "@cloudiful/ui/overlay";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -172,12 +173,24 @@ export function GroupMemberDialog({
   const roles = canAssignOwner ? ROLES : ROLES.filter((value) => value !== "owner");
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{editing ? t("members.editTitle") : t("members.addTitle")}</DialogTitle>
-          <DialogDescription>{editing ? editing.login_name : t("members.searchUserPlaceholder")}</DialogDescription>
-        </DialogHeader>
+    <SharedDialog open={open} onOpenChange={onOpenChange}
+      closeLabel={t("common.close")}
+      title={editing ? t("members.editTitle") : t("members.addTitle")}
+      description={editing ? editing.login_name : t("members.searchUserPlaceholder")}
+      footer={<>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            type="button"
+            disabled={busy || !loginName}
+            aria-busy={busy}
+            onClick={() => onSubmit({ login_name: loginName, role })}
+          >
+            {t("common.save")}
+          </Button>
+      </>}
+    >
         <div className="grid gap-3">
           {editing ? (
             <FormField label={t("members.loginName")} htmlFor="member-login">
@@ -228,21 +241,7 @@ export function GroupMemberDialog({
             </Select>
           </FormField>
         </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            type="button"
-            disabled={busy || !loginName}
-            aria-busy={busy}
-            onClick={() => onSubmit({ login_name: loginName, role })}
-          >
-            {t("common.save")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SharedDialog>
   );
 }
 
@@ -275,12 +274,24 @@ export function MoveGroupDialog({
   const target = suggestions.find((candidate) => groupPathOf(candidate) === targetPath) ?? null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("groups.moveGroup")}</DialogTitle>
-          <DialogDescription>{moving ? groupPathOf(moving) : ""}</DialogDescription>
-        </DialogHeader>
+    <SharedDialog open={open} onOpenChange={onOpenChange}
+      closeLabel={t("common.close")}
+      title={t("groups.moveGroup")}
+      description={moving ? groupPathOf(moving) : ""}
+      footer={<>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            type="button"
+            disabled={busy}
+            aria-busy={busy}
+            onClick={() => onSubmit(targetPath === "__root__" ? null : target)}
+          >
+            {t("common.move")}
+          </Button>
+      </>}
+    >
         <div className="grid gap-2">
           <FormField label={t("groups.targetGroup")} htmlFor="move-group-target">
             <Input
@@ -324,20 +335,6 @@ export function MoveGroupDialog({
           </div>
           <Badge className="w-fit">{target ? target.name : t("groups.noParentGroup")}</Badge>
         </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            type="button"
-            disabled={busy}
-            aria-busy={busy}
-            onClick={() => onSubmit(targetPath === "__root__" ? null : target)}
-          >
-            {t("common.move")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SharedDialog>
   );
 }

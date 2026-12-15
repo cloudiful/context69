@@ -1,3 +1,4 @@
+import { EmptyState, LoadingState } from "@cloudiful/ui/feedback";
 import { DataTableView, type DataTableViewProps } from "@cloudiful/ui/table";
 import {
   columnVisibilityFeature,
@@ -40,7 +41,8 @@ function SharedTable<TData extends RowData>({
       label={options.label ?? t(rowTestId === "git-connection-row" ? "groups.gitSources.connectionsTitle"
         : rowTestId === "git-source-row" ? "groups.gitSources.sourcesTitle"
           : rowTestId === "git-file-row" ? "groups.gitSources.files" : "processingQueue.task")}
-      emptyContent={emptyLabel}
+      loadingContent={<LoadingState density="compact">{t("common.loading")}</LoadingState>}
+      emptyContent={emptyLabel ? <EmptyState density="compact">{emptyLabel}</EmptyState> : null}
     />
   );
 }
