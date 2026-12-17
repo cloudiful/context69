@@ -20,6 +20,7 @@ jobs:
     with:
       builds: >-
         [{"platform":"linux/amd64","runner":"aio"}]
+      publish_dockerhub: true
       dockerfile_mode: builtin
       build_command: SQLX_OFFLINE=true cargo build --release --bin context69 --bin export-openapi
       binary_mappings: >-
