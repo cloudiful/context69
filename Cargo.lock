@@ -1001,7 +1001,7 @@ dependencies = [
 
 [[package]]
 name = "context69"
-version = "0.25.10"
+version = "0.25.11"
 dependencies = [
  "anyhow",
  "argon2",
@@ -1078,7 +1078,7 @@ dependencies = [
 
 [[package]]
 name = "context69-contracts"
-version = "0.25.10"
+version = "0.25.11"
 dependencies = [
  "context69-contracts-auth",
  "context69-contracts-core",
@@ -1299,7 +1299,7 @@ dependencies = [
 
 [[package]]
 name = "context69-sdk"
-version = "0.25.10"
+version = "0.25.11"
 dependencies = [
  "chrono",
  "context69-contracts",
