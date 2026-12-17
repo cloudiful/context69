@@ -7,11 +7,13 @@ const DEFAULT_PAGE_SIZE_OPTIONS = [25, 50, 100];
 
 export function TablePagination({
   pagination,
+  summary,
   onPage,
   onPageSize,
   pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
 }: {
   pagination: Pagination;
+  summary?: string;
   onPage: (page: number) => void;
   onPageSize: (pageSize: number) => void;
   pageSizeOptions?: readonly number[];
@@ -20,6 +22,7 @@ export function TablePagination({
 
   return (
     <SharedTablePagination
+      summary={summary}
       hideSinglePageNavigation={pagination.page <= 1}
       pageIndex={pagination.page - 1}
       pageCount={Math.max(1, pagination.total_pages)}
