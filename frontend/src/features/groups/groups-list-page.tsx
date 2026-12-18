@@ -1,22 +1,17 @@
-import { ErrorState, LoadingState, EmptyState } from "@cloudiful/ui/feedback";
+import { ErrorState } from "@cloudiful/ui/feedback";
+import { ListLayout } from "@cloudiful/ui/table";
+import { useTable, type ColumnDef } from "@tanstack/react-table";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, Search, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 
 import { TablePagination } from "@/components/common/table-pagination";
 import { Badge, Button, Input } from "@cloudiful/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { dataTableFeatures, renderTable } from "@/components/common/data-table";
 import { formatTimestamp } from "@/lib/format";
 import { apiClient } from "@/services/api";
 import type { GroupKind, GroupResponse, GroupSortBy, Visibility } from "@/services/api";
@@ -28,6 +23,10 @@ import { groupKindLabel, membershipRoleLabel } from "./group-labels";
 import { groupPathOf, roleBadgeVariant } from "./permissions";
 
 const PAGE_SIZE = 50;
+
+function groupUrl(group: GroupResponse) {
+  return `/groups/${encodeURIComponent(groupPathOf(group))}`;
+}
 
 export function GroupsListPage() {
   const { t } = useTranslation();
@@ -77,9 +76,11 @@ export function GroupsListPage() {
   const groups = groupsQuery.data?.items ?? [];
   const pagination = groupsQuery.data?.pagination ?? null;
 
-  function openGroup(group: GroupResponse) {
-    navigate(`/groups/${encodeURIComponent(groupPathOf(group))}`);
-  }
+  useEffect(() => {
+    if (pagination && page > Math.max(1, pagination.total_pages)) {
+      setPage(Math.max(1, pagination.total_pages));
+    }
+  }, [page, pagination]);
 
   async function createGroup(draft: { key?: string; name: string; visibility: Visibility }) {
     setCreateBusy(true);
@@ -120,13 +121,60 @@ export function GroupsListPage() {
     return sort.direction === "asc" ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />;
   };
 
+  const columns = useMemo<ColumnDef<typeof dataTableFeatures, GroupResponse>[]>(() => [
+    {
+      accessorKey: "group_key",
+      header: t("groups.groupKey"),
+      cell: ({ row }) => <span className="font-mono text-xs whitespace-nowrap">{row.original.group_key}</span>,
+    },
+    {
+      accessorKey: "name",
+      header: t("groups.groupName"),
+      cell: ({ row }) => (
+        <Link
+          to={groupUrl(row.original)}
+          onClick={(event) => event.stopPropagation()}
+          className="inline-flex max-w-80 items-center gap-1.5 font-semibold hover:underline"
+          title={row.original.name}
+        >
+          <Users aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          <span className="truncate">{row.original.name}</span>
+        </Link>
+      ),
+    },
+    {
+      accessorKey: "visibility",
+      header: t("groups.visibility"),
+      cell: ({ row }) => <Badge>{visibilityLabel(t, row.original.visibility)}</Badge>,
+    },
+    {
+      accessorKey: "kind",
+      header: t("groups.kind"),
+      cell: ({ row }) => <Badge>{groupKindLabel(t, row.original.kind)}</Badge>,
+    },
+    {
+      accessorKey: "current_role",
+      header: t("groups.currentRole"),
+      cell: ({ row }) => (
+        <Badge tone={roleBadgeVariant(row.original.current_role) === "default" ? "info" : "neutral"}>
+          {membershipRoleLabel(t, row.original.current_role)}
+        </Badge>
+      ),
+    },
+    {
+      accessorKey: "created_at",
+      header: t("groups.createdAt"),
+      cell: ({ row }) => <span className="whitespace-nowrap text-muted-foreground">{formatTimestamp(row.original.created_at)}</span>,
+    },
+  ], [t]);
+  const table = useTable({ features: dataTableFeatures, data: groups, columns, getRowId: (group) => String(group.group_id) });
   const error = groupsQuery.error;
 
-  return (
-    <div className="grid min-w-0 gap-3" data-testid="groups-list">
+  const toolbar = (
+    <div className="grid min-w-0 gap-3">
       <h1 className="text-lg font-semibold">{t("nav.groups")}</h1>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <div className="relative w-64 max-w-full">
             <Search
               aria-hidden="true"
@@ -184,97 +232,49 @@ export function GroupsListPage() {
             {t("common.retry")}
           </Button>}>{error instanceof Error ? error.message : t("groups.loadFailed")}</ErrorState>
       ) : null}
+    </div>
+  );
 
-      <div className="min-w-0 overflow-x-auto">
-        <Table data-testid="groups-table">
-          <TableHeader>
-            <TableRow>
-              <TableHead>
-                <button type="button" className="inline-flex items-center gap-1" onClick={() => toggleSort("group_key")}>
-                  {t("groups.groupKey")} {sortIcon("group_key")}
-                </button>
-              </TableHead>
-              <TableHead>
-                <button type="button" className="inline-flex items-center gap-1" onClick={() => toggleSort("name")}>
-                  {t("groups.groupName")} {sortIcon("name")}
-                </button>
-              </TableHead>
-              <TableHead>{t("groups.visibility")}</TableHead>
-              <TableHead>{t("groups.kind")}</TableHead>
-              <TableHead>{t("groups.currentRole")}</TableHead>
-              <TableHead>
-                <button type="button" className="inline-flex items-center gap-1" onClick={() => toggleSort("created_at")}>
-                  {t("groups.createdAt")} {sortIcon("created_at")}
-                </button>
-              </TableHead>
-              <TableHead>{t("common.actions")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {groupsQuery.isLoading && groups.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="py-8 text-sm text-muted-foreground"><LoadingState density="compact">{t("common.loading")}</LoadingState></TableCell>
-              </TableRow>
-            ) : groups.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="py-8 text-sm text-muted-foreground" data-testid="groups-empty">
-                  <EmptyState density="compact">{t("groups.emptyMessage")}</EmptyState>
-                </TableCell>
-              </TableRow>
-            ) : groups.map((group) => (
-              <TableRow
-                key={group.group_id}
-                data-testid="groups-row"
-                className="cursor-pointer"
-                onClick={() => openGroup(group)}
-              >
-                <TableCell className="font-mono text-xs">{group.group_key}</TableCell>
-                <TableCell>
-                  <span className="inline-flex min-w-0 items-center gap-1.5">
-                    <Users aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="truncate text-sm font-semibold">{group.name}</span>
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <Badge>{visibilityLabel(t, group.visibility)}</Badge>
-                </TableCell>
-                <TableCell><Badge>{groupKindLabel(t, group.kind)}</Badge></TableCell>
-                <TableCell>
-                  <Badge tone={roleBadgeVariant(group.current_role) === "default" ? "info" : "neutral"}>
-                    {membershipRoleLabel(t, group.current_role)}
-                  </Badge>
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                  {formatTimestamp(group.created_at)}
-                </TableCell>
-                <TableCell>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      openGroup(group);
-                    }}
-                  >
-                    {t("common.open")}
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+  const pager = pagination ? (
+    <TablePagination
+      pagination={pagination}
+      summary={pagination.total ? t("processingQueue.itemsCount", { shown: groups.length, total: pagination.total }) : undefined}
+      onPage={setPage}
+      onPageSize={(size) => {
+        setPageSize(size);
+        setPage(1);
+      }}
+    />
+  ) : null;
 
-      {pagination ? (
-        <TablePagination
-          pagination={pagination}
-          onPage={setPage}
-          onPageSize={(size) => {
-            setPageSize(size);
-            setPage(1);
-          }}
-        />
-      ) : null}
+  return (
+    <div className="h-full min-w-0" data-testid="groups-list">
+      <ListLayout toolbar={toolbar} pagination={pager}>
+        <div key={`${page}:${pageSize}`} className="h-full min-w-0">
+          {renderTable(table, error ? null : <span data-testid="groups-empty">{t("groups.emptyMessage")}</span>, "groups-row", {
+            label: t("groups.groupType"),
+            renderHeader: (header) => {
+              const field = header.column.id;
+              const label = <table.FlexRender header={header} />;
+              if (field !== "group_key" && field !== "name" && field !== "created_at") return label;
+              return (
+                <button type="button" className="inline-flex items-center gap-1" onClick={() => toggleSort(field)}>
+                  {label} {sortIcon(field)}
+                </button>
+              );
+            },
+            fill: true,
+            className: "[container-type:size]!",
+            busy: groupsQuery.isFetching,
+            tableProps: { "data-testid": "groups-table" },
+            rowProps: (row) => ({
+              "data-testid": "groups-row",
+              className: "cursor-pointer",
+              onClick: () => navigate(groupUrl(row.original)),
+            }),
+          })}
+        </div>
+      </ListLayout>
 
       <GroupEntityDialog
         open={createOpen}
