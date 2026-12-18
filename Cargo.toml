@@ -29,7 +29,7 @@ members = [
 resolver = "3"
 
 [workspace.package]
-version = "0.25.11"
+version = "0.25.12"
 edition = "2024"
 license = "Apache-2.0"
 
@@ -47,7 +47,7 @@ cloudiful-pagination = { git = "https://forgejo.cloud1ful.com/crates/pagination"
 cloudiful-tasks = { git = "https://github.com/cloudiful/tasks", rev = "5e11863d430ca6ca952e8406f710fa29fa189a11" }
 config = { package = "cloudiful-config", version = "0.6.3" }
 context69-authz = { path = "crates/context69-authz", version = "0.1.0" }
-context69-contracts = { path = "crates/context69-contracts", version = "0.25.11" }
+context69-contracts = { path = "crates/context69-contracts", version = "0.25.12" }
 context69-contracts-auth = { path = "crates/context69-contracts-auth", version = "0.1.0" }
 context69-contracts-core = { path = "crates/context69-contracts-core", version = "0.1.0" }
 context69-contracts-library = { path = "crates/context69-contracts-library", version = "0.1.0" }
