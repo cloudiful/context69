@@ -8,6 +8,8 @@
 
 use std::io::Cursor;
 
+use image::{ImageDecoder, ImageFormat};
+
 use crate::domain_errors::DomainError;
 
 use super::LibraryImageKind;
@@ -168,6 +170,15 @@ pub(crate) fn validate_image(
         .into());
     }
     let dimensions = image_dimensions(filename, detected, bytes, limits)?;
+    validate_dimensions(filename, dimensions, limits)?;
+    Ok(detected)
+}
+
+fn validate_dimensions(
+    filename: &str,
+    dimensions: ImageDimensions,
+    limits: ImageLimits,
+) -> anyhow::Result<()> {
     if dimensions.width == 0 || dimensions.height == 0 {
         return Err(
             DomainError::invalid_argument(format!("image {filename} has no pixels")).into(),
@@ -188,13 +199,13 @@ pub(crate) fn validate_image(
         ))
         .into());
     }
-    Ok(detected)
+    Ok(())
 }
 
-pub(crate) fn canonical_image_kind(
+pub(super) fn html_image_media_type(
     bytes: &[u8],
     limits: ImageLimits,
-) -> anyhow::Result<LibraryImageKind> {
+) -> anyhow::Result<&'static str> {
     if bytes.len() > limits.max_encoded_bytes {
         return Err(DomainError::payload_too_large(format!(
             "HTML image exceeds the image size limit of {} bytes",
@@ -202,23 +213,50 @@ pub(crate) fn canonical_image_kind(
         ))
         .into());
     }
-    let kind = image_kind_from_bytes(bytes).ok_or_else(|| {
-        DomainError::invalid_argument("HTML image does not contain PNG, JPEG or WebP bytes")
-    })?;
-    validate_image("html-image", kind.media_type(), bytes, limits)?;
-    let mut image_limits = image::Limits::no_limits();
-    image_limits.max_image_width = Some(limits.max_dimension);
-    image_limits.max_image_height = Some(limits.max_dimension);
-    image_limits.max_alloc = Some(limits.max_decoded_bytes);
-    let mut reader = image::ImageReader::with_format(Cursor::new(bytes), image_format(kind));
-    reader.limits(image_limits);
-    reader.decode().map_err(|error| match error {
-        image::ImageError::Limits(_) => {
-            DomainError::payload_too_large("HTML image exceeds the decoded image limits")
+    let (media_type, dimensions) = match image::guess_format(bytes) {
+        Ok(
+            format @ (ImageFormat::Bmp
+            | ImageFormat::Gif
+            | ImageFormat::Ico
+            | ImageFormat::Jpeg
+            | ImageFormat::Png
+            | ImageFormat::Tiff
+            | ImageFormat::WebP),
+        ) => {
+            let decoder = image_decoder("html-image", format, bytes, limits)?;
+            if decoder.total_bytes() > limits.max_decoded_bytes {
+                return Err(DomainError::payload_too_large(
+                    "HTML image exceeds the decoded image limits",
+                )
+                .into());
+            }
+            let (width, height) = decoder.dimensions();
+            (format.to_mime_type(), ImageDimensions { width, height })
         }
-        other => DomainError::invalid_argument(format!("invalid {kind:?} image pixels: {other}")),
-    })?;
-    Ok(kind)
+        _ if matches!(bytes, [12 | 40 | 52 | 56 | 64 | 108 | 124, 0, 0, 0, ..]) => {
+            let decoder =
+                image::codecs::bmp::BmpDecoder::new_without_file_header(Cursor::new(bytes))
+                    .map_err(|error| {
+                        DomainError::invalid_argument(format!("invalid HTML DIB header: {error}"))
+                    })?;
+            let (width, height) = decoder.dimensions();
+            ("image/bmp", ImageDimensions { width, height })
+        }
+        _ => {
+            let jp2 = hayro_jpeg2000::Image::new(bytes, &Default::default()).map_err(|_| {
+                DomainError::invalid_argument("unsupported or invalid HTML image header")
+            })?;
+            (
+                "image/jp2",
+                ImageDimensions {
+                    width: jp2.width(),
+                    height: jp2.height(),
+                },
+            )
+        }
+    };
+    validate_dimensions("html-image", dimensions, limits)?;
+    Ok(media_type)
 }
 
 fn image_dimensions(
@@ -227,20 +265,31 @@ fn image_dimensions(
     bytes: &[u8],
     limits: ImageLimits,
 ) -> anyhow::Result<ImageDimensions> {
+    let decoder = image_decoder(filename, image_format(kind), bytes, limits)?;
+    let (width, height) = decoder.dimensions();
+    Ok(ImageDimensions { width, height })
+}
+
+fn image_decoder<'a>(
+    filename: &str,
+    format: ImageFormat,
+    bytes: &'a [u8],
+    limits: ImageLimits,
+) -> anyhow::Result<impl ImageDecoder + 'a> {
     let mut image_limits = image::Limits::no_limits();
     image_limits.max_image_width = Some(limits.max_dimension);
     image_limits.max_image_height = Some(limits.max_dimension);
     image_limits.max_alloc = Some(limits.max_decoded_bytes);
-    let mut reader = image::ImageReader::with_format(Cursor::new(bytes), image_format(kind));
+    let mut reader = image::ImageReader::with_format(Cursor::new(bytes), format);
     reader.limits(image_limits);
-    let (width, height) = reader.into_dimensions().map_err(|error| match error {
+    let decoder = reader.into_decoder().map_err(|error| match error {
         image::ImageError::Limits(_) => DomainError::payload_too_large(format!(
             "image {filename} exceeds the {} pixel limit per side",
             limits.max_dimension
         )),
-        other => DomainError::invalid_argument(format!("invalid {:?} image header: {other}", kind)),
+        other => DomainError::invalid_argument(format!("invalid {format:?} image header: {other}")),
     })?;
-    Ok(ImageDimensions { width, height })
+    Ok(decoder)
 }
 
 const fn image_format(kind: LibraryImageKind) -> image::ImageFormat {
