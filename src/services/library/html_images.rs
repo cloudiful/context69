@@ -11,7 +11,7 @@ use rate_limiter::RateLimiter;
 use reqwest::Url;
 use scraper::{Html, Selector};
 
-use super::image_validation::{ImageLimits, canonical_image_kind};
+use super::image_validation::{ImageLimits, html_image_media_type};
 use super::remote_proxy::RemoteHttpTransport;
 use super::{remote_download, streaming};
 use crate::domain_errors::DomainError;
@@ -71,13 +71,13 @@ pub(super) async fn prepare(
                     })?;
                 sink.into_bytes()
             };
-            let kind = canonical_image_kind(&bytes, ImageLimits::new(cap))?;
+            let media_type = html_image_media_type(&bytes, ImageLimits::new(cap))?;
             let encoded_len = bytes
                 .len()
                 .checked_add(2)
                 .and_then(|len| len.checked_div(3))
                 .and_then(|len| len.checked_mul(4))
-                .and_then(|len| len.checked_add(kind.media_type().len() + 13))
+                .and_then(|len| len.checked_add(media_type.len() + 13))
                 .ok_or_else(size_error)?;
             encoded_total = encoded_total
                 .checked_add(encoded_len)
@@ -85,11 +85,7 @@ pub(super) async fn prepare(
             if encoded_total > max_bytes {
                 return Err(size_error());
             }
-            let value = format!(
-                "data:{};base64,{}",
-                kind.media_type(),
-                STANDARD.encode(&bytes)
-            );
+            let value = format!("data:{media_type};base64,{}", STANDARD.encode(&bytes));
             images.insert(key, value);
             if Instant::now() >= deadline {
                 return Err(DomainError::unavailable("HTML image preparation timed out").into());
