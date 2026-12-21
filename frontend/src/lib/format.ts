@@ -129,7 +129,11 @@ export function formatElapsedDuration(
     return "--";
   }
 
-  const totalSeconds = Math.max(0, Math.floor((endMs - startMs) / 1000));
+  return formatDurationMs(endMs - startMs);
+}
+
+export function formatDurationMs(ms: number): string {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
   const days = Math.floor(totalSeconds / 86_400);
   const hours = Math.floor((totalSeconds % 86_400) / 3_600);
   const minutes = Math.floor((totalSeconds % 3_600) / 60);

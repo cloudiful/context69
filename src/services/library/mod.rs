@@ -77,6 +77,7 @@ pub use ingest_progress::{PIPELINE_PROGRESS_KEY, PipelineProgress, PipelineProgr
 pub use ingest_progress_codec::{
     parse_pipeline_progress, payload_with_progress, pipeline_progress_from_value,
 };
+pub(crate) use ingest_stage_history::payload_with_timed_completion;
 pub use ingest_stage_history::{
     PIPELINE_STAGE_HISTORY_KEY, PIPELINE_STAGE_HISTORY_MAX_BYTES, PIPELINE_STAGE_HISTORY_VERSION,
     StageCompletion, parse_stage_history, payload_with_stage_completion, stage_history_from_value,
@@ -144,6 +145,7 @@ pub use source_release::{DEFAULT_SOURCE_RELEASE_RETRY_BATCH_SIZE, SourceReleaseS
 pub(crate) mod docling_remote_ops;
 mod docling_remote_result;
 mod docling_remote_submit;
+pub(crate) use docling_remote_submit::PdfSubmission;
 mod staging;
 pub(crate) use file_kind_identity::{
     ensure_external_id_replacement_kind, ensure_image_options_supported,

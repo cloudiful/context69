@@ -1043,6 +1043,7 @@ dependencies = [
  "html5ever",
  "image",
  "opendal",
+ "pdf-probe",
  "qdrant-client",
  "redis",
  "reqwest",
@@ -3682,6 +3683,12 @@ name = "pastey"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
+
+[[package]]
+name = "pdf-probe"
+version = "0.5.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "37a2a5a25be32e460734b339c46d61f552c020b5f1c727af6dca13b1a00c08a3"
 
 [[package]]
 name = "percent-encoding"

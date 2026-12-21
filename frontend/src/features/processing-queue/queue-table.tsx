@@ -15,12 +15,13 @@ import { cn } from "@/lib/utils";
 
 import { QueueExpandedRow } from "./queue-expanded-row";
 import { QueueProgress } from "./queue-progress";
+import { QueueTimingCell, TimingNow } from "./queue-timing";
 import { QueueHeaderFilter, type QueueFilterOption } from "./queue-filters";
 import {
   ACTIVE_STATUSES, QUEUE_DEPENDENCY_VALUES, QUEUE_STAGE_FILTER_VALUES, QUEUE_WAITING_REASON_VALUES,
   TASK_KIND_VALUES, canPauseTask, canResumeTask, failureStageLabel, isPauseRequested,
   isRecoverableTask, isSourceRerunnableTask, libraryDependencyLabel,
-  taskElapsedDuration, taskElapsedTicks, taskFileName, taskStageLabel,
+  taskElapsedTicks, taskFileName, taskStageLabel,
   taskSubject, PROCESSING_STATUS_FILTERS,
 } from "./queue-helpers";
 import type { QueueScope } from "./queue-updates";
@@ -227,11 +228,11 @@ export function QueueTable({ items, loading, failed, scope, expanded, isActing, 
   );
   if (completed) columns.push({ id: "completedAt", header: () => plainHead(t("processingQueue.completedAt")), cell: ({ row }) => <span className="whitespace-nowrap text-muted-foreground">{row.original.finished_at ? formatTimestamp(row.original.finished_at) : "--"}</span> });
   columns.push(
-    { id: "elapsed", header: () => plainHead(t("processingQueue.elapsed")), cell: ({ row }) => <span className="whitespace-nowrap font-mono text-muted-foreground" title={t("processingQueue.elapsedHint")} data-testid="queue-elapsed">{taskElapsedDuration(row.original, elapsedNow)}</span> },
+    { id: "elapsed", header: () => plainHead(t("processingQueue.elapsed")), cell: QueueTimingCell },
     { id: "actions", header: "", cell: QueueActionsCell },
   );
   const table = useTable({ features: dataTableFeatures, data: items, columns, getRowId: (task) => task.task_id });
-  return <QueueActionsContext value={renderActions}><div className="min-w-0 bg-card" data-testid="processing-queue-table">{renderTable(table, failed ? null : emptyLabel, "queue-task-row", {
+  return <TimingNow value={elapsedNow}><QueueActionsContext value={renderActions}><div className="min-w-0 bg-card" data-testid="processing-queue-table">{renderTable(table, failed ? null : emptyLabel, "queue-task-row", {
     label: t("processingQueue.task"), busy: loading,
     tableProps: { className: "min-w-[88rem]" },
     renderHeader: (header) => {
@@ -253,5 +254,5 @@ export function QueueTable({ items, loading, failed, scope, expanded, isActing, 
     </ContextMenu>,
     renderDetail: ({ original: task }) => expanded[task.task_id] === true ? <QueueExpandedRow task={task} active={ACTIVE_STATUSES.includes(task.status)} isActing={isActing(task)} onRetry={onRecover} /> : null,
     detailCellProps: () => ({ className: "p-0" }),
-  })}</div></QueueActionsContext>;
+  })}</div></QueueActionsContext></TimingNow>;
 }

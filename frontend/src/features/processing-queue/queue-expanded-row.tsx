@@ -12,6 +12,7 @@ import { formatTimestamp } from "@/lib/format";
 
 import { QueueDiagnosePanel } from "./queue-diagnose-panel";
 import { QueueItemProgress } from "./queue-item-progress";
+import { QueueTimingCell } from "./queue-timing";
 import { taskItemStatusLabel, useTaskItems, itemStatuses } from "./use-task-items";
 
 const ALL_ITEMS = "__all__";
@@ -113,6 +114,11 @@ export function QueueExpandedRow({
       id: "progress",
       header: t("processingQueue.progress"),
       cell: ({ row }) => <QueueItemProgress progress={row.original.progress} />,
+    },
+    {
+      id: "elapsed",
+      header: t("processingQueue.elapsed"),
+      cell: QueueTimingCell,
     },
     {
       id: "lastProgressAt",

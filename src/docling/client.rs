@@ -219,6 +219,42 @@ impl DoclingClient {
         })
     }
 
+    pub(crate) async fn pdf_defaults(&self) -> Option<(String, Option<String>)> {
+        let response = self
+            .http
+            .get(self.url("capabilities").ok()?)
+            .timeout(Duration::from_secs(1))
+            .send()
+            .await
+            .ok()?;
+        let body = read_body(
+            expect_success(response).ok()?,
+            MAX_CONTROL_BODY_BYTES,
+            DoclingLimitKind::Control,
+        )
+        .await
+        .ok()?;
+        let value: serde_json::Value = serde_json::from_slice(&body).ok()?;
+        let pipeline = value.pointer("/pipelines/default")?.as_str()?;
+        match pipeline {
+            "standard" => Some((pipeline.to_owned(), None)),
+            "vlm" => {
+                let preset = value
+                    .pointer("/stages/vlm_pipeline/default")
+                    .and_then(serde_json::Value::as_str)
+                    .filter(|s| {
+                        !s.is_empty()
+                            && s.len() <= 96
+                            && s.bytes()
+                                .all(|c| c.is_ascii_alphanumeric() || b"-_./".contains(&c))
+                    })
+                    .map(str::to_owned);
+                Some((pipeline.to_owned(), preset))
+            }
+            _ => None,
+        }
+    }
+
     /// Submits one document as a whole-document asynchronous conversion.
     ///
     /// The returned id is the resumable remote handle; it is validated before
@@ -299,10 +335,12 @@ impl DoclingClient {
                 Err(DoclingError::TaskFailed { status, message })
             }
             ParsedResult::Document {
+                processing_ms,
                 markdown,
                 text,
                 json,
             } => Ok(ConvertedDocument {
+                processing_ms,
                 markdown,
                 text,
                 json,
