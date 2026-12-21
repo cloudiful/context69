@@ -41,10 +41,16 @@ fn docling_submit_failure(error: impl Into<anyhow::Error>, retryable: bool) -> U
 
 /// Submitted remote conversion with its due time and deadline.
 pub(crate) struct DoclingRemoteSubmit {
+    pub pdf: Option<PdfSubmission>,
     pub remote_task_id: String,
     pub endpoint_base_url: String,
     pub next_poll_at: DateTime<Utc>,
     pub deadline_at: DateTime<Utc>,
+}
+
+pub(crate) struct PdfSubmission {
+    pub pages: Option<u32>,
+    pub defaults: Option<(String, Option<String>)>,
 }
 
 async fn submit_frozen_config(
@@ -96,12 +102,29 @@ async fn submit_frozen_config(
         do_formula_enrichment: config.do_formula_enrichment,
     };
     let endpoint_base_url = crate::docling::api_base_url(&config.connection.base_url);
-    let remote_task_id = client
-        .submit(&request)
-        .await
-        .map_err(docling_submit_error)?;
+    let profile = async {
+        if input_format != crate::docling::InputFormat::Pdf {
+            return None;
+        }
+        let data = bytes.clone();
+        let probe = tokio::task::spawn_blocking(move || {
+            let limits = pdf_probe::Limits::default().max_input_bytes(64 << 20);
+            pdf_probe::probe(&data, &limits)
+                .ok()
+                .and_then(|pdf| u32::try_from(pdf.pages).ok())
+                .filter(|pages| *pages > 0)
+        });
+        let (pages, defaults) = tokio::join!(probe, client.pdf_defaults());
+        Some(PdfSubmission {
+            pages: pages.ok().flatten(),
+            defaults,
+        })
+    };
+    let (submitted, pdf) = tokio::join!(client.submit(&request), profile);
+    let remote_task_id = submitted.map_err(docling_submit_error)?;
     let now = Utc::now();
     Ok(DoclingRemoteSubmit {
+        pdf,
         remote_task_id,
         endpoint_base_url,
         next_poll_at: now

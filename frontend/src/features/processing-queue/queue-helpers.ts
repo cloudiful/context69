@@ -844,14 +844,14 @@ export function failureStageLabel(
  * The table and the focused card share this rule.
  */
 export function taskElapsedDuration(task: TaskResponse, now: number): string {
-  return formatElapsedDuration(task.started_at, task.finished_at, now, {
+  return formatElapsedDuration(task.created_at ?? task.started_at, task.finished_at, now, {
     unfinished: !isTerminalTask(task),
   });
 }
 
 /** The table clock runs for every started nonterminal row, paused/waiting included. */
 export function taskElapsedTicks(task: TaskResponse): boolean {
-  return Boolean(task.started_at) && !isTerminalTask(task);
+  return Boolean(task.created_at ?? task.started_at) && !isTerminalTask(task);
 }
 
 export interface ProgressFraction {

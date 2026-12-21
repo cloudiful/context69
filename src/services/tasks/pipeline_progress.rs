@@ -144,6 +144,7 @@ pub(super) fn task_stage_history(stored: Option<Value>) -> Option<Vec<TaskStageC
                 .map(|completion| TaskStageCompletion {
                     stage: completion.stage.as_str().to_string(),
                     completed_at: completion.completed_at,
+                    docling_timing: completion.docling_timing,
                 })
                 .collect()
         })

@@ -170,6 +170,7 @@ impl TaskStatusObservation {
 /// The converted document this backend consumes.
 #[derive(Debug, Clone)]
 pub(crate) struct ConvertedDocument {
+    pub processing_ms: Option<u64>,
     pub markdown: Option<String>,
     pub text: Option<String>,
     pub json: Option<Value>,
@@ -746,6 +747,7 @@ pub(crate) enum ParsedResult {
     Failed { status: String, message: String },
     /// The task produced a converted document.
     Document {
+        processing_ms: Option<u64>,
         markdown: Option<String>,
         text: Option<String>,
         json: Option<Value>,
@@ -835,6 +837,11 @@ pub(crate) fn parse_result(body: &[u8]) -> Result<ParsedResult, DoclingError> {
             message: "the conversion result is not valid".to_string(),
         })?;
     Ok(ParsedResult::Document {
+        processing_ms: value
+            .get("processing_time")
+            .and_then(Value::as_f64)
+            .and_then(|seconds| std::time::Duration::try_from_secs_f64(seconds).ok())
+            .and_then(|duration| u64::try_from(duration.as_millis()).ok()),
         markdown: document.md_content,
         text: document.text_content,
         json: document.json_content,

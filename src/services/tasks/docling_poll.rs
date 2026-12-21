@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use anyhow::Result;
 use chrono::{DateTime, Utc};
+use context69_contracts::tasks::DoclingTiming;
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -145,6 +146,57 @@ fn is_expired(deadline_at: Option<DateTime<Utc>>) -> bool {
     deadline_at.is_some_and(|deadline| deadline <= Utc::now())
 }
 
+#[derive(Default)]
+struct ConversionClock {
+    last_pending_ms: Option<u64>,
+    first_started_ms: Option<u64>,
+    terminal_ms: Option<u64>,
+}
+
+impl ConversionClock {
+    fn observe(&mut self, status: &TaskStatus, submitted: DateTime<Utc>) {
+        let Ok(ms) = u64::try_from((Utc::now() - submitted).num_milliseconds()) else {
+            return;
+        };
+        match status {
+            TaskStatus::Pending if self.first_started_ms.is_none() => {
+                self.last_pending_ms = Some(ms)
+            }
+            TaskStatus::Started => {
+                self.first_started_ms.get_or_insert(ms);
+            }
+            state if state.is_successful() => {
+                self.terminal_ms.get_or_insert(ms);
+            }
+            _ => {}
+        }
+    }
+
+    fn timing(
+        &self,
+        document: &ConvertedDocument,
+        pdf: Option<&crate::services::library::PdfSubmission>,
+    ) -> Option<DoclingTiming> {
+        let processing_ms = document
+            .processing_ms
+            .or_else(|| self.terminal_ms?.checked_sub(self.first_started_ms?))?;
+        let estimated_queue_ms = self.last_pending_ms.and_then(|lower| {
+            let latest = self.terminal_ms?.checked_sub(processing_ms)?;
+            let upper = self.first_started_ms.unwrap_or(latest).min(latest);
+            Some(lower + upper.checked_sub(lower)? / 2)
+        });
+        let defaults = pdf.and_then(|pdf| pdf.defaults.as_ref());
+        Some(DoclingTiming {
+            processing_ms,
+            processing_estimated: document.processing_ms.is_none(),
+            estimated_queue_ms,
+            page_count: pdf.and_then(|pdf| pdf.pages),
+            default_pipeline: defaults.map(|(pipeline, _)| pipeline.clone()),
+            default_vlm_preset: defaults.and_then(|(_, preset)| preset.clone()),
+        })
+    }
+}
+
 fn lease_lost() -> ProcessResult {
     ProcessResult::Failed {
         stage: "docling".to_string(),
@@ -214,9 +266,11 @@ pub(super) async fn run_docling_stage_blocking(
     file_id: Uuid,
     job: StoredDoclingRemoteJob,
     view: Option<&crate::services::library::ReplacementFileAttributes>,
+    pdf: Option<crate::services::library::PdfSubmission>,
 ) -> Result<ProcessResult> {
     super::park::park_if_shutdown().await;
     let mut attempt: i32 = 0;
+    let mut clock = ConversionClock::default();
     // The captured root is the endpoint the job was submitted to: a settings
     // change never moves a persisted job to another service.
     let Some(endpoint_base_url) = job.endpoint_base_url.as_deref() else {
@@ -272,6 +326,7 @@ pub(super) async fn run_docling_stage_blocking(
                 continue;
             }
         };
+        clock.observe(&status.task_status, job.created_at);
         let status_name = status.task_status.wire_name().to_string();
         // Only a changed observation is progress: the Docling client exposes
         // only a task status (no page counts), and a repeated long-poll result
@@ -347,6 +402,7 @@ pub(super) async fn run_docling_stage_blocking(
             }
             _ => return Ok(lease_lost()),
         };
+        let timing = clock.timing(&converted, pdf.as_ref());
         let sections = match ops
             .remote_sections_with_view(file_id, converted, view)
             .await
@@ -367,7 +423,13 @@ pub(super) async fn run_docling_stage_blocking(
                 continue;
             }
         };
-        let payload = payload_with_sections(owned.payload, sections.clone());
+        let completed = crate::services::library::payload_with_timed_completion(
+            &owned.payload,
+            PipelineProgressStage::Docling,
+            Utc::now(),
+            timing,
+        )?;
+        let payload = payload_with_sections(completed, sections.clone());
         let execution = item.execution_context().ok_or_else(|| {
             anyhow::Error::from(DomainError::conflict("task item has no captured execution"))
         })?;
@@ -389,12 +451,6 @@ pub(super) async fn run_docling_stage_blocking(
                 // inline copy; on failure the durable inline checkpoint stays.
                 item.payload = payload;
                 ops.note_remote_success().await;
-                super::pipeline_progress::record_stage_completion(
-                    db,
-                    item,
-                    PipelineProgressStage::Docling,
-                )
-                .await?;
                 ops.externalize_sections(item, &sections).await?;
                 return Ok(ProcessResult::Progressed { next: "embedding" });
             }

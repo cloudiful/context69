@@ -2638,6 +2638,17 @@ export interface components {
         };
         /** @enum {string} */
         DoclingSettingsSource: "config" | "database" | "unconfigured";
+        DoclingTiming: {
+            default_pipeline?: string | null;
+            default_vlm_preset?: string | null;
+            /** Format: int64 */
+            estimated_queue_ms?: number | null;
+            /** Format: int32 */
+            page_count?: number | null;
+            processing_estimated: boolean;
+            /** Format: int64 */
+            processing_ms: number;
+        };
         /**
          * @description The VLM branch a settings update selects.
          *
@@ -5594,6 +5605,7 @@ export interface components {
         TaskStageCompletion: {
             /** Format: date-time */
             completed_at: string;
+            docling_timing?: components["schemas"]["DoclingTiming"] | null;
             stage: string;
         };
         /** @enum {string} */

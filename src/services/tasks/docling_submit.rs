@@ -45,6 +45,7 @@ pub(super) async fn submit_and_await_blocking_with_view(
             file_id,
             active,
             view,
+            None,
         )
         .await;
     }
@@ -105,6 +106,7 @@ pub(super) async fn submit_and_await_blocking_with_view(
                 file_id,
                 job,
                 view,
+                submit.pdf,
             )
             .await
         }
@@ -155,6 +157,7 @@ pub(super) async fn submit_and_await_blocking_with_view(
                     file_id,
                     active,
                     view,
+                    None,
                 )
                 .await;
             }
@@ -187,6 +190,7 @@ pub(super) async fn submit_and_await_blocking_with_view(
                                 file_id,
                                 job,
                                 view,
+                                submit.pdf,
                             )
                             .await;
                         }

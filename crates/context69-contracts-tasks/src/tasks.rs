@@ -296,6 +296,18 @@ pub struct TaskItemProgress {
 pub struct TaskStageCompletion {
     pub stage: String,
     pub completed_at: DateTime<Utc>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub docling_timing: Option<DoclingTiming>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema)]
+pub struct DoclingTiming {
+    pub processing_ms: u64,
+    pub processing_estimated: bool,
+    pub estimated_queue_ms: Option<u64>,
+    pub page_count: Option<u32>,
+    pub default_pipeline: Option<String>,
+    pub default_vlm_preset: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema, JsonSchema)]

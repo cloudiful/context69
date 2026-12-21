@@ -10069,6 +10069,51 @@
           "unconfigured"
         ]
       },
+      "DoclingTiming": {
+        "type": "object",
+        "required": [
+          "processing_ms",
+          "processing_estimated"
+        ],
+        "properties": {
+          "default_pipeline": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "default_vlm_preset": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "estimated_queue_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "page_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "processing_estimated": {
+            "type": "boolean"
+          },
+          "processing_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
       "DoclingVlmMode": {
         "type": "string",
         "description": "The VLM branch a settings update selects.\n\nThe values match the settings UI choices. The mode is request-only: it\nselects which secret action an explicit update intends and is never stored.",
@@ -17186,6 +17231,16 @@
           "completed_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "docling_timing": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DoclingTiming"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "stage": {
             "type": "string"

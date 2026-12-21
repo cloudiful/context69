@@ -75,6 +75,7 @@ getrandom = "0.4.3"
 hayro-jpeg2000 = { version = "0.6.0", default-features = false, features = ["std"] }
 hmac = "0.13.0"
 image = { version = "0.25.9", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "tiff", "webp"] }
+pdf-probe = "0.5.4"
 qdrant-client = "1.20.0"
 rate-limiter = { package = "cloudiful-rate-limiter", version = "0.1.0", features = ["valkey"] }
 opendal = { version = "0.59.5", default-features = false, features = ["services-fs", "services-s3", "http-transport-reqwest", "executors-tokio"] }
@@ -146,6 +147,7 @@ getrandom.workspace = true
 hayro-jpeg2000.workspace = true
 hmac.workspace = true
 image.workspace = true
+pdf-probe.workspace = true
 qdrant-client.workspace = true
 rate-limiter.workspace = true
 opendal.workspace = true

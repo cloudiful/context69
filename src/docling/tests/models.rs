@@ -231,6 +231,7 @@ fn a_converted_document_result_carries_the_consumed_content() {
             markdown,
             text,
             json,
+            ..
         } => {
             assert_eq!(markdown.as_deref(), Some("# hi"));
             assert_eq!(text.as_deref(), Some("hi"));
@@ -279,6 +280,7 @@ fn a_markdown_only_result_carries_no_other_output() {
             markdown,
             text,
             json,
+            ..
         } => {
             assert_eq!(markdown.as_deref(), Some("# hi"));
             assert!(text.is_none());
@@ -306,6 +308,7 @@ fn a_markdown_only_result_with_null_outputs_stays_markdown_only() {
             markdown,
             text,
             json,
+            ..
         } => {
             assert_eq!(markdown.as_deref(), Some("# hi"));
             assert!(text.is_none());
@@ -353,6 +356,7 @@ fn a_direct_export_without_an_envelope_is_a_result() {
             markdown,
             text,
             json,
+            ..
         } => {
             assert_eq!(markdown.as_deref(), Some("# hi"));
             assert_eq!(text.as_deref(), Some("hi"));
@@ -370,6 +374,7 @@ fn an_empty_content_is_a_legitimate_empty_output() {
             markdown,
             text,
             json,
+            ..
         } => {
             assert_eq!(markdown.as_deref(), Some(""));
             assert_eq!(text, None);

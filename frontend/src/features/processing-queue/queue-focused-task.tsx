@@ -8,12 +8,12 @@ import { Badge, Button } from "@cloudiful/ui/controls";
 import type { TaskResponse, TaskStatus } from "@/services/api";
 
 import { QueueExpandedRow } from "./queue-expanded-row";
+import { QueueTiming, TimingNow } from "./queue-timing";
 import {
   canPauseTask,
   canResumeTask,
   isActiveTask,
   isPauseRequested,
-  taskElapsedDuration,
   taskElapsedTicks,
   taskStageLabel,
   taskSubject,
@@ -106,10 +106,7 @@ export function QueueFocusedTask({
                         )
                       : null}
                     <span>{taskStageLabel(t, task)}</span>
-                    <span title={t("processingQueue.elapsedHint")}>
-                      {t("processingQueue.elapsed")}:{" "}
-                      {taskElapsedDuration(task, elapsedNow)}
-                    </span>
+                    <QueueTiming entry={task} now={elapsedNow} />
                   </div>
                 </>
               )
@@ -162,12 +159,14 @@ export function QueueFocusedTask({
           : loading || !task
             ? <LoadingState density="compact">{t("common.loading")}</LoadingState>
             : (
-                <QueueExpandedRow
-                  task={task}
-                  active={isActiveTask(task)}
-                  isActing={isActing(task)}
-                  onRetry={onRetry}
-                />
+                <TimingNow value={elapsedNow}>
+                  <QueueExpandedRow
+                    task={task}
+                    active={isActiveTask(task)}
+                    isActing={isActing(task)}
+                    onRetry={onRetry}
+                  />
+                </TimingNow>
               )}
     </section>
   );

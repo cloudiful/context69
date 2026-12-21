@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use anyhow::bail;
 use chrono::{DateTime, Utc};
+use context69_contracts::tasks::DoclingTiming;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -27,12 +28,15 @@ pub const PIPELINE_STAGE_HISTORY_STAGES: [PipelineProgressStage; 5] = [
 pub struct StageCompletion {
     pub stage: PipelineProgressStage,
     pub completed_at: DateTime<Utc>,
+    pub docling_timing: Option<DoclingTiming>,
 }
 
 #[derive(Serialize, Deserialize)]
 struct StoredStage {
     stage: String,
     completed_at: DateTime<Utc>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    docling_timing: Option<DoclingTiming>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -57,6 +61,7 @@ pub fn stage_history_to_value(stages: &[StageCompletion]) -> anyhow::Result<Valu
         stored.push(StoredStage {
             stage: completion.stage.as_str().to_string(),
             completed_at: completion.completed_at,
+            docling_timing: completion.docling_timing.clone(),
         });
     }
     let value = serde_json::to_value(StoredHistory {
@@ -91,6 +96,9 @@ pub fn stage_history_from_value(value: &Value) -> Option<Vec<StageCompletion>> {
         stages.push(StageCompletion {
             stage,
             completed_at: entry.completed_at,
+            docling_timing: entry
+                .docling_timing
+                .filter(|_| stage == PipelineProgressStage::Docling),
         });
     }
     Some(stages)
@@ -107,6 +115,15 @@ pub fn payload_with_stage_completion(
     stage: PipelineProgressStage,
     completed_at: DateTime<Utc>,
 ) -> anyhow::Result<Value> {
+    payload_with_timed_completion(payload, stage, completed_at, None)
+}
+
+pub(crate) fn payload_with_timed_completion(
+    payload: &Value,
+    stage: PipelineProgressStage,
+    completed_at: DateTime<Utc>,
+    docling_timing: Option<DoclingTiming>,
+) -> anyhow::Result<Value> {
     let mut stages = parse_stage_history(payload).unwrap_or_default();
     if stages.iter().any(|completion| completion.stage == stage) {
         return Ok(payload.clone());
@@ -114,6 +131,7 @@ pub fn payload_with_stage_completion(
     stages.push(StageCompletion {
         stage,
         completed_at,
+        docling_timing,
     });
     let history = stage_history_to_value(&stages)?;
     let mut next = payload.clone();
