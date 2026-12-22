@@ -71,6 +71,21 @@ impl TaskService {
         &self,
         request: FileReprocessRequest<'_>,
     ) -> Result<ReprocessLibraryFilesResponse> {
+        self.admit_library_files(request, false).await
+    }
+
+    pub(crate) async fn preview_library_reprocessing(
+        &self,
+        request: FileReprocessRequest<'_>,
+    ) -> Result<ReprocessLibraryFilesResponse> {
+        self.admit_library_files(request, true).await
+    }
+
+    async fn admit_library_files(
+        &self,
+        request: FileReprocessRequest<'_>,
+        preview: bool,
+    ) -> Result<ReprocessLibraryFilesResponse> {
         validate_request(request.file_ids)?;
 
         // Durable, page-wide facts. The read also resolves ownership: an id
@@ -184,7 +199,7 @@ impl TaskService {
             accepted.push(file_id);
         }
 
-        let created = if accepted.is_empty() {
+        let created = if preview || accepted.is_empty() {
             None
         } else {
             let items = accepted

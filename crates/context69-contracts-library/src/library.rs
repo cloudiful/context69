@@ -15,7 +15,9 @@ pub use context69_contracts_core::common::{
 };
 pub use context69_contracts_core::pagination::SortDirection;
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema, PartialEq, Eq)]
+#[derive(
+    Debug, Clone, Copy, Serialize, Deserialize, ToSchema, PartialEq, Eq, schemars::JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum LibraryIngestStatus {
     Succeeded,
@@ -460,7 +462,9 @@ pub enum LibraryFileReprocessOutcome {
 ///
 /// The reasons are stable strings so a client can localize them without
 /// parsing prose.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema, PartialEq, Eq)]
+#[derive(
+    Debug, Clone, Copy, Serialize, Deserialize, ToSchema, PartialEq, Eq, schemars::JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum LibraryFileReprocessReason {
     /// The file does not exist in the group, or belongs to another group.

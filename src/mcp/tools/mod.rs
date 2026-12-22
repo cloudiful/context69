@@ -7,6 +7,7 @@
 pub(crate) mod code;
 pub(crate) mod code_get;
 pub(crate) mod documents;
+pub(super) mod library;
 pub(crate) mod search;
 pub(crate) mod sources;
 

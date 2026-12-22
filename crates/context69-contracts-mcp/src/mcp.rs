@@ -24,7 +24,7 @@ use crate::projections::{
 
 /// The MCP tool-name registry. The registry in `src/mcp` must expose exactly
 /// these names, in this order; a change here is a deliberate registry update.
-pub const MCP_TOOL_NAMES: [&str; 8] = [
+pub const MCP_TOOL_NAMES: [&str; 11] = [
     "search_documents",
     "get_document",
     "query_documents",
@@ -33,6 +33,9 @@ pub const MCP_TOOL_NAMES: [&str; 8] = [
     "list_sources",
     "search_code",
     "get_code",
+    "query_library_files",
+    "reprocess_library_files",
+    "get_task",
 ];
 
 /// MCP-local default result window for `query_documents` when the nested

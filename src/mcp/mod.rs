@@ -34,6 +34,7 @@ use crate::{
     domain::AccessScope,
     services::app::Context69App,
 };
+use tools::library;
 use tools::{
     code as code_tools, code_get as code_get_tools, documents as document_tools,
     search as search_tools, sources as source_tools,
@@ -493,6 +494,122 @@ impl Context69McpServer {
         Ok(Json(response))
     }
 
+    #[tool(
+        name = "query_library_files",
+        description = "List files in one group or look up file_ids. Filter by filename, MIME type, ingest status or UTC cutoff. Follow next_cursor. has_image_placeholder checks indexed text (requires search); a placeholder alone does not prove missing text. Requires library access.",
+        annotations(read_only_hint = true)
+    )]
+    async fn query_library_files(
+        &self,
+        Parameters(request): Parameters<library::QueryFiles>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<Json<library::FilePage>, McpError> {
+        let auth = self.auth_from_context(&context)?;
+        let user = self.management_user(&auth, PersonalAccessTokenScope::Library)?;
+        if request.has_image_placeholder.is_some() {
+            self.require_scope(&auth, PersonalAccessTokenScope::Search)?;
+        }
+        let group = self
+            .management_group(&auth, user, &request.group_path)
+            .await?;
+        let page = library::query(&self.app.db, group.id, request).await?;
+        self.observe_success(&auth);
+        Ok(Json(page))
+    }
+
+    #[tool(
+        name = "reprocess_library_files",
+        description = "Preview reprocessing 1–100 explicit file_ids in a group (dry_run defaults to true). Only set dry_run=false with user approval: this queues conversion and replaces indexed content. Requires library scope and maintainer access. Track accepted work with get_task.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false
+        )
+    )]
+    async fn reprocess_library_files(
+        &self,
+        Parameters(request): Parameters<library::ReprocessFiles>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<Json<library::ReprocessResult>, McpError> {
+        let auth = self.auth_from_context(&context)?;
+        let user = self.management_user(&auth, PersonalAccessTokenScope::Library)?;
+        let group = self
+            .management_group(&auth, user, &request.group_path)
+            .await?;
+        crate::api::group_action_allowed(
+            &self.app.authorizer,
+            user,
+            &group,
+            crate::contracts::MembershipRole::Maintainer,
+            auth.group_scope.as_ref(),
+        )
+        .map_err(library::error)?;
+        let response = library::reprocess(&self.app.tasks, user, &group, request).await?;
+        self.observe_success(&auth);
+        Ok(Json(response))
+    }
+
+    #[tool(
+        name = "get_task",
+        description = "Get status, stage and progress counts for one visible task_id. Requires workspace scope. Queued or running tasks are not completed.",
+        annotations(read_only_hint = true)
+    )]
+    async fn get_task(
+        &self,
+        Parameters(request): Parameters<library::GetTask>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<Json<library::TaskSummary>, McpError> {
+        let auth = self.auth_from_context(&context)?;
+        let user = self.management_user(&auth, PersonalAccessTokenScope::Workspace)?;
+        let task = self
+            .app
+            .tasks
+            .get(request.task_id, user)
+            .await
+            .map_err(library::error)?;
+        if auth.is_group_restricted() {
+            let path = task.group_path.as_deref().ok_or_else(library::not_found)?;
+            self.management_group(&auth, user, path).await?;
+        }
+        self.observe_success(&auth);
+        Ok(Json(task.into()))
+    }
+
+    fn management_user(
+        &self,
+        auth: &McpAuthContext,
+        scope: PersonalAccessTokenScope,
+    ) -> Result<i64, McpError> {
+        let (Some(id), Some(AuthKind::PersonalAccessToken { .. })) = (auth.user_id, &auth.kind)
+        else {
+            return Err(McpError::invalid_request(
+                "personal access token required",
+                None,
+            ));
+        };
+        self.require_scope(auth, scope)?;
+        Ok(id)
+    }
+
+    async fn management_group(
+        &self,
+        auth: &McpAuthContext,
+        user: i64,
+        path: &str,
+    ) -> Result<crate::domain::GroupRecord, McpError> {
+        if path.trim().is_empty()
+            || path.chars().count() > crate::contracts::MCP_GROUP_PATH_MAX_CHARS
+        {
+            return Err(McpError::invalid_params("invalid group_path", None));
+        }
+        self.app
+            .namespace
+            .get_group_for_user(user, path, auth.group_scope.as_ref())
+            .await
+            .map_err(library::error)?
+            .ok_or_else(library::not_found)
+    }
+
     async fn visible_sources(
         &self,
         user_id: Option<i64>,
@@ -507,6 +624,33 @@ impl Context69McpServer {
 
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for Context69McpServer {
+    async fn list_tools(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<rmcp::model::ListToolsResult, McpError> {
+        let auth = self.auth_from_context(&context)?;
+        let mut tools = self.tool_router.list_all();
+        tools.retain(|tool| match tool.name.as_ref() {
+            "query_library_files" | "reprocess_library_files" => self
+                .management_user(&auth, PersonalAccessTokenScope::Library)
+                .is_ok(),
+            "get_task" => self
+                .management_user(&auth, PersonalAccessTokenScope::Workspace)
+                .is_ok(),
+            _ => true,
+        });
+        let mut result = rmcp::model::ListToolsResult::with_all_items(tools);
+        if context
+            .protocol_version()
+            .is_some_and(|version| version >= rmcp::model::ProtocolVersion::V_2026_07_28)
+        {
+            result.ttl_ms = Some(0);
+            result.cache_scope = Some(rmcp::model::CacheScope::Private);
+        }
+        Ok(result)
+    }
+
     async fn list_resources(
         &self,
         request: Option<PaginatedRequestParams>,

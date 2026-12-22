@@ -19,6 +19,7 @@ use crate::domain::{LibraryFileRecord, LibraryFolderRecord};
 mod dependency_gates;
 mod detail;
 pub(crate) mod documents;
+pub(crate) mod file_query;
 mod files;
 mod folders;
 mod group_settings;

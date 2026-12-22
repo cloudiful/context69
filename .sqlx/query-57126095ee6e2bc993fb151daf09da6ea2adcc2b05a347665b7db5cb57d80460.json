@@ -1,0 +1,164 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT f.id, f.filename, f.media_type, f.ingest_status, f.size_bytes,\n       f.created_at, f.ingested_at, f.source_released_at, f.source_uri, f.external_id,\n       f.delete_source_after_processing,\n       (SELECT l.document_id FROM context69.library_file_documents l\n        WHERE l.group_id = f.group_id AND l.file_id = f.id\n        ORDER BY l.sort_order, l.document_id LIMIT 1) AS first_document_id\nFROM context69.library_files f\nWHERE f.group_id = $1\n  AND ($2::uuid[] IS NULL OR f.id = ANY($2))\n  AND ($3::text IS NULL OR f.ingest_status = $3)\n  AND ($4::text IS NULL OR lower(split_part(f.media_type, ';', 1)) = lower($4))\n  AND ($5::timestamptz IS NULL OR f.ingested_at < $5)\n  AND ($6::text IS NULL OR strpos(lower(f.filename), lower($6)) > 0)\n  AND ($7::timestamptz IS NULL OR (f.created_at, f.id) < ($7, $8::uuid))\n  AND ($9::boolean IS NULL OR $9 = EXISTS (\n      SELECT 1 FROM context69.library_file_documents l\n      JOIN context69.documents d ON d.id = l.document_id AND d.group_id = f.group_id\n      JOIN LATERAL (\n          SELECT v.body_text FROM context69.document_versions v\n          WHERE v.document_id = d.id AND v.record_hash = d.record_hash\n          ORDER BY v.id DESC LIMIT 1\n      ) current_version ON true\n      WHERE l.group_id = f.group_id AND l.file_id = f.id\n        AND strpos(current_version.body_text, '<!-- image -->') > 0\n  ))\nORDER BY f.created_at DESC, f.id DESC\nLIMIT $10\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "context69.library_files",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "filename",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "context69.library_files",
+            "name": "filename"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "media_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "context69.library_files",
+            "name": "media_type"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "ingest_status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "context69.library_files",
+            "name": "ingest_status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "size_bytes",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "context69.library_files",
+            "name": "size_bytes"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "context69.library_files",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "ingested_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "context69.library_files",
+            "name": "ingested_at"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "source_released_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "context69.library_files",
+            "name": "source_released_at"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "source_uri",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "context69.library_files",
+            "name": "source_uri"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "external_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "context69.library_files",
+            "name": "external_id"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "delete_source_after_processing",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "context69.library_files",
+            "name": "delete_source_after_processing"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "first_document_id",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "UuidArray",
+        "Text",
+        "Text",
+        "Timestamptz",
+        "Text",
+        "Timestamptz",
+        "Uuid",
+        "Bool",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "57126095ee6e2bc993fb151daf09da6ea2adcc2b05a347665b7db5cb57d80460"
+}
