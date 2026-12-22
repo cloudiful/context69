@@ -10,7 +10,8 @@
     "generate:api": "bun install --cwd=tooling/openapi --no-save --minimum-release-age 604800 && bun --cwd=tooling/openapi run generate",
     "generate:api:from-backend": "cd .. && cargo run --bin context69 -- export-openapi && cd frontend && bun run generate:api",
     "build:with-api": "bun run generate:api:from-backend && bun run build",
-    "check": "tsc --noEmit",
+    "check": "bun check --no-script",
+    "lint": "bun lint --no-script src vite.config.ts '!src/generated'",
     "test": "vitest run",
     "test:watch": "vitest"
   },
