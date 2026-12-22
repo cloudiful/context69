@@ -125,7 +125,6 @@ impl Default for FileConfig {
                 session_secret_key: None,
                 session_idle_ttl: default_session_idle_ttl(),
                 session_cookie_secure: false,
-                anonymous_mcp_enabled: true,
                 bootstrap_admin: Some(BootstrapAdminConfig {
                     login_name: "admin".to_string(),
                     display_name: "Administrator".to_string(),

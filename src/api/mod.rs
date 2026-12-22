@@ -123,8 +123,8 @@ pub(crate) use admin_users::{
     reset_admin_user_password, update_admin_user,
 };
 pub(crate) use auth::{
-    AuthKind, RequestAuth, auth_middleware, forbid_personal_access_token_middleware, login, logout,
-    me, optional_auth_middleware, require_admin_scope_middleware, require_library_scope_middleware,
+    AuthKind, auth_middleware, forbid_personal_access_token_middleware, login, logout, me,
+    require_admin_scope_middleware, require_library_scope_middleware,
     require_search_scope_middleware, require_settings_scope_middleware,
     require_sources_scope_middleware, require_workspace_scope_middleware,
     touch_personal_access_token_middleware,

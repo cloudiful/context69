@@ -54,21 +54,23 @@ pub(super) async fn authenticate(
     mut req: Request,
     next: Next,
 ) -> Response {
-    let path = req.uri().path().to_owned();
-    let required = path == "/mcp/oauth";
-    let Some(base) = oauth::issuer() else {
-        if required {
-            return StatusCode::NOT_FOUND.into_response();
-        }
-        return optional_auth_middleware(State(state), req, next).await;
+    let path = match req.uri().path() {
+        "/mcp" => "/mcp",
+        "/mcp/oauth" => "/mcp/oauth",
+        _ => return StatusCode::NOT_FOUND.into_response(),
     };
+    let base = oauth::issuer();
+    if path == "/mcp/oauth" && base.is_none() {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     let token = req
         .headers()
         .get(header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.split_once(' '))
         .filter(|(scheme, _)| scheme.eq_ignore_ascii_case("bearer"))
-        .map(|(_, t)| t.trim());
+        .map(|(_, t)| t.trim())
+        .filter(|t| !t.is_empty());
     let presented = req.headers().contains_key(header::AUTHORIZATION);
     let challenge = || {
         let error = if presented {
@@ -76,10 +78,25 @@ pub(super) async fn authenticate(
         } else {
             ""
         };
-        let suffix = if required { "/mcp/oauth" } else { "/mcp" };
-        (StatusCode::UNAUTHORIZED,[(header::WWW_AUTHENTICATE,format!("Bearer resource_metadata=\"{base}/.well-known/oauth-protected-resource{suffix}\", scope=\"documents:read\"{error}"))]).into_response()
+        let value = match &base {
+            Some(base) => format!(
+                "Bearer resource_metadata=\"{base}/.well-known/oauth-protected-resource{path}\"{error}"
+            ),
+            None => format!("Bearer realm=\"context69\"{error}"),
+        };
+        (
+            StatusCode::UNAUTHORIZED,
+            [(header::WWW_AUTHENTICATE, value)],
+        )
+            .into_response()
     };
-    if let Some(token) = token.filter(|t| t.starts_with("c69oa_")) {
+    let Some(token) = token else {
+        return challenge();
+    };
+    if token.starts_with("c69oa_") {
+        let Some(base) = &base else {
+            return challenge();
+        };
         let Some((user, names, groups)) =
             oauth::authenticate(&state, token, &format!("{base}{path}")).await
         else {
@@ -95,19 +112,17 @@ pub(super) async fn authenticate(
             }),
             oauth: Some(Permissions::new(names)),
         });
-        if required {
+        if path == "/mcp/oauth" {
             *req.uri_mut() = axum::http::Uri::from_static("/mcp");
         }
         return next.run(req).await;
     }
-    if required || (token.is_none() && !state.app.auth.anonymous_mcp_enabled()) {
+    if path == "/mcp/oauth" {
         return challenge();
     }
-    let unauthorized = challenge();
-    let response = optional_auth_middleware(State(state), req, next).await;
-    if response.status() == StatusCode::UNAUTHORIZED {
-        unauthorized
-    } else {
-        response
-    }
+    let Ok(auth) = McpAuthContext::from_pat(&state.app, token).await else {
+        return challenge();
+    };
+    req.extensions_mut().insert(auth);
+    next.run(req).await
 }
