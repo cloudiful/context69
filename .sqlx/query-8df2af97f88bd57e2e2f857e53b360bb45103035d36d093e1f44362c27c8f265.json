@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM context69.oauth_grants WHERE user_id = $1 AND ($2::uuid IS NULL OR id = $2)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8df2af97f88bd57e2e2f857e53b360bb45103035d36d093e1f44362c27c8f265"
+}

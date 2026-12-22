@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH expired AS (DELETE FROM context69.oauth_clients WHERE expires_at <= now())\nINSERT INTO context69.oauth_clients(client_id, client_name, redirect_uris, expires_at)\nSELECT $1, $2, $3, now() + interval '90 days'\nWHERE (SELECT count(*) FROM context69.oauth_clients WHERE expires_at > now()) < 10000\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0ab2206785c3a766f1cf8591149415609753138b1c5857bd1115c26d23202c89"
+}

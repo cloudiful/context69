@@ -20,6 +20,9 @@ export default defineConfig(({ mode }) => {
       host: "0.0.0.0",
       port: 5173,
       proxy: {
+        "/oauth/": apiTarget,
+        "/.well-known/oauth-": apiTarget,
+        "/mcp": env.VITE_MCP_TARGET || "http://127.0.0.1:8097",
         "/v1": {
           target: apiTarget,
           changeOrigin: true,

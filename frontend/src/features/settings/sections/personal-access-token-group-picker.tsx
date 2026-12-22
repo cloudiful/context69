@@ -26,9 +26,11 @@ function groupPathOf(group: GroupResponse): string {
 export function PersonalAccessTokenGroupPicker({
   selectedIds,
   onSelectedIdsChange,
+  allowedIds,
 }: {
   selectedIds: number[];
   onSelectedIdsChange: (ids: number[]) => void;
+  allowedIds?: number[] | null;
 }) {
   const { t } = useTranslation();
   const { user } = useAuthSession();
@@ -153,11 +155,11 @@ export function PersonalAccessTokenGroupPicker({
         <p className="text-xs text-muted-foreground">
           {t("settings.personalAccessTokens.groupFilterHint", { query: appliedQuery })}
         </p>
-      ) : (
+      ) : allowedIds === undefined ? (
         <p className="text-xs text-muted-foreground">
           {t("settings.personalAccessTokens.groupCatalogHint")}
         </p>
-      )}
+      ) : null}
 
       <div className="max-h-64 min-h-24 overflow-y-auto rounded-md border">
         {loading ? (
@@ -185,6 +187,7 @@ export function PersonalAccessTokenGroupPicker({
                   id={checkboxId}
                   className="mt-0.5"
                   checked={selectedIds.includes(group.group_id)}
+                  disabled={allowedIds != null && !allowedIds.includes(group.group_id)}
                   onChange={({ currentTarget: { checked } }) => toggleSelected(group.group_id, checked === true)}
                 />
                 <label htmlFor={checkboxId} className="grid min-w-0 cursor-pointer gap-0.5">

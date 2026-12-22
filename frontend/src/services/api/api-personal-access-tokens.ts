@@ -1,3 +1,4 @@
+import type { components } from "@/generated/openapi";
 import type {
   CreatePersonalAccessTokenRequest,
   CreatePersonalAccessTokenResponse,
@@ -16,6 +17,12 @@ type Deps = {
 
 export function createPersonalAccessTokensApi({ openapiClient, unwrapResponse }: Deps) {
   return {
+    listOAuthGrants(request_id?: string, signal?: AbortSignal) {
+      return unwrapResponse(openapiClient.GET("/v1/auth/oauth/grants", { params: { query: { request_id } }, signal }));
+    },
+    manageOAuthGrant(body: components["schemas"]["OAuthAction"]) {
+      return unwrapResponse(openapiClient.POST("/v1/auth/oauth/grants", { body }));
+    },
     listPersonalAccessTokens(params: { page: number; pageSize: number } = { page: 1, pageSize: 50 }, options?: RequestOptions) {
       return unwrapResponse(
         openapiClient.GET("/v1/auth/personal-access-tokens", {

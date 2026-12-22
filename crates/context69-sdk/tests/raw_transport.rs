@@ -92,16 +92,16 @@ fn health_probe_operations_are_registered_as_public_paths() {
 fn registry_is_sorted_unique_and_complete() {
     assert_eq!(
         OPERATIONS.len(),
-        166,
-        "registry must cover all 166 operations"
+        168,
+        "registry must cover all 168 operations"
     );
     let ids = operation_ids();
-    assert_eq!(ids.len(), 166);
+    assert_eq!(ids.len(), 168);
     let mut sorted = ids.clone();
     sorted.sort_unstable();
     assert_eq!(ids, sorted, "OPERATIONS must be sorted by operation_id");
     let unique: HashSet<_> = ids.iter().collect();
-    assert_eq!(unique.len(), 166, "operation ids must be unique");
+    assert_eq!(unique.len(), 168, "operation ids must be unique");
     for op in OPERATIONS {
         assert!(!op.id.is_empty());
         assert!(["GET", "POST", "PUT", "PATCH", "DELETE"].contains(&op.method));
@@ -116,7 +116,7 @@ fn registry_is_sorted_unique_and_complete() {
 #[test]
 fn registry_matches_openapi_exactly_with_no_omission() {
     let openapi = openapi_operations();
-    assert_eq!(openapi.len(), 166, "OpenAPI must expose 166 operations");
+    assert_eq!(openapi.len(), 168, "OpenAPI must expose 168 operations");
     let registry: Vec<(String, String, String)> = OPERATIONS
         .iter()
         .map(|op| {

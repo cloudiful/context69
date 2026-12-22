@@ -10,7 +10,7 @@ export const settings = {
   },
   sections: {
     appearance: "Appearance",
-    accessTokens: "Access Tokens",
+    accessTokens: "Access permissions",
     search: "Search",
     embedding: "Embedding",
     chunking: "Document chunking",
@@ -30,6 +30,13 @@ export const settings = {
     timeZoneEmpty: "No matching time zone.",
     timeZoneAutomatic: "Automatic ({zone})",
     notStoredWarning: "Applied on this page, but the browser could not store the appearance completely; it may be lost on reload.",
+  },
+  oauth: {
+    apps: "Authorized apps", consent: "Authorize MCP access", allow: "Allow access", deny: "Deny", expired: "Invalid or expired request. Try again from the client.",
+    callback: "Redirect URI", warning: "The client supplies its own name. Verify the redirect URI and only authorize apps you trust.",
+    empty: "No authorized apps", disabled: "OAuth is disabled on this server", revokeAll: "Revoke all", confirm: "Revoking access disconnects the app immediately.",
+    edit: "Edit permissions", narrow: "New permissions require a new authorization.", approved: "Authorized", failed: "Authorization failed. Refresh and try again.",
+    documents_read: "Search and read documents", code_read: "Search and read code", sources_read: "List sources (requires all groups)", library_read: "View library files", library_reprocess: "Reprocess files and replace indexed content", tasks_read: "View task status",
   },
   personalAccessTokens: {
     title: "Access Tokens",

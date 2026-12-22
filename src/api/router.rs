@@ -130,11 +130,21 @@ fn build_router_with_session_store<S: SessionStore + Clone + Send + Sync + 'stat
         .route("/v1/auth/login", post(login))
         .route("/v1/auth/logout", post(logout))
         .merge(webhook_routes())
+        .merge(super::oauth::public_routes())
         .merge(protected_v1)
         .with_state(api_state)
         .layer(cors_layer())
         .layer(auth_layer)
-        .merge(super::static_frontend::router().layer(cors_layer())))
+        .merge(super::static_frontend::router().layer(cors_layer()))
+        .layer(axum::middleware::map_response(
+            |mut response: axum::response::Response| async move {
+                response.headers_mut().insert(
+                    axum::http::header::CONTENT_SECURITY_POLICY,
+                    axum::http::HeaderValue::from_static("frame-ancestors 'none'"),
+                );
+                response
+            },
+        )))
 }
 
 /// The unauthenticated provider-facing webhook ingress.
@@ -189,6 +199,7 @@ fn general_protected_routes(api_state: ApiState) -> Router<ApiState> {
 
 fn personal_access_token_management_routes(api_state: ApiState) -> Router<ApiState> {
     Router::new()
+        .merge(super::oauth::browser_routes())
         .route(
             "/v1/auth/personal-access-tokens",
             get(list_personal_access_tokens).post(create_personal_access_token),

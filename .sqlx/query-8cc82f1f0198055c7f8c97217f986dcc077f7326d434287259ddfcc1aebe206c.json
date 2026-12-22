@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT client_name, redirect_uris FROM context69.oauth_clients\nWHERE client_id = $1 AND (expires_at IS NULL OR expires_at > now())\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "client_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "context69.oauth_clients",
+            "name": "client_name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "redirect_uris",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "context69.oauth_clients",
+            "name": "redirect_uris"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "8cc82f1f0198055c7f8c97217f986dcc077f7326d434287259ddfcc1aebe206c"
+}

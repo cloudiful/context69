@@ -10,7 +10,7 @@ export const settings = {
   },
   sections: {
     appearance: "界面",
-    accessTokens: "访问令牌",
+    accessTokens: "访问授权",
     search: "搜索",
     embedding: "Embedding",
     chunking: "文档切块",
@@ -30,6 +30,13 @@ export const settings = {
     timeZoneEmpty: "没有匹配的时区。",
     timeZoneAutomatic: "自动（{zone}）",
     notStoredWarning: "已在当前页面应用，但浏览器未能完整保存外观设置，刷新后可能丢失。",
+  },
+  oauth: {
+    apps: "已授权应用", consent: "授权访问 MCP", allow: "允许访问", deny: "拒绝", expired: "授权请求无效或已过期，请从客户端重试。",
+    callback: "回调地址", warning: "应用名称由客户端提供。请核对回调地址，只授权你信任的应用。",
+    empty: "暂无已授权应用", disabled: "此服务未启用 OAuth", revokeAll: "全部撤销", confirm: "撤销后，应用将立即失去访问权限。",
+    edit: "调整权限", narrow: "仅可缩小授权范围，新增权限需重新授权。", approved: "授权时间", failed: "授权操作失败，请刷新后重试。",
+    documents_read: "检索和读取文档", code_read: "检索和读取代码", sources_read: "列出数据源（需全部群组）", library_read: "查看文件库", library_reprocess: "重新处理文件并替换索引", tasks_read: "查看任务状态",
   },
   personalAccessTokens: {
     title: "访问令牌",

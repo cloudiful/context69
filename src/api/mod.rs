@@ -44,6 +44,7 @@ mod health;
 mod images;
 mod library;
 mod library_upload;
+pub(crate) mod oauth;
 mod personal_access_tokens;
 mod resource_routes;
 mod router;
