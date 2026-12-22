@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH expired AS (DELETE FROM context69.oauth_grants WHERE expires_at <= now())\nINSERT INTO context69.oauth_grants(id, client_id, client_name, redirect_uri, resource, challenge, state, scopes)\nSELECT $1, $2, $3, $4, $5, $6, $7, $8\nWHERE (SELECT count(*) FROM context69.oauth_grants WHERE approved_at IS NULL) < 10000\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "75bc9274446dbae31b2803db6664c7402f4cc69fe9c1858e97573590824ef750"
+}

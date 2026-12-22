@@ -1,3 +1,4 @@
+mod oauth;
 mod tools;
 
 use std::sync::Arc;
@@ -52,6 +53,7 @@ struct McpAuthContext {
     kind: Option<AuthKind>,
     telemetry_due: bool,
     group_scope: Option<TokenGroupScope>,
+    oauth: Option<oauth::Permissions>,
 }
 
 impl McpAuthContext {
@@ -61,6 +63,7 @@ impl McpAuthContext {
             kind: None,
             telemetry_due: false,
             group_scope: None,
+            oauth: None,
         }
     }
 
@@ -98,6 +101,9 @@ impl Context69McpServer {
         let Some(parts) = context.extensions.get::<axum::http::request::Parts>() else {
             return Ok(McpAuthContext::anonymous());
         };
+        if let Some(auth) = parts.extensions.get::<McpAuthContext>() {
+            return Ok(auth.clone());
+        }
         let auth = parts
             .extensions
             .get::<RequestAuth>()
@@ -117,6 +123,7 @@ impl Context69McpServer {
             kind: Some(authenticated.kind),
             telemetry_due: authenticated.telemetry_due,
             group_scope: authenticated.session.token_group_scope,
+            oauth: None,
         })
     }
 
@@ -125,12 +132,34 @@ impl Context69McpServer {
         auth: &McpAuthContext,
         required: PersonalAccessTokenScope,
     ) -> Result<(), McpError> {
+        let permission = match required {
+            PersonalAccessTokenScope::Search => "documents:read",
+            PersonalAccessTokenScope::Sources => "sources:read",
+            PersonalAccessTokenScope::Workspace => "tasks:read",
+            PersonalAccessTokenScope::Library => "library:read",
+            _ => "",
+        };
+        self.require_permission(auth, required, permission)
+    }
+
+    fn require_permission(
+        &self,
+        auth: &McpAuthContext,
+        required: PersonalAccessTokenScope,
+        permission: &str,
+    ) -> Result<(), McpError> {
+        if auth.oauth.as_ref().is_some_and(|p| !p.allows(permission)) {
+            return Err(McpError::invalid_request(
+                format!("insufficient_scope: {permission}"),
+                None,
+            ));
+        }
         // The shared engine is the single scope authority. Anonymous callers
         // stay on the existing optional-auth path, which has no principal.
         if let Some(user_id) = auth.user_id {
             let token_scopes = match &auth.kind {
                 Some(AuthKind::PersonalAccessToken { scopes, .. }) => Some(scopes),
-                _ => None,
+                _ => auth.oauth.as_ref().map(|p| &p.scopes),
             };
             if !self.app.authorizer.check(
                 user_id,
@@ -424,7 +453,7 @@ impl Context69McpServer {
     ) -> Result<Json<McpCodeSearchResponse>, McpError> {
         code_tools::checked_search_args(&request)?;
         let auth = self.auth_from_context(&context)?;
-        self.require_scope(&auth, PersonalAccessTokenScope::Search)?;
+        self.require_permission(&auth, PersonalAccessTokenScope::Search, "code:read")?;
         let user_id = auth
             .user_id
             .ok_or_else(|| McpError::invalid_request("authentication required", None))?;
@@ -473,7 +502,7 @@ impl Context69McpServer {
     ) -> Result<Json<McpGetCodeResponse>, McpError> {
         code_get_tools::checked_get_args(&request)?;
         let auth = self.auth_from_context(&context)?;
-        self.require_scope(&auth, PersonalAccessTokenScope::Search)?;
+        self.require_permission(&auth, PersonalAccessTokenScope::Search, "code:read")?;
         let user_id = auth
             .user_id
             .ok_or_else(|| McpError::invalid_request("authentication required", None))?;
@@ -532,7 +561,12 @@ impl Context69McpServer {
         context: RequestContext<RoleServer>,
     ) -> Result<Json<library::ReprocessResult>, McpError> {
         let auth = self.auth_from_context(&context)?;
-        let user = self.management_user(&auth, PersonalAccessTokenScope::Library)?;
+        let user = self.management_identity(&auth)?;
+        self.require_permission(
+            &auth,
+            PersonalAccessTokenScope::Library,
+            "library:reprocess",
+        )?;
         let group = self
             .management_group(&auth, user, &request.group_path)
             .await?;
@@ -580,14 +614,19 @@ impl Context69McpServer {
         auth: &McpAuthContext,
         scope: PersonalAccessTokenScope,
     ) -> Result<i64, McpError> {
-        let (Some(id), Some(AuthKind::PersonalAccessToken { .. })) = (auth.user_id, &auth.kind)
-        else {
+        let id = self.management_identity(auth)?;
+        self.require_scope(auth, scope)?;
+        Ok(id)
+    }
+    fn management_identity(&self, auth: &McpAuthContext) -> Result<i64, McpError> {
+        let Some(id) = auth.user_id.filter(|_| {
+            auth.oauth.is_some() || matches!(auth.kind, Some(AuthKind::PersonalAccessToken { .. }))
+        }) else {
             return Err(McpError::invalid_request(
                 "personal access token required",
                 None,
             ));
         };
-        self.require_scope(auth, scope)?;
         Ok(id)
     }
 
@@ -631,14 +670,20 @@ impl ServerHandler for Context69McpServer {
     ) -> Result<rmcp::model::ListToolsResult, McpError> {
         let auth = self.auth_from_context(&context)?;
         let mut tools = self.tool_router.list_all();
-        tools.retain(|tool| match tool.name.as_ref() {
-            "query_library_files" | "reprocess_library_files" => self
-                .management_user(&auth, PersonalAccessTokenScope::Library)
-                .is_ok(),
-            "get_task" => self
-                .management_user(&auth, PersonalAccessTokenScope::Workspace)
-                .is_ok(),
-            _ => true,
+        tools.retain(|tool| {
+            if let Some(p) = &auth.oauth {
+                p.allows_tool(tool.name.as_ref())
+            } else {
+                match tool.name.as_ref() {
+                    "query_library_files" | "reprocess_library_files" => self
+                        .management_user(&auth, PersonalAccessTokenScope::Library)
+                        .is_ok(),
+                    "get_task" => self
+                        .management_user(&auth, PersonalAccessTokenScope::Workspace)
+                        .is_ok(),
+                    _ => true,
+                }
+            }
         });
         let mut result = rmcp::model::ListToolsResult::with_all_items(tools);
         if context
@@ -772,8 +817,9 @@ pub fn router(app: Arc<Context69App>) -> Result<Router> {
     let router = server::mcp::router(streamable_http_config(), move || {
         Context69McpServer::new(app.clone())
     })?;
-    Ok(router
-        .layer(from_fn_with_state(api_state, optional_auth_middleware))
+    Ok(Router::new()
+        .fallback_service(router)
+        .layer(from_fn_with_state(api_state, oauth::authenticate))
         .layer(cors_layer()))
 }
 
@@ -796,6 +842,7 @@ fn cors_layer() -> CorsLayer {
             HeaderName::from_static("mcp-session-id"),
         ])
         .expose_headers([
+            header::WWW_AUTHENTICATE,
             HeaderName::from_static("mcp-protocol-version"),
             HeaderName::from_static("mcp-session-id"),
         ])
@@ -869,6 +916,7 @@ mod tests {
             }),
             telemetry_due,
             group_scope: None,
+            oauth: None,
         }
     }
 

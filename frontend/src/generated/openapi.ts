@@ -244,6 +244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/oauth/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_oauth_grants"];
+        put?: never;
+        post: operations["manage_oauth_grant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/personal-access-tokens": {
         parameters: {
             query?: never;
@@ -4334,6 +4350,61 @@ export interface components {
             sort_direction?: components["schemas"]["SortDirection"] | null;
             visibility?: components["schemas"]["Visibility"] | null;
         };
+        OAuthAction: {
+            /** @enum {string} */
+            action: "approve";
+            group_ids?: number[] | null;
+            /** Format: uuid */
+            id: string;
+            scopes: string[];
+            /** Format: int64 */
+            user_id: number;
+        } | {
+            /** @enum {string} */
+            action: "deny";
+            /** Format: uuid */
+            id: string;
+        } | {
+            /** @enum {string} */
+            action: "restrict";
+            group_ids?: number[] | null;
+            /** Format: uuid */
+            id: string;
+            scopes: string[];
+        } | {
+            /** @enum {string} */
+            action: "revoke";
+            /** Format: uuid */
+            id: string;
+        } | {
+            /** @enum {string} */
+            action: "revoke_all";
+        };
+        OAuthGrant: {
+            /** Format: date-time */
+            approved_at?: string | null;
+            client_id: string;
+            client_name: string;
+            /** Format: date-time */
+            expires_at: string;
+            group_ids?: number[] | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            last_used_at?: string | null;
+            redirect_uri: string;
+            resource: string;
+            scopes: string[];
+        };
+        OAuthGrants: {
+            enabled: boolean;
+            items: components["schemas"]["OAuthGrant"][];
+            /** Format: int64 */
+            user_id: number;
+        };
+        OAuthResult: {
+            redirect?: string | null;
+        };
         OffsetPageQuery: {
             /** Format: int32 */
             page?: number;
@@ -7038,6 +7109,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    list_oauth_grants: {
+        parameters: {
+            query?: {
+                request_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current user's grants or a pending authorization request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthGrants"];
+                };
+            };
+        };
+    };
+    manage_oauth_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthAction"];
+            };
+        };
+        responses: {
+            /** @description Grant updated or authorization redirect ready */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthResult"];
                 };
             };
         };

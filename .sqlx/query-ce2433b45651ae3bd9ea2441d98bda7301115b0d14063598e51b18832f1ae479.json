@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM context69.oauth_grants WHERE id = $1 AND client_id = $2 AND (access_hash = $3 OR refresh_hash = $3)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ce2433b45651ae3bd9ea2441d98bda7301115b0d14063598e51b18832f1ae479"
+}

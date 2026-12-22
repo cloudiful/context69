@@ -1,6 +1,7 @@
 import { Navigate, type RouteObject } from "react-router";
 
 import { LoginPage } from "@/features/auth/login-page";
+import { OAuthConsentPage } from "@/features/auth/oauth";
 import { AppShell } from "@/features/shell/app-shell";
 import { NotFoundPage } from "@/features/shell/not-found-page";
 import { AccessTokensSection } from "@/features/settings/sections/access-tokens-section";
@@ -27,6 +28,10 @@ import { ProcessingQueuePage } from "@/features/processing-queue/queue-page";
 import { RequireAdmin, RequireAuth, RequireGuest } from "./route-guards";
 
 export const appRoutes: RouteObject[] = [
+  {
+    path: "/authorize",
+    element: <RequireAuth><OAuthConsentPage /></RequireAuth>,
+  },
   {
     path: "/login",
     element: (
