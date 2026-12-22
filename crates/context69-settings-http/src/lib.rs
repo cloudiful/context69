@@ -256,19 +256,38 @@ fn admin_required() -> axum::response::Response {
         .into_response()
 }
 
-#[utoipa::path(get, path = "/v1/settings/docling", responses((status = 200, description = "Current Docling settings", body = DoclingSettingsResponse), (status = 500, description = "Docling settings could not be read", body = ApiErrorResponse)))]
-async fn get_docling_settings(State(state): State<SettingsHttpState>) -> impl IntoResponse {
+fn docling_admin(state: &SettingsHttpState, CurrentUser(user): CurrentUser) -> bool {
+    state.authorizer.check(
+        user.user_id,
+        context69_authz::Operation::Admin {
+            is_admin: user.is_admin,
+        },
+    )
+}
+
+#[utoipa::path(get, path = "/v1/settings/docling", responses((status = 200, description = "Current Docling settings", body = DoclingSettingsResponse), (status = 403, description = "Administrator required", body = ApiErrorResponse), (status = 500, description = "Docling settings could not be read", body = ApiErrorResponse)))]
+async fn get_docling_settings(
+    State(state): State<SettingsHttpState>,
+    user: CurrentUser,
+) -> impl IntoResponse {
+    if !docling_admin(&state, user) {
+        return admin_required();
+    }
     match state.settings.get_docling_settings().await {
         Ok(settings) => (StatusCode::OK, axum::Json(settings)).into_response(),
         Err(error) => internal_error_response(error),
     }
 }
 
-#[utoipa::path(put, path = "/v1/settings/docling", request_body = UpdateDoclingSettingsRequest, responses((status = 200, description = "Updated Docling settings", body = DoclingSettingsResponse), (status = 400, description = "Invalid Docling settings", body = ApiErrorResponse), (status = 500, description = "Docling settings could not be updated", body = ApiErrorResponse)))]
+#[utoipa::path(put, path = "/v1/settings/docling", request_body = UpdateDoclingSettingsRequest, responses((status = 200, description = "Updated Docling settings", body = DoclingSettingsResponse), (status = 400, description = "Invalid Docling settings", body = ApiErrorResponse), (status = 403, description = "Administrator required", body = ApiErrorResponse), (status = 500, description = "Docling settings could not be updated", body = ApiErrorResponse)))]
 async fn update_docling_settings(
     State(state): State<SettingsHttpState>,
+    user: CurrentUser,
     axum::Json(request): axum::Json<UpdateDoclingSettingsRequest>,
 ) -> impl IntoResponse {
+    if !docling_admin(&state, user) {
+        return admin_required();
+    }
     match state.settings.update_docling_settings(&request).await {
         Ok(settings) => (StatusCode::OK, axum::Json(settings)).into_response(),
         Err(error) => settings_management_error_response(error),
@@ -280,11 +299,15 @@ async fn update_docling_settings(
 /// It reuses the connection settings block as its body, so the checked values
 /// are exactly the ones a save would store, and it never returns them: a
 /// reachable endpoint answers 204 and nothing else.
-#[utoipa::path(post, path = "/v1/settings/docling/test", request_body = UpdateDoclingConnectionSettings, responses((status = 204, description = "Docling endpoint is reachable"), (status = 400, description = "Invalid Docling connection settings", body = ApiErrorResponse), (status = 500, description = "Docling connection check failed", body = ApiErrorResponse)))]
+#[utoipa::path(post, path = "/v1/settings/docling/test", request_body = UpdateDoclingConnectionSettings, responses((status = 204, description = "Docling endpoint is reachable"), (status = 400, description = "Invalid Docling connection settings", body = ApiErrorResponse), (status = 403, description = "Administrator required", body = ApiErrorResponse), (status = 500, description = "Docling connection check failed", body = ApiErrorResponse)))]
 async fn test_docling_connection(
     State(state): State<SettingsHttpState>,
+    user: CurrentUser,
     axum::Json(request): axum::Json<UpdateDoclingConnectionSettings>,
 ) -> impl IntoResponse {
+    if !docling_admin(&state, user) {
+        return admin_required();
+    }
     match state.settings.test_docling_connection(&request).await {
         Ok(()) => StatusCode::NO_CONTENT.into_response(),
         Err(error) => settings_management_error_response(error),

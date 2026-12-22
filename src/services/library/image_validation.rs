@@ -202,10 +202,14 @@ fn validate_dimensions(
     Ok(())
 }
 
-pub(super) fn html_image_media_type(
+pub(super) fn html_image_info(
     bytes: &[u8],
-    limits: ImageLimits,
-) -> anyhow::Result<&'static str> {
+    max_bytes: usize,
+) -> anyhow::Result<(&'static str, ImageDimensions)> {
+    let limits = ImageLimits {
+        max_dimension: 32_768,
+        ..ImageLimits::new(max_bytes)
+    };
     if bytes.len() > limits.max_encoded_bytes {
         return Err(DomainError::payload_too_large(format!(
             "HTML image exceeds the image size limit of {} bytes",
@@ -256,7 +260,7 @@ pub(super) fn html_image_media_type(
         }
     };
     validate_dimensions("html-image", dimensions, limits)?;
-    Ok(media_type)
+    Ok((media_type, dimensions))
 }
 
 fn image_dimensions(

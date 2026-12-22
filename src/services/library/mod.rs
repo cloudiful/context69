@@ -145,7 +145,7 @@ pub use source_release::{DEFAULT_SOURCE_RELEASE_RETRY_BATCH_SIZE, SourceReleaseS
 pub(crate) mod docling_remote_ops;
 mod docling_remote_result;
 mod docling_remote_submit;
-pub(crate) use docling_remote_submit::PdfSubmission;
+pub(crate) use docling_remote_submit::SubmissionProfile;
 mod staging;
 pub(crate) use file_kind_identity::{
     ensure_external_id_replacement_kind, ensure_image_options_supported,

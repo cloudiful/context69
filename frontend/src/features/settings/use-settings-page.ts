@@ -263,6 +263,7 @@ export function useSettingsPage() {
   });
   const doclingQuery = useQuery({
     queryKey: SETTINGS_QUERY_KEYS.docling,
+    enabled: isAdmin,
     queryFn: () => apiClient.getDoclingSettings(),
     staleTime: Number.POSITIVE_INFINITY,
   });
@@ -434,7 +435,7 @@ export function useSettingsPage() {
   // Persisted vectors of a different identity need an explicit rebuild; the
   // page reports it and never triggers one on its own.
   const requiresRebuild = runtimeData?.requires_rebuild === true;
-  const doclingData = doclingQuery.data;
+  const doclingData = isAdmin ? doclingQuery.data : undefined;
   const searchData = searchQuery.data;
   const translationData = translationQuery.data;
 
@@ -447,11 +448,11 @@ export function useSettingsPage() {
     if (draftsSeeded) {
       return;
     }
-    if (!runtimeData || !doclingData || !searchData || (isAdmin && !translationData)) {
+    if (!runtimeData || !searchData || (isAdmin && (!doclingData || !translationData))) {
       return;
     }
     seedRuntime(runtimeData);
-    seedDocling(doclingData);
+    if (doclingData) seedDocling(doclingData);
     seedSearch(searchData);
     if (translationData) {
       seedTranslation(translationData);
@@ -614,10 +615,10 @@ export function useSettingsPage() {
 
   const loading = !draftsSeeded
     || runtimeQuery.isPending
-    || doclingQuery.isPending
+    || (isAdmin && doclingQuery.isPending)
     || searchQuery.isPending
     || (isAdmin && translationQuery.isPending);
-  const loadError = runtimeQuery.error ?? doclingQuery.error ?? searchQuery.error ?? translationQuery.error;
+  const loadError = runtimeQuery.error ?? searchQuery.error ?? (isAdmin ? doclingQuery.error ?? translationQuery.error : null);
 
   const reload = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ["settings"] });

@@ -75,7 +75,7 @@ export const appRoutes: RouteObject[] = [
           { path: "scheduler", element: <SchedulerSection /> },
           { path: "vector-index", element: <VectorIndexSection /> },
           { path: "runtime", element: <Navigate to="/settings/embedding" replace /> },
-          { path: "docling", element: <DoclingSection /> },
+          { path: "docling", element: <RequireAdmin><DoclingSection /></RequireAdmin> },
           {
             path: "translation",
             element: (

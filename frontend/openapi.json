@@ -6246,6 +6246,16 @@
               }
             }
           },
+          "403": {
+            "description": "Administrator required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Docling settings could not be read",
             "content": {
@@ -6292,6 +6302,16 @@
               }
             }
           },
+          "403": {
+            "description": "Administrator required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Docling settings could not be updated",
             "content": {
@@ -6327,6 +6347,16 @@
           },
           "400": {
             "description": "Invalid Docling connection settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Administrator required",
             "content": {
               "application/json": {
                 "schema": {

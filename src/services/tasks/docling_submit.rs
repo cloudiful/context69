@@ -50,29 +50,18 @@ pub(super) async fn submit_and_await_blocking_with_view(
         .await;
     }
     let source = crate::services::library::TaskSourceRef::from_input(item.input_storage_object_id);
-    let submitted = match service
+    let submitted = service
         .library()
-        .prepare_html_conversion_input(item, file_id, view)
-        .await
-    {
-        Ok(bytes) => {
-            service
-                .library()
-                .submit_docling_remote_for_task_with_view(
-                    file_id,
-                    item.lease_token,
-                    task_id,
-                    source,
-                    view,
-                    bytes,
-                )
-                .await
-        }
-        Err(error) => Err(error),
-    };
+        .submit_docling_remote_for_task_with_view(file_id, item, source, view)
+        .await;
     let submit = match submitted {
         Ok(submit) => submit,
         Err(error) => {
+            if let Some(execution) = item.execution_context()
+                && service.db().execution_pause_requested(&execution).await?
+            {
+                return Ok(ProcessResult::Paused);
+            }
             // Retryable submit failures (service down, transport) return a
             // backoff wait that the blocking driver sleeps inline keeping
             // the lease, then re-drives into a fresh submit.
@@ -106,7 +95,7 @@ pub(super) async fn submit_and_await_blocking_with_view(
                 file_id,
                 job,
                 view,
-                submit.pdf,
+                submit.profile,
             )
             .await
         }
@@ -190,7 +179,7 @@ pub(super) async fn submit_and_await_blocking_with_view(
                                 file_id,
                                 job,
                                 view,
-                                submit.pdf,
+                                submit.profile,
                             )
                             .await;
                         }
