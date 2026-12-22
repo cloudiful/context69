@@ -2,3 +2,6 @@
 # which runs `bun install --no-save --minimum-release-age 604800`.
 [install]
 minimumReleaseAge = 604800
+
+[run]
+bun = true
