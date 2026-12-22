@@ -316,10 +316,6 @@ impl AuthService {
             .resolve_access_scope(user_id, group_path, restriction)
             .await
     }
-
-    pub fn anonymous_mcp_enabled(&self) -> bool {
-        self.config.anonymous_mcp_enabled
-    }
 }
 
 impl AuthnBackend for AuthService {

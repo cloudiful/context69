@@ -24,7 +24,7 @@ use tower_http::cors::{Any, CorsLayer};
 use uuid::Uuid;
 
 use crate::{
-    api::{AuthKind, RequestAuth, optional_auth_middleware},
+    api::AuthKind,
     contracts::{
         McpBatchDocumentArgs, McpBatchDocumentItem, McpBatchDocumentResponse, McpCodeSearchRequest,
         McpCodeSearchResponse, McpDocumentArgs, McpDocumentKeyArgs, McpDocumentQueryArgs,
@@ -44,6 +44,7 @@ use tools::{
 #[derive(Clone)]
 pub struct Context69McpServer {
     app: Arc<Context69App>,
+    stdio_token: Option<Arc<str>>,
     tool_router: ToolRouter<Self>,
 }
 
@@ -57,6 +58,25 @@ struct McpAuthContext {
 }
 
 impl McpAuthContext {
+    async fn from_pat(app: &Context69App, token: &str) -> Result<Self> {
+        anyhow::ensure!(
+            crate::services::personal_access_tokens::is_personal_access_token(token),
+            "personal access token required"
+        );
+        let verified = app.personal_access_tokens.verify(token).await?;
+        Ok(Self {
+            user_id: Some(verified.session.user.id),
+            kind: Some(AuthKind::PersonalAccessToken {
+                token_id: verified.token_id,
+                scopes: verified.scopes,
+            }),
+            telemetry_due: verified.telemetry_due,
+            group_scope: Some(verified.group_scope),
+            oauth: None,
+        })
+    }
+
+    #[cfg(test)]
     fn anonymous() -> Self {
         Self {
             user_id: None,
@@ -90,41 +110,27 @@ impl Context69McpServer {
     pub fn new(app: Arc<Context69App>) -> Self {
         Self {
             app,
+            stdio_token: None,
             tool_router: Self::tool_router(),
         }
     }
 
-    fn auth_from_context(
+    async fn auth_from_context(
         &self,
         context: &RequestContext<RoleServer>,
     ) -> Result<McpAuthContext, McpError> {
-        let Some(parts) = context.extensions.get::<axum::http::request::Parts>() else {
-            return Ok(McpAuthContext::anonymous());
-        };
-        if let Some(auth) = parts.extensions.get::<McpAuthContext>() {
-            return Ok(auth.clone());
+        let required = || McpError::invalid_request("authentication required", None);
+        if let Some(token) = &self.stdio_token {
+            return McpAuthContext::from_pat(&self.app, token)
+                .await
+                .map_err(|_| required());
         }
-        let auth = parts
+        context
             .extensions
-            .get::<RequestAuth>()
+            .get::<axum::http::request::Parts>()
+            .and_then(|parts| parts.extensions.get::<McpAuthContext>())
             .cloned()
-            .unwrap_or(RequestAuth(None));
-        let Some(authenticated) = auth.0 else {
-            if !self.app.auth.anonymous_mcp_enabled() {
-                return Err(McpError::invalid_request(
-                    "anonymous mcp is disabled".to_string(),
-                    None,
-                ));
-            }
-            return Ok(McpAuthContext::anonymous());
-        };
-        Ok(McpAuthContext {
-            user_id: Some(authenticated.session.user.id),
-            kind: Some(authenticated.kind),
-            telemetry_due: authenticated.telemetry_due,
-            group_scope: authenticated.session.token_group_scope,
-            oauth: None,
-        })
+            .ok_or_else(required)
     }
 
     fn require_scope(
@@ -236,7 +242,7 @@ impl Context69McpServer {
         context: RequestContext<RoleServer>,
     ) -> Result<Json<McpSearchResponse>, McpError> {
         search_tools::checked_request(&request)?;
-        let auth = self.auth_from_context(&context)?;
+        let auth = self.auth_from_context(&context).await?;
         self.require_scope(&auth, PersonalAccessTokenScope::Search)?;
         let internal = request.to_search_request();
         let response = self
@@ -260,7 +266,7 @@ impl Context69McpServer {
         context: RequestContext<RoleServer>,
     ) -> Result<Json<crate::contracts::McpDocumentDetailResponse>, McpError> {
         let start = document_tools::checked_document_args(&args)?;
-        let auth = self.auth_from_context(&context)?;
+        let auth = self.auth_from_context(&context).await?;
         self.require_scope(&auth, PersonalAccessTokenScope::Search)?;
         let scope = self.scope_from_context(&auth, None).await?;
         let response = self
@@ -290,7 +296,7 @@ impl Context69McpServer {
         context: RequestContext<RoleServer>,
     ) -> Result<Json<McpDocumentQueryResponse>, McpError> {
         document_tools::checked_query_args(&request)?;
-        let auth = self.auth_from_context(&context)?;
+        let auth = self.auth_from_context(&context).await?;
         self.require_scope(&auth, PersonalAccessTokenScope::Search)?;
         let user_id = auth
             .user_id
@@ -334,7 +340,7 @@ impl Context69McpServer {
         context: RequestContext<RoleServer>,
     ) -> Result<Json<crate::contracts::McpDocumentDetailResponse>, McpError> {
         document_tools::checked_key_args(&request)?;
-        let auth = self.auth_from_context(&context)?;
+        let auth = self.auth_from_context(&context).await?;
         self.require_scope(&auth, PersonalAccessTokenScope::Search)?;
         let user_id = auth
             .user_id
@@ -372,7 +378,7 @@ impl Context69McpServer {
         context: RequestContext<RoleServer>,
     ) -> Result<Json<McpBatchDocumentResponse>, McpError> {
         document_tools::checked_batch_args(&args)?;
-        let auth = self.auth_from_context(&context)?;
+        let auth = self.auth_from_context(&context).await?;
         self.require_scope(&auth, PersonalAccessTokenScope::Search)?;
         let user_id = auth.user_id.ok_or_else(|| {
             McpError::invalid_request("authentication required".to_string(), None)
@@ -430,7 +436,7 @@ impl Context69McpServer {
         Parameters(args): Parameters<McpSourceListArgs>,
         context: RequestContext<RoleServer>,
     ) -> Result<Json<McpSourceListResponse>, McpError> {
-        let auth = self.auth_from_context(&context)?;
+        let auth = self.auth_from_context(&context).await?;
         self.require_source_access(&auth)?;
         let sources = self
             .visible_sources(auth.user_id)
@@ -452,7 +458,7 @@ impl Context69McpServer {
         context: RequestContext<RoleServer>,
     ) -> Result<Json<McpCodeSearchResponse>, McpError> {
         code_tools::checked_search_args(&request)?;
-        let auth = self.auth_from_context(&context)?;
+        let auth = self.auth_from_context(&context).await?;
         self.require_permission(&auth, PersonalAccessTokenScope::Search, "code:read")?;
         let user_id = auth
             .user_id
@@ -501,7 +507,7 @@ impl Context69McpServer {
         context: RequestContext<RoleServer>,
     ) -> Result<Json<McpGetCodeResponse>, McpError> {
         code_get_tools::checked_get_args(&request)?;
-        let auth = self.auth_from_context(&context)?;
+        let auth = self.auth_from_context(&context).await?;
         self.require_permission(&auth, PersonalAccessTokenScope::Search, "code:read")?;
         let user_id = auth
             .user_id
@@ -533,7 +539,7 @@ impl Context69McpServer {
         Parameters(request): Parameters<library::QueryFiles>,
         context: RequestContext<RoleServer>,
     ) -> Result<Json<library::FilePage>, McpError> {
-        let auth = self.auth_from_context(&context)?;
+        let auth = self.auth_from_context(&context).await?;
         let user = self.management_user(&auth, PersonalAccessTokenScope::Library)?;
         if request.has_image_placeholder.is_some() {
             self.require_scope(&auth, PersonalAccessTokenScope::Search)?;
@@ -560,7 +566,7 @@ impl Context69McpServer {
         Parameters(request): Parameters<library::ReprocessFiles>,
         context: RequestContext<RoleServer>,
     ) -> Result<Json<library::ReprocessResult>, McpError> {
-        let auth = self.auth_from_context(&context)?;
+        let auth = self.auth_from_context(&context).await?;
         let user = self.management_identity(&auth)?;
         self.require_permission(
             &auth,
@@ -593,7 +599,7 @@ impl Context69McpServer {
         Parameters(request): Parameters<library::GetTask>,
         context: RequestContext<RoleServer>,
     ) -> Result<Json<library::TaskSummary>, McpError> {
-        let auth = self.auth_from_context(&context)?;
+        let auth = self.auth_from_context(&context).await?;
         let user = self.management_user(&auth, PersonalAccessTokenScope::Workspace)?;
         let task = self
             .app
@@ -668,7 +674,7 @@ impl ServerHandler for Context69McpServer {
         _request: Option<PaginatedRequestParams>,
         context: RequestContext<RoleServer>,
     ) -> Result<rmcp::model::ListToolsResult, McpError> {
-        let auth = self.auth_from_context(&context)?;
+        let auth = self.auth_from_context(&context).await?;
         let mut tools = self.tool_router.list_all();
         tools.retain(|tool| {
             if let Some(p) = &auth.oauth {
@@ -704,7 +710,7 @@ impl ServerHandler for Context69McpServer {
         let start = source_tools::resource_offset(
             request.as_ref().and_then(|params| params.cursor.as_deref()),
         )?;
-        let auth = self.auth_from_context(&context)?;
+        let auth = self.auth_from_context(&context).await?;
         self.require_source_access(&auth)?;
         let sources = self
             .visible_sources(auth.user_id)
@@ -738,7 +744,7 @@ impl ServerHandler for Context69McpServer {
         context: RequestContext<RoleServer>,
     ) -> Result<ReadResourceResponse, McpError> {
         let uri = request.uri;
-        let auth = self.auth_from_context(&context)?;
+        let auth = self.auth_from_context(&context).await?;
         if let Some(source_key) = uri.strip_prefix("context69://sources/") {
             self.require_source_access(&auth)?;
             let sources = self
@@ -794,7 +800,11 @@ impl ServerHandler for Context69McpServer {
 }
 
 pub async fn run_stdio(app: Arc<Context69App>) -> Result<()> {
-    let server = Context69McpServer::new(app);
+    let token =
+        std::env::var("CONTEXT69_MCP_TOKEN").context("mcp-stdio requires CONTEXT69_MCP_TOKEN")?;
+    McpAuthContext::from_pat(&app, &token).await?;
+    let mut server = Context69McpServer::new(app);
+    server.stdio_token = Some(token.into());
     let running = server::mcp::serve_stdio(server).await?;
     running.waiting().await?;
     Ok(())

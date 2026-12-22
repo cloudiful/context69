@@ -312,7 +312,6 @@ pub struct AuthConfig {
     pub session_idle_ttl: Duration,
     #[serde(default)]
     pub session_cookie_secure: bool,
-    pub anonymous_mcp_enabled: bool,
     #[serde(default)]
     pub bootstrap_admin: Option<BootstrapAdminConfig>,
 }

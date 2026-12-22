@@ -174,7 +174,10 @@ async fn authorize(State(state): State<ApiState>, Query(req): Query<Request>) ->
     {
         return Err(Error("invalid_request"));
     }
-    let allowed = scopes(req.scope.as_deref().unwrap_or(SCOPES[0]))?;
+    let allowed = match req.scope {
+        Some(raw) => scopes(&raw)?,
+        None => SCOPES.into_iter().map(str::to_owned).collect(),
+    };
     let id = Uuid::new_v4();
     let result = sqlx::query_file!(
         "src/sql/oauth/request.sql",

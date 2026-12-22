@@ -95,24 +95,6 @@ pub(crate) async fn auth_middleware(
     }
 }
 
-pub(crate) async fn optional_auth_middleware(
-    State(state): State<ApiState>,
-    mut request: axum::http::Request<axum::body::Body>,
-    next: Next,
-) -> Response {
-    match resolve_request_auth(&state, request.headers(), request.extensions()).await {
-        Ok(Some(authenticated)) => {
-            apply_authenticated_auth(&mut request, authenticated);
-            next.run(request).await
-        }
-        Ok(None) => {
-            request.extensions_mut().insert(RequestAuth(None));
-            next.run(request).await
-        }
-        Err(message) => unauthorized_response(message),
-    }
-}
-
 async fn resolve_request_auth(
     state: &ApiState,
     headers: &axum::http::HeaderMap,
