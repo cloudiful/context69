@@ -1,4 +1,4 @@
-import { SettingsSection as SharedSection } from "@cloudiful/ui/form";
+import { SettingsCard } from "@cloudiful/ui/form";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -46,11 +46,6 @@ export function SettingsBlock({
   children: ReactNode;
   className?: string;
 }) {
-  return (
-    <div id={id} className={cn("min-w-0 rounded-lg border bg-card p-3", className)}>
-      <SharedSection heading={title} actions={actions}>
-        <div className={cn("grid min-w-0 gap-3", compact && "gap-2")}>{children}</div>
-      </SharedSection>
-    </div>
-  );
+  const card = <SettingsCard id={id} heading={title} compact={compact} actions={actions}>{children}</SettingsCard>;
+  return className ? <div className={className}>{card}</div> : card;
 }

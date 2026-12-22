@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@cloudiful/ui/tabs";
 import { OAuthApplications } from "@/features/auth/oauth";
 import { FormField } from "@/components/common/form-field";
 import { TablePagination } from "@/components/common/table-pagination";
@@ -48,8 +48,8 @@ function statusOf(token: PersonalAccessTokenResponse) {
 
 export function AccessTokensSection() {
   const { t } = useTranslation();
-  return <Tabs defaultValue="tokens" className="min-w-0">
-    <TabsList>
+  return <Tabs defaultValue="tokens" className="grid min-w-0 gap-3">
+    <TabsList aria-label={t("settings.sections.accessTokens")}>
       <TabsTrigger value="tokens">{t("settings.personalAccessTokens.title")}</TabsTrigger>
       <TabsTrigger value="apps">{t("settings.oauth.apps")}</TabsTrigger>
     </TabsList>

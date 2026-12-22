@@ -1,4 +1,4 @@
-import { FormField as SharedField } from "@cloudiful/ui/form";
+import { FormField as SharedField, SettingsFieldRow } from "@cloudiful/ui/form";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -9,11 +9,6 @@ export type FieldLayout = "stacked" | "row";
  * Shared settings row grid: a fixed label column and the value column on
  * desktop, collapsing to one stacked column on narrow screens.
  */
-export const FIELD_ROW_GRID_CLASS =
-  "grid min-w-0 gap-1.5 md:grid-cols-[minmax(7rem,11rem)_minmax(0,1fr)] md:items-start md:gap-x-8 md:gap-y-0";
-
-export const FIELD_ROW_LABEL_CLASS = "text-sm font-medium leading-6 md:pt-1.5";
-
 export function FormField({
   label,
   htmlFor,
@@ -33,11 +28,20 @@ export function FormField({
   layout?: FieldLayout;
   controlClassName?: string;
 }) {
+  if (layout === "row") {
+    const row = (
+      <SettingsFieldRow label={label} htmlFor={htmlFor} hint={helper || undefined}
+        error={error ? <span role="alert">{error}</span> : undefined}>
+        <div className={cn("w-full max-w-md", controlClassName)}>{children}</div>
+      </SettingsFieldRow>
+    );
+    return className ? <div className={className}>{row}</div> : row;
+  }
   if (htmlFor) {
     const field = (
       <SharedField label={label} htmlFor={htmlFor} layout={layout} hint={helper || undefined}
         error={error ? <span role="alert">{error}</span> : undefined}>
-        <div className={cn("w-full", layout === "row" && "max-w-md", controlClassName)}>{children}</div>
+        <div className={cn("w-full", controlClassName)}>{children}</div>
       </SharedField>
     );
     return className ? <div className={className}>{field}</div> : field;
@@ -48,21 +52,6 @@ export function FormField({
       {error}
     </p>
   ) : null;
-
-  if (layout === "row") {
-    return (
-      <div className={cn(FIELD_ROW_GRID_CLASS, className)}>
-        <label htmlFor={htmlFor} className={FIELD_ROW_LABEL_CLASS}>
-          {label}
-        </label>
-        <div className="grid min-w-0 gap-1">
-          <div className={cn("w-full max-w-md", controlClassName)}>{children}</div>
-          {helperText}
-          {errorText}
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className={cn("grid gap-1.5", className)}>

@@ -14,6 +14,8 @@ import "@cloudiful/ui/controls.css";
 import "@cloudiful/ui/overlay.css";
 import "@cloudiful/ui/feedback.css";
 import "@cloudiful/ui/form.css";
+import "@cloudiful/ui/auth.css";
+import "@cloudiful/ui/tabs.css";
 import "@cloudiful/ui/menu.css";
 import "./style.css";
 
