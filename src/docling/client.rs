@@ -297,6 +297,37 @@ impl DoclingClient {
         Ok(status)
     }
 
+    pub(crate) async fn convert_image(
+        &self,
+        bytes: Bytes,
+        media: &'static str,
+        seconds: u64,
+    ) -> Result<ConvertedDocument, DoclingError> {
+        let extension = media.strip_prefix("image/").unwrap_or("img");
+        let part = multipart::Part::stream(bytes)
+            .file_name(format!("picture.{extension}"))
+            .mime_str(media)
+            .map_err(|_| DoclingError::Validation {
+                parameter: "file".into(),
+                reason: "invalid image media type".into(),
+            })?;
+        let form = multipart::Form::new()
+            .part("files", part)
+            .text("target_type", "inbody")
+            .text("from_formats", "image")
+            .text("to_formats", "md")
+            .text("image_export_mode", "placeholder")
+            .text("document_timeout", seconds.to_string());
+        let response = self
+            .http
+            .post(self.url("convert/file")?)
+            .multipart(form)
+            .send()
+            .await
+            .map_err(map_transport)?;
+        Self::read_document(response).await
+    }
+
     /// Fetches the converted document of one remote task.
     pub(crate) async fn fetch_result(
         &self,
@@ -311,6 +342,10 @@ impl DoclingClient {
         if response.status().as_u16() == 409 {
             return Err(cancelled_result(response).await);
         }
+        Self::read_document(response).await
+    }
+
+    async fn read_document(response: reqwest::Response) -> Result<ConvertedDocument, DoclingError> {
         let response = expect_success(response)?;
         let is_archive = response
             .headers()

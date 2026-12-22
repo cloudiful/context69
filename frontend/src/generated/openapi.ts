@@ -11089,6 +11089,15 @@ export interface operations {
                     "application/json": components["schemas"]["DoclingSettingsResponse"];
                 };
             };
+            /** @description Administrator required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description Docling settings could not be read */
             500: {
                 headers: {
@@ -11131,6 +11140,15 @@ export interface operations {
                     "application/json": components["schemas"]["ApiErrorResponse"];
                 };
             };
+            /** @description Administrator required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description Docling settings could not be updated */
             500: {
                 headers: {
@@ -11164,6 +11182,15 @@ export interface operations {
             };
             /** @description Invalid Docling connection settings */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description Administrator required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

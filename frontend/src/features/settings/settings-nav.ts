@@ -28,7 +28,7 @@ export const SETTINGS_SECTIONS: SettingsSectionItem[] = [
   { key: "file-library", path: "/settings/file-library", labelKey: "settings.sections.fileLibrary" },
   { key: "scheduler", path: "/settings/scheduler", labelKey: "settings.sections.scheduler" },
   { key: "vector-index", path: "/settings/vector-index", labelKey: "settings.sections.vectorIndex" },
-  { key: "docling", path: "/settings/docling", labelKey: "settings.sections.docling" },
+  { key: "docling", path: "/settings/docling", labelKey: "settings.sections.docling", adminOnly: true },
   { key: "translation", path: "/settings/translation", labelKey: "settings.sections.translation", adminOnly: true },
   { key: "admin-users", path: "/settings/admin-users", labelKey: "settings.sections.adminUsers", adminOnly: true },
 ];

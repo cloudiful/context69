@@ -1,5 +1,5 @@
 import { Info, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@cloudiful/ui/tooltip";
 import { useDoclingCleanup, DOCLING_CLEANUP_PAGE_SIZES } from "@/features/settings/use-docling-cleanup";
-import { DOCLING_REMOTE_TASKS_PAGE_SIZES } from "@/features/settings/use-docling-remote-tasks";
+import { DOCLING_REMOTE_TASKS_PAGE_SIZES, useDoclingRemoteTasks } from "@/features/settings/use-docling-remote-tasks";
 import { SettingsGate } from "@/features/settings/settings-gate";
 import { useSettings } from "@/features/settings/settings-context";
 import { formatTimestamp } from "@/lib/format";
@@ -27,9 +27,30 @@ import { TestConnectionButton } from "./test-connection-button";
 
 type CleanupReasonCode = NonNullable<DoclingCleanupTask["reason_code"]>;
 
+function AdvancedSettings({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const { page: { doclingDraft: draft } } = useSettings();
+  const active = [
+    draft.do_ocr && t("settings.docling.ocrTitle"),
+    draft.do_code_enrichment && t("settings.docling.codeEnrichmentEnabled"),
+    draft.do_formula_enrichment && t("settings.docling.formulaEnrichmentEnabled"),
+    draft.do_picture_description && t("settings.docling.vlmTitle"),
+  ].filter(Boolean).join(" · ");
+  return (
+    <details>
+      <summary className="cursor-pointer py-2 text-sm font-medium">
+        {t("settings.docling.advanced")}
+        <span className="ml-2 text-xs text-muted-foreground">{active}</span>
+      </summary>
+      <div className="grid gap-3">{children}</div>
+    </details>
+  );
+}
+
 export function DoclingSection() {
   const { t } = useTranslation();
-  const { page, doclingRemote } = useSettings();
+  const { page } = useSettings();
+  const [diagnostics, setDiagnostics] = useState(false);
   const draft = page.doclingDraft;
   const { form } = page;
 
@@ -72,24 +93,17 @@ export function DoclingSection() {
                 />
               )}
             </form.Field>
+          </div>
+        </SettingsBlock>
+        <AdvancedSettings>
+        <SettingsBlock id="settings-docling-limits" compact title={t("settings.docling.limits")}>
+          <div className="grid max-w-3xl gap-3">
             <form.Field name="doclingSettings.connection.timeout_secs">
               {(field) => (
                 <NumberField
                   id="docling-timeout"
                   layout="row"
                   label={t("settings.docling.timeout")}
-                  min={1}
-                  value={field.state.value}
-                  onChange={(value) => field.handleChange(value)}
-                />
-              )}
-            </form.Field>
-            <form.Field name="doclingSettings.connection.poll_interval_secs">
-              {(field) => (
-                <NumberField
-                  id="docling-poll-interval"
-                  layout="row"
-                  label={t("settings.docling.pollInterval")}
                   min={1}
                   value={field.state.value}
                   onChange={(value) => field.handleChange(value)}
@@ -114,7 +128,6 @@ export function DoclingSection() {
                   id="docling-max-inflight"
                   layout="row"
                   label={t("settings.docling.maxInflight")}
-                  helper={t("settings.docling.maxInflightHelper")}
                   min={1}
                   max={32}
                   value={field.state.value}
@@ -189,9 +202,6 @@ export function DoclingSection() {
                 />
               )}
             </form.Field>
-            <p className="text-xs text-muted-foreground">
-              {t("settings.docling.enrichmentHelper")}
-            </p>
           </div>
         </SettingsBlock>
 
@@ -345,6 +355,21 @@ export function DoclingSection() {
           ) : null}
         </SettingsBlock>
 
+        </AdvancedSettings>
+        <details onToggle={(event) => setDiagnostics(event.currentTarget.open)}>
+          <summary className="cursor-pointer py-2 text-sm font-medium">{t("settings.docling.diagnostics")}</summary>
+          {diagnostics && <DoclingDiagnostics />}
+        </details>
+      </div>
+      </SettingsGate>
+    </SettingsSection>
+  );
+}
+
+function DoclingDiagnostics() {
+  const doclingRemote = useDoclingRemoteTasks();
+  return (
+      <div className="grid gap-3">
         <RemoteTasksBlock
           loadedOnce={doclingRemote.loadedOnce}
           loading={doclingRemote.loading}
@@ -361,8 +386,6 @@ export function DoclingSection() {
 
         <CleanupBlock />
       </div>
-      </SettingsGate>
-    </SettingsSection>
   );
 }
 
@@ -738,8 +761,9 @@ function CleanupBlock() {
             <TableHeader>
               <TableRow>
                 <TableHead><TableColumnHeader label={t("settings.docling.remoteTasks.taskId")} /></TableHead>
-                <TableHead><TableColumnHeader label={t("settings.docling.remoteTasks.taskType")} /></TableHead>
                 <TableHead><TableColumnHeader label={t("settings.docling.remoteTasks.taskStatus")} /></TableHead>
+                <TableHead><TableColumnHeader label={t("settings.docling.remoteTasks.outcome")} /></TableHead>
+                <TableHead><TableColumnHeader label={t("settings.docling.remoteTasks.reason")} /></TableHead>
                 <TableHead><TableColumnHeader label={t("settings.docling.remoteTasks.createdAt")} /></TableHead>
                 <TableHead><TableColumnHeader label={t("settings.docling.remoteTasks.updatedAt")} /></TableHead>
                 <TableHead><TableColumnHeader label={t("settings.docling.remoteTasks.finishedAt")} /></TableHead>

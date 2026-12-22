@@ -41,14 +41,15 @@ fn docling_submit_failure(error: impl Into<anyhow::Error>, retryable: bool) -> U
 
 /// Submitted remote conversion with its due time and deadline.
 pub(crate) struct DoclingRemoteSubmit {
-    pub pdf: Option<PdfSubmission>,
+    pub profile: Option<SubmissionProfile>,
     pub remote_task_id: String,
     pub endpoint_base_url: String,
     pub next_poll_at: DateTime<Utc>,
     pub deadline_at: DateTime<Utc>,
 }
 
-pub(crate) struct PdfSubmission {
+pub(crate) struct SubmissionProfile {
+    pub image_processing_ms: Option<u64>,
     pub pages: Option<u32>,
     pub defaults: Option<(String, Option<String>)>,
 }
@@ -63,7 +64,7 @@ async fn submit_frozen_config(
     let input_format = super::ingest_documents::docling_input_format(kind).ok_or_else(|| {
         docling_submit_error(crate::docling::DoclingError::Validation {
             parameter: "file".to_string(),
-            reason: "docling submit requires pdf, docx, or xlsx".to_string(),
+            reason: "docling submit requires pdf, docx, html, or xlsx".to_string(),
         })
     })?;
     let client =
@@ -115,7 +116,8 @@ async fn submit_frozen_config(
                 .filter(|pages| *pages > 0)
         });
         let (pages, defaults) = tokio::join!(probe, client.pdf_defaults());
-        Some(PdfSubmission {
+        Some(SubmissionProfile {
+            image_processing_ms: Some(0),
             pages: pages.ok().flatten(),
             defaults,
         })
@@ -124,7 +126,7 @@ async fn submit_frozen_config(
     let remote_task_id = submitted.map_err(docling_submit_error)?;
     let now = Utc::now();
     Ok(DoclingRemoteSubmit {
-        pdf,
+        profile: pdf,
         remote_task_id,
         endpoint_base_url,
         next_poll_at: now
@@ -144,11 +146,9 @@ impl LibraryService {
     pub(crate) async fn submit_docling_remote_for_task_with_view(
         &self,
         file_id: Uuid,
-        lease_token: Uuid,
-        task_id: Uuid,
+        item: &crate::db::ClaimedItem,
         source: TaskSourceRef,
         view: Option<&super::ReplacementFileAttributes>,
-        bytes_override: Option<Bytes>,
     ) -> Result<DoclingRemoteSubmit, UnifiedIngestError> {
         let file = self
             .store
@@ -174,37 +174,12 @@ impl LibraryService {
             return Err(task_failure(
                 "parsing",
                 crate::domain_errors::DomainError::invalid_argument(format!(
-                    "docling submit requires pdf/docx/xlsx, got {}",
+                    "docling submit requires pdf/docx/html/xlsx, got {}",
                     file.filename
                 )),
                 false,
             ));
         }
-        let bytes = match bytes_override {
-            Some(bytes) if kind == LibraryFileKind::Html => bytes,
-            Some(_) => {
-                return Err(task_failure(
-                    "parsing",
-                    crate::domain_errors::DomainError::invalid_argument(
-                        "conversion override requires HTML",
-                    ),
-                    false,
-                ));
-            }
-            None if kind == LibraryFileKind::Html => {
-                return Err(task_failure(
-                    "parsing",
-                    crate::domain_errors::DomainError::invalid_argument(
-                        "HTML requires a prepared conversion artifact",
-                    ),
-                    false,
-                ));
-            }
-            None => {
-                self.read_task_source_bytes(&file, source, lease_token)
-                    .await?
-            }
-        };
         // XLSX never carries VLM enrichment, so it must not open the provider
         // credential just to submit its conversion.
         let input_supports_vlm = matches!(
@@ -220,6 +195,16 @@ impl LibraryService {
                 "docling is not configured",
             ))
             .map_err(|error| docling_submit_failure(error, false))?;
+        let (bytes, image_processing_ms) = if kind == LibraryFileKind::Html {
+            self.prepare_html_conversion_input(item, &file, &config)
+                .await?
+        } else {
+            (
+                self.read_task_source_bytes(&file, source, item.lease_token)
+                    .await?,
+                Some(0),
+            )
+        };
         let permit = self
             .acquire_docling_permit()
             .await
@@ -227,8 +212,15 @@ impl LibraryService {
         let submitted =
             submit_frozen_config(&config, &kind, &file.filename, &file.media_type, &bytes).await;
         drop(permit);
-        let _ = task_id;
-        submitted
+        let mut submitted = submitted?;
+        if kind == LibraryFileKind::Html {
+            submitted.profile = Some(SubmissionProfile {
+                pages: None,
+                defaults: None,
+                image_processing_ms,
+            });
+        }
+        Ok(submitted)
     }
 }
 

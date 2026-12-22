@@ -175,7 +175,7 @@ impl ConversionClock {
     fn timing(
         &self,
         document: &ConvertedDocument,
-        pdf: Option<&crate::services::library::PdfSubmission>,
+        profile: Option<&crate::services::library::SubmissionProfile>,
     ) -> Option<DoclingTiming> {
         let processing_ms = document
             .processing_ms
@@ -185,12 +185,13 @@ impl ConversionClock {
             let upper = self.first_started_ms.unwrap_or(latest).min(latest);
             Some(lower + upper.checked_sub(lower)? / 2)
         });
-        let defaults = pdf.and_then(|pdf| pdf.defaults.as_ref());
+        let defaults = profile.and_then(|p| p.defaults.as_ref());
+        let images = profile.map_or(Some(0), |p| p.image_processing_ms)?;
         Some(DoclingTiming {
-            processing_ms,
+            processing_ms: processing_ms.checked_add(images)?,
             processing_estimated: document.processing_ms.is_none(),
             estimated_queue_ms,
-            page_count: pdf.and_then(|pdf| pdf.pages),
+            page_count: profile.and_then(|p| p.pages),
             default_pipeline: defaults.map(|(pipeline, _)| pipeline.clone()),
             default_vlm_preset: defaults.and_then(|(_, preset)| preset.clone()),
         })
@@ -266,7 +267,7 @@ pub(super) async fn run_docling_stage_blocking(
     file_id: Uuid,
     job: StoredDoclingRemoteJob,
     view: Option<&crate::services::library::ReplacementFileAttributes>,
-    pdf: Option<crate::services::library::PdfSubmission>,
+    profile: Option<crate::services::library::SubmissionProfile>,
 ) -> Result<ProcessResult> {
     super::park::park_if_shutdown().await;
     let mut attempt: i32 = 0;
@@ -402,7 +403,7 @@ pub(super) async fn run_docling_stage_blocking(
             }
             _ => return Ok(lease_lost()),
         };
-        let timing = clock.timing(&converted, pdf.as_ref());
+        let timing = clock.timing(&converted, profile.as_ref());
         let sections = match ops
             .remote_sections_with_view(file_id, converted, view)
             .await

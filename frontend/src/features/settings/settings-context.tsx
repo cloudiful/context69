@@ -3,7 +3,6 @@ import { createContext, useContext, type ReactNode } from "react";
 import { useAuthSession } from "@/hooks/use-auth";
 
 import { useAdminUsers } from "./use-admin-users";
-import { useDoclingRemoteTasks } from "./use-docling-remote-tasks";
 import { usePersonalAccessTokens } from "./use-personal-access-tokens";
 import { useSettingsPage, type SettingsPageState } from "./use-settings-page";
 import { useVectorRebuild } from "./use-vector-rebuild";
@@ -13,7 +12,6 @@ interface SettingsContextValue {
   tokens: ReturnType<typeof usePersonalAccessTokens>;
   adminUsers: ReturnType<typeof useAdminUsers>;
   vector: ReturnType<typeof useVectorRebuild>;
-  doclingRemote: ReturnType<typeof useDoclingRemoteTasks>;
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -28,10 +26,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const tokens = usePersonalAccessTokens();
   const adminUsers = useAdminUsers(user?.is_admin === true);
   const vector = useVectorRebuild();
-  const doclingRemote = useDoclingRemoteTasks();
 
   return (
-    <SettingsContext.Provider value={{ page, tokens, adminUsers, vector, doclingRemote }}>
+    <SettingsContext.Provider value={{ page, tokens, adminUsers, vector }}>
       {children}
     </SettingsContext.Provider>
   );
