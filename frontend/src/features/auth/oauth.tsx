@@ -1,15 +1,33 @@
-import { Button, Checkbox } from "@cloudiful/ui/controls";
-import { Dialog } from "@cloudiful/ui/overlay";
+import {
+  AuthorizedApps,
+  ClientIdentity,
+  ConsentPage,
+  PermissionList,
+  PermissionOption,
+} from "@cloudiful/ui/auth";
+import { Button } from "@cloudiful/ui/controls";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuPortal,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuTrigger,
+  MenuTriggerButton,
+  RowContextMenuTrigger,
+} from "@cloudiful/ui/menu";
+import { ConfirmDialog, Dialog } from "@cloudiful/ui/overlay";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTable, type ColumnDef } from "@tanstack/react-table";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 
-import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
-import { SettingsSection } from "@/components/common/settings-section";
 import { PersonalAccessTokenGroupPicker } from "@/features/settings/sections/personal-access-token-group-picker";
 import type { components } from "@/generated/openapi";
 import { useAuthSession } from "@/hooks/use-auth";
@@ -30,7 +48,15 @@ function useGrants(requestId?: string) {
   });
 }
 
-function GrantEditor({ grant, close }: { grant: Grant; close?: () => void }) {
+function GrantEditor({
+  grant,
+  close,
+  restoreFocus,
+}: {
+  grant: Grant;
+  close?: () => void;
+  restoreFocus?: (event: Event) => void;
+}) {
   const { t } = useTranslation();
   const { user } = useAuthSession();
   const edit = Boolean(close);
@@ -57,60 +83,48 @@ function GrantEditor({ grant, close }: { grant: Grant; close?: () => void }) {
       );
     },
   });
+  const client = { name: grant.client_name, host: grant.client_id };
+  const redirectUri = new URL(grant.redirect_uri).href;
+  const submit = () => void form.handleSubmit();
+  const error = mutation.isError ? t("settings.oauth.failed") : null;
   return (
-    <div className="grid min-w-0 gap-4 text-sm">
-      <div className="grid gap-1 [overflow-wrap:anywhere]">
-        <strong>
-          <bdi>{grant.client_name}</bdi>
-        </strong>
-        <span className="text-muted-foreground" dir="ltr">
-          {grant.client_id}
-        </span>
-        <span>
-          {t("settings.oauth.callback")}: <bdi dir="ltr">{new URL(grant.redirect_uri).href}</bdi>
-        </span>
-        <span className="text-muted-foreground">
-          {t(edit ? "settings.oauth.narrow" : "settings.oauth.warning")}
-        </span>
-      </div>
-      <form.Subscribe selector={(state) => state.values}>
-        {({ scopes, all, ids }) => (
+    <form.Subscribe selector={(state) => state.values}>
+      {({ scopes, all, ids }) => {
+        const invalid = !scopes.length || (!all && !ids.length);
+        const fields = (
           <>
-            <fieldset className="grid min-w-0 gap-2">
-              <legend className="mb-2 font-medium">{t("settings.personalAccessTokens.scopes")}</legend>
+            <PermissionList legend={t("settings.personalAccessTokens.scopes")}>
               {grant.scopes.map((name) => (
-                <label key={name} className="flex items-center gap-2">
-                  <Checkbox
-                    checked={scopes.includes(name)}
-                    disabled={!all && name === "sources:read"}
-                    onChange={(event) =>
-                      form.setFieldValue(
-                        "scopes",
-                        event.currentTarget.checked ? [...scopes, name] : scopes.filter((s) => s !== name),
-                      )
-                    }
-                  />
-                  <span className={name === "library:reprocess" ? "text-destructive" : undefined}>
-                    {t(scopeKey(name))}
-                  </span>
-                </label>
+                <PermissionOption
+                  key={name}
+                  destructive={name === "library:reprocess"}
+                  checked={scopes.includes(name)}
+                  disabled={!all && name === "sources:read"}
+                  onChange={(event) =>
+                    form.setFieldValue(
+                      "scopes",
+                      event.currentTarget.checked ? [...scopes, name] : scopes.filter((s) => s !== name),
+                    )
+                  }
+                >
+                  {t(scopeKey(name))}
+                </PermissionOption>
               ))}
-            </fieldset>
+            </PermissionList>
             {!grant.group_ids && (
-              <label className="flex items-center gap-2">
-                <Checkbox
-                  checked={all}
-                  onChange={(event) => {
-                    form.setFieldValue("all", event.currentTarget.checked);
-                    if (!event.currentTarget.checked)
-                      form.setFieldValue(
-                        "scopes",
-                        scopes.filter((s) => s !== "sources:read"),
-                      );
-                  }}
-                />
+              <PermissionOption
+                checked={all}
+                onChange={(event) => {
+                  form.setFieldValue("all", event.currentTarget.checked);
+                  if (!event.currentTarget.checked)
+                    form.setFieldValue(
+                      "scopes",
+                      scopes.filter((s) => s !== "sources:read"),
+                    );
+                }}
+              >
                 {t("settings.personalAccessTokens.summaryAllGroups")}
-              </label>
+              </PermissionOption>
             )}
             {!all && (
               <PersonalAccessTokenGroupPicker
@@ -119,32 +133,65 @@ function GrantEditor({ grant, close }: { grant: Grant; close?: () => void }) {
                 onSelectedIdsChange={(next) => form.setFieldValue("ids", next)}
               />
             )}
-            {mutation.isError && (
-              <p role="alert" className="text-destructive">
-                {t("settings.oauth.failed")}
-              </p>
-            )}
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={mutation.isPending}
-                onClick={() => (close ? close() : mutation.mutate({ action: "deny", id: grant.id }))}
-              >
-                {t(edit ? "common.cancel" : "settings.oauth.deny")}
-              </Button>
-              <Button
-                type="button"
-                disabled={mutation.isPending || !scopes.length || (!all && !ids.length)}
-                onClick={() => void form.handleSubmit()}
-              >
-                {t(edit ? "settings.personalAccessTokens.saveAction" : "settings.oauth.allow")}
-              </Button>
-            </div>
           </>
-        )}
-      </form.Subscribe>
-    </div>
+        );
+        if (close)
+          return (
+            <Dialog
+              open
+              onCloseAutoFocus={restoreFocus}
+              pending={mutation.isPending}
+              onOpenChange={(open) => {
+                if (!open && !mutation.isPending) close();
+              }}
+              title={t("settings.oauth.edit")}
+              closeLabel={t("common.close")}
+              description={t("settings.oauth.narrow")}
+              footer={
+                <>
+                  <Button variant="outline" disabled={mutation.isPending} onClick={close}>
+                    {t("common.cancel")}
+                  </Button>
+                  <Button disabled={invalid} loading={mutation.isPending} onClick={submit}>
+                    {t("settings.personalAccessTokens.saveAction")}
+                  </Button>
+                </>
+              }
+            >
+              <fieldset disabled={mutation.isPending} className="grid min-w-0 gap-3 text-sm">
+                <ClientIdentity {...client}>
+                  {t("settings.oauth.callback")}: <bdi dir="ltr">{redirectUri}</bdi>
+                </ClientIdentity>
+                {fields}
+                {error && (
+                  <p role="alert" className="text-destructive">
+                    {error}
+                  </p>
+                )}
+              </fieldset>
+            </Dialog>
+          );
+        return (
+          <ConsentPage
+            heading={t("settings.oauth.consent")}
+            account={<bdi>{user?.login_name}</bdi>}
+            client={client}
+            redirectLabel={`${t("settings.oauth.callback")}:`}
+            redirectUri={redirectUri}
+            notice={t("settings.oauth.warning")}
+            error={error}
+            approveDisabled={invalid}
+            pending={mutation.isPending ? (mutation.variables.action === "deny" ? "deny" : "approve") : null}
+            approveLabel={t("settings.oauth.allow")}
+            denyLabel={t("settings.oauth.deny")}
+            onApprove={submit}
+            onDeny={() => mutation.mutate({ action: "deny", id: grant.id })}
+          >
+            {fields}
+          </ConsentPage>
+        );
+      }}
+    </form.Subscribe>
   );
 }
 
@@ -155,22 +202,21 @@ export function OAuthConsentPage() {
   const id = params.get("request_id") ?? "";
   const query = useGrants(id);
   const grant = query.data?.items[0];
+  if (
+    grant &&
+    grant.id === id &&
+    !grant.approved_at &&
+    user?.user_id === query.data?.user_id &&
+    window.self === window.top
+  ) {
+    return <GrantEditor key={id} grant={grant} />;
+  }
   return (
     <main className="mx-auto grid max-w-xl gap-4 p-4 sm:py-12">
       <h1 className="text-xl font-semibold">
         {t("settings.oauth.consent")} · {user?.login_name}
       </h1>
-      {query.isPending ? (
-        t("common.loading")
-      ) : grant &&
-        grant.id === id &&
-        !grant.approved_at &&
-        user?.user_id === query.data?.user_id &&
-        window.self === window.top ? (
-        <GrantEditor key={id} grant={grant} />
-      ) : (
-        <p role="alert">{t("settings.oauth.expired")}</p>
-      )}
+      {query.isPending ? t("common.loading") : <p role="alert">{t("settings.oauth.expired")}</p>}
     </main>
   );
 }
@@ -179,11 +225,20 @@ export function OAuthApplications() {
   const { t } = useTranslation();
   const mobile = useIsMobile();
   const query = useGrants();
+  const returnTarget = useRef<string | null>(null);
+  const restoreFocus = (event: Event) => {
+    const target = returnTarget.current && document.getElementById(returnTarget.current);
+    if (target) {
+      event.preventDefault();
+      target.focus();
+    }
+    returnTarget.current = null;
+  };
   const [editing, setEditing] = useState<Grant>();
   const [revoke, setRevoke] = useState<Grant | "all">();
   const mutation = useMutation({
     mutationFn: (action: Action) => apiClient.manageOAuthGrant(action),
-    onSettled: () => {
+    onSuccess: () => {
       setRevoke(undefined);
       void query.refetch();
     },
@@ -198,24 +253,52 @@ export function OAuthApplications() {
       </span>
     </div>
   );
+  const items = (g: Grant, context: boolean) => {
+    const Item = context ? ContextMenuItem : DropdownMenuItem;
+    const select = (action: (grant: Grant) => void) => {
+      returnTarget.current = `oauth-actions-${g.id}`;
+      action(g);
+    };
+    return (
+      <>
+        <Item onSelect={() => select(setEditing)}>{t("settings.oauth.edit")}</Item>
+        <Item data-variant="destructive" onSelect={() => select(setRevoke)}>
+          {t("settings.personalAccessTokens.revokeAction")}
+        </Item>
+      </>
+    );
+  };
   const actions = (g: Grant) => (
-    <div className="flex gap-2">
-      <Button variant="outline" onClick={() => setEditing(g)}>
-        {t("settings.oauth.edit")}
-      </Button>
-      <Button variant="ghost" onClick={() => setRevoke(g)}>
-        {t("settings.personalAccessTokens.revokeAction")}
-      </Button>
-    </div>
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <MenuTriggerButton
+          id={`oauth-actions-${g.id}`}
+          aria-label={`${t("common.actions")}: ${g.client_name}`}
+        />
+      </DropdownMenuTrigger>
+      <DropdownMenuPortal>
+        <DropdownMenuContent
+          align="end"
+          onCloseAutoFocus={(event) => {
+            if (returnTarget.current) event.preventDefault();
+          }}
+          onContextMenu={(event) => event.stopPropagation()}
+        >
+          {items(g, false)}
+        </DropdownMenuContent>
+      </DropdownMenuPortal>
+    </DropdownMenu>
   );
   const columns: ColumnDef<typeof dataTableFeatures, Grant>[] = [
     {
       id: "client",
       header: t("settings.oauth.apps"),
       cell: ({ row: { original: g } }) => (
-        <div className="grid min-w-36 max-w-64 whitespace-normal [overflow-wrap:anywhere]">
-          <bdi>{g.client_name}</bdi>
-          <span className="text-xs text-muted-foreground">{new URL(g.redirect_uri).host}</span>
+        <div className="grid min-w-36 whitespace-normal [overflow-wrap:anywhere]">
+          <div className="flex items-start justify-between gap-2">
+            <ClientIdentity name={g.client_name} host={new URL(g.redirect_uri).host} />
+            {mobile && actions(g)}
+          </div>
           {mobile && (
             <div className="mt-2 grid gap-2">
               {permissions(g)}
@@ -230,7 +313,6 @@ export function OAuthApplications() {
                   {t("settings.personalAccessTokens.expiresAt")} · {formatTimestamp(g.expires_at)}
                 </span>
               </div>
-              {actions(g)}
             </div>
           )}
         </div>
@@ -273,8 +355,8 @@ export function OAuthApplications() {
     void query.refetch();
   };
   return (
-    <SettingsSection
-      title={t("settings.oauth.apps")}
+    <AuthorizedApps
+      label={t("settings.oauth.apps")}
       actions={
         query.data?.items.length ? (
           <Button variant="outline" onClick={() => setRevoke("all")}>
@@ -283,41 +365,60 @@ export function OAuthApplications() {
         ) : null
       }
     >
-      {(query.isError || mutation.isError) && <p role="alert">{t("settings.oauth.failed")}</p>}
+      {query.isError && <p role="alert">{t("settings.oauth.failed")}</p>}
       {query.isPending
         ? t("common.loading")
         : query.data &&
           (query.data.enabled
-            ? renderTable(table, t("settings.oauth.empty"), "oauth-app", { label: t("settings.oauth.apps") })
+            ? renderTable(table, t("settings.oauth.empty"), "oauth-app", {
+                label: t("settings.oauth.apps"),
+                headerProps: ({ column }) => ({ className: column.id === "actions" ? "w-10" : undefined }),
+                wrapRow: ({ original }, row) => (
+                  <ContextMenu key={original.id} modal={false}>
+                    <RowContextMenuTrigger>{row}</RowContextMenuTrigger>
+                    <ContextMenuPortal>
+                      <ContextMenuContent
+                        onCloseAutoFocus={(event) => {
+                          if (returnTarget.current) event.preventDefault();
+                        }}
+                        onContextMenu={(event) => event.stopPropagation()}
+                      >
+                        {items(original, true)}
+                      </ContextMenuContent>
+                    </ContextMenuPortal>
+                  </ContextMenu>
+                ),
+              })
             : t("settings.oauth.disabled"))}
-      {editing && (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open) close();
-          }}
-          title={t("settings.oauth.edit")}
-          closeLabel={t("common.close")}
-        >
-          <GrantEditor grant={editing} close={close} />
-        </Dialog>
-      )}
+      {editing && <GrantEditor key={editing.id} grant={editing} close={close} restoreFocus={restoreFocus} />}
       <ConfirmDialog
+        onCloseAutoFocus={restoreFocus}
         open={!!revoke}
         title={
           revoke === "all"
             ? t("settings.oauth.revokeAll")
             : `${t("settings.personalAccessTokens.revokeAction")} · ${revoke?.client_name ?? ""}`
         }
-        message={t("settings.oauth.confirm")}
-        onCancel={() => setRevoke(undefined)}
-        onAccept={() => {
+        description={t("settings.oauth.confirm")}
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t("settings.personalAccessTokens.revokeAction")}
+        destructive
+        pending={mutation.isPending}
+        onOpenChange={(open) => {
+          if (!open && !mutation.isPending) {
+            mutation.reset();
+            setRevoke(undefined);
+          }
+        }}
+        onConfirm={() => {
           if (revoke && !mutation.isPending)
             mutation.mutate(
               revoke === "all" ? { action: "revoke_all" } : { action: "revoke", id: revoke.id },
             );
         }}
-      />
-    </SettingsSection>
+      >
+        {mutation.isError && <p role="alert">{t("settings.oauth.failed")}</p>}
+      </ConfirmDialog>
+    </AuthorizedApps>
   );
 }

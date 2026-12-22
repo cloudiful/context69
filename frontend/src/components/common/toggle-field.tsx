@@ -1,11 +1,7 @@
 import { Switch } from "@cloudiful/ui/controls";
 import { cn } from "@/lib/utils";
 
-import {
-  FIELD_ROW_GRID_CLASS,
-  FIELD_ROW_LABEL_CLASS,
-  type FieldLayout,
-} from "./form-field";
+import { FormField, type FieldLayout } from "./form-field";
 
 export function ToggleField({
   id,
@@ -46,15 +42,7 @@ export function ToggleField({
 
   if (layout === "row") {
     return (
-      <div className={cn(FIELD_ROW_GRID_CLASS, className)}>
-        <label htmlFor={id} className={FIELD_ROW_LABEL_CLASS}>
-          {label}
-        </label>
-        <div className="grid min-w-0 gap-1">
-          <div className="w-full max-w-md">{control}</div>
-          {helperText}
-        </div>
-      </div>
+      <FormField layout="row" className={className} label={label} htmlFor={id} helper={helper}>{control}</FormField>
     );
   }
 

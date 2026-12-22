@@ -6,7 +6,7 @@ import { Outlet, useBlocker, useLocation, useNavigate } from "react-router";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Button as LinkButton } from "@/components/ui/button";
 import { Badge, Button } from "@cloudiful/ui/controls";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SettingsLayout as SharedSettingsLayout } from "@cloudiful/ui/form";
 import { useAuthSession } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 
@@ -49,25 +49,9 @@ function SettingsLayoutContent() {
       data-testid="settings-page-scroll"
       className="grid min-w-0 content-start gap-2 pb-16"
     >
-      <div className="overflow-x-auto md:hidden">
-        <Tabs
-          value={location.pathname}
-          onValueChange={(value) => navigate(value)}
-          aria-label={t("nav.settings")}
-        >
-          <TabsList className="w-max">
-            {sections.map((section) => (
-              <TabsTrigger key={section.key} value={section.path} className="whitespace-nowrap">
-                {t(section.labelKey)}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-      </div>
-
-      <div className="grid min-w-0 gap-3 md:grid-cols-[11rem_minmax(0,1fr)]">
-        <nav aria-label={t("nav.settings")} className="hidden md:block">
-          <ul className="grid gap-0.5">
+      <SharedSettingsLayout navigation={
+        <nav aria-label={t("nav.settings")}>
+          <ul className="flex gap-0.5 @3xl:grid">
             {sections.map((section) => {
               const active = location.pathname === section.path;
               return (
@@ -93,7 +77,7 @@ function SettingsLayoutContent() {
             })}
           </ul>
         </nav>
-
+      }>
         <div className="grid min-w-0 content-start gap-3">
           {/*
             The navigation already names the settings page and the active
@@ -112,7 +96,7 @@ function SettingsLayoutContent() {
 
           <Outlet />
         </div>
-      </div>
+      </SharedSettingsLayout>
 
       <div className="fixed inset-x-0 bottom-0 z-30 flex justify-end border-t bg-background/95 px-4 py-2 backdrop-blur">
         <Button
