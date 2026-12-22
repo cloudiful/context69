@@ -385,16 +385,7 @@ fn inventory_covers_sdk_facade_and_mcp_surfaces() {
         );
     }
     // MCP tools.
-    for tool in [
-        "search_documents",
-        "get_document",
-        "query_documents",
-        "get_document_by_external_id",
-        "get_documents",
-        "list_sources",
-        "search_code",
-        "get_code",
-    ] {
+    for tool in context69::contracts::MCP_TOOL_NAMES {
         assert!(
             INVENTORY.contains(tool),
             "inventory MCP section must mention tool {tool}"

@@ -36,6 +36,7 @@ mod git_repository_files;
 mod git_webhook_ingress;
 mod git_webhook_registration;
 mod group_access;
+pub(crate) use group_access::group_action_allowed;
 mod group_library;
 mod group_library_settings;
 mod group_source_folders;

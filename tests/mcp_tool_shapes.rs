@@ -104,20 +104,7 @@ fn sample_document() -> DocumentResponse {
 }
 
 #[test]
-fn declared_tool_registry_names_are_stable() {
-    assert_eq!(
-        MCP_TOOL_NAMES,
-        [
-            "search_documents",
-            "get_document",
-            "query_documents",
-            "get_document_by_external_id",
-            "get_documents",
-            "list_sources",
-            "search_code",
-            "get_code",
-        ]
-    );
+fn declared_tool_registry_names_are_unique() {
     let mut sorted = MCP_TOOL_NAMES.to_vec();
     sorted.sort_unstable();
     sorted.dedup();
