@@ -23,14 +23,10 @@ const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
 
 fn main() {
-    let manifest_dir = PathBuf::from(
-        std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR is set by Cargo"),
-    );
-    let query_dir = manifest_dir.join(QUERY_DIR);
     // The directory entry catches added and removed query files as well.
-    println!("cargo:rerun-if-changed={}", query_dir.display());
+    println!("cargo:rerun-if-changed={QUERY_DIR}");
     let mut query_files = Vec::new();
-    collect_sql_files(&query_dir, &mut query_files);
+    collect_sql_files(Path::new(QUERY_DIR), &mut query_files);
     query_files.sort();
 
     let mut stamp = FNV_OFFSET;
@@ -44,10 +40,9 @@ fn main() {
     // The generated offline metadata is a second compiler input: a restored or
     // regenerated cache changes the macro expansion without any Rust or `.sql`
     // edit, so it must invalidate both Cargo and content-addressed caches.
-    let cache_dir = manifest_dir.join(SQLX_CACHE_DIR);
-    println!("cargo:rerun-if-changed={}", cache_dir.display());
+    println!("cargo:rerun-if-changed={SQLX_CACHE_DIR}");
     let mut cache_files = Vec::new();
-    collect_query_cache_files(&cache_dir, &mut cache_files);
+    collect_query_cache_files(Path::new(SQLX_CACHE_DIR), &mut cache_files);
     cache_files.sort();
     for path in &cache_files {
         println!("cargo:rerun-if-changed={}", path.display());
