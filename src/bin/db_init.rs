@@ -1,13 +1,11 @@
 use anyhow::Result;
 use context69::config::{DATABASE_URL_ENV_VAR, load_app_db_url};
+use context69::db::MIGRATOR;
 use context69_db_schema::LIBRARY_SCHEMA;
 use db_init::{
     DatabaseUrlSource, DbInitOptions, init_database_with_hook, load_dotenv_if_exists,
     resolve_database_url,
 };
-use sqlx::migrate::Migrator;
-
-static MIGRATOR: Migrator = sqlx::migrate!();
 
 #[tokio::main]
 async fn main() {
