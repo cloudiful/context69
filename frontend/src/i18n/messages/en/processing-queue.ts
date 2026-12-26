@@ -104,8 +104,10 @@ export const processingQueue = {
   loadFailed: "Failed to load the processing queue",
   // Retry acts on the whole task: the endpoint requeues every retryable item
   // of the parent, so no label may promise a per-file effect.
-  retryTaskScope: "Retry failed items",
-  retryAccepted: "Queued again",
+  retryTaskScope: "Retry failed items in this task",
+  retryAccepted: "Requeued items: {count}",
+  retryBlocked: "Another task is already processing these files. Wait for it to finish before retrying.",
+  otherTaskStatus: "Other task: {status}",
   retryFailed: "Failed to retry the task",
   resumeHint: "Requeues this task's unfinished items; the task keeps its history.",
   resumeAccepted: "Task resumed",
@@ -189,6 +191,7 @@ export const processingQueue = {
     not_found: "not found",
     ineligible_status: "not eligible",
     nothing_to_retry: "nothing to retry",
+    file_already_active: "another task is already processing the file",
     nothing_to_rerun: "nothing to rerun",
     active_source_busy: "source already in progress",
     internal_error: "failed",

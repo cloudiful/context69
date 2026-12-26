@@ -5180,7 +5180,7 @@ export interface components {
          * @description Machine-readable, non-sensitive reason attached to a skipped or failed id.
          * @enum {string}
          */
-        TaskBatchRetryReason: "not_found" | "ineligible_status" | "nothing_to_retry" | "internal_error";
+        TaskBatchRetryReason: "not_found" | "ineligible_status" | "nothing_to_retry" | "file_already_active" | "internal_error";
         /**
          * @description One bounded batch recovery request (issue 1138 P2).
          *
@@ -5377,6 +5377,7 @@ export interface components {
             total_chunks?: number | null;
         };
         TaskItemResponse: {
+            active_file_status?: components["schemas"]["TaskItemStatus"] | null;
             /** Format: int32 */
             attempt_count: number;
             /** Format: date-time */

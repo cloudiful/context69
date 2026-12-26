@@ -115,6 +115,10 @@ pub(super) fn task_item_response(item: StoredTaskItem) -> TaskItemResponse {
         item_id: item.id,
         ordinal: item.ordinal,
         status: parse_item_status(&item.status).unwrap_or(TaskItemStatus::Failed),
+        active_file_status: item
+            .active_file_status
+            .as_deref()
+            .and_then(|status| parse_item_status(status).ok()),
         resource_id: item.resource_id,
         file_id: item.file_id,
         stage: item.stage,

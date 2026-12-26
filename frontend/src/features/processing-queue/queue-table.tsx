@@ -26,9 +26,14 @@ import {
 } from "./queue-helpers";
 import type { QueueScope } from "./queue-updates";
 import { useElapsedNow } from "./use-elapsed";
+import { useRetryBlocked } from "./use-task-items";
 
 const TIME_SORT_FIELDS: readonly TaskSortBy[] = ["created_at", "updated_at"];
 const QueueActionsContext = createContext<(task: TaskResponse) => ReactNode>(() => null);
+
+function RetryMenuItem({ task, children }: { task: TaskResponse; children: ReactNode }) {
+  return useRetryBlocked(task) ? null : children;
+}
 
 function QueueActionsCell({ row }: CellContext<typeof dataTableFeatures, TaskResponse, unknown>) {
   return useContext(QueueActionsContext)(row.original);
@@ -97,7 +102,11 @@ export function QueueTable({ items, loading, failed, scope, expanded, isActing, 
       <Item disabled={acting} onSelect={() => onRestore(task)}>{t("processingQueue.restore")}</Item>
       <Item data-variant="destructive" disabled={acting} onSelect={() => onDelete(task)}>{t("processingQueue.deletePermanently")}</Item>
     </> : <>
-      {action === "retry" && isRecoverableTask(task) ? <Item disabled={acting} onSelect={() => onRecover(task)}>{t("processingQueue.retryTaskScope")}</Item> : null}
+      {action === "retry" && isRecoverableTask(task) ? (
+        <RetryMenuItem task={task}>
+          <Item disabled={acting} onSelect={() => onRecover(task)}>{t("processingQueue.retryTaskScope")}</Item>
+        </RetryMenuItem>
+      ) : null}
       {action === "resume" && isRecoverableTask(task) ? <Item disabled={acting} onSelect={() => onRecover(task)}>{t("processingQueue.continue")}</Item> : null}
       {canPauseTask(task) ? <Item disabled={acting} onSelect={() => onRecover(task)}>{t("processingQueue.pauseTask")}</Item> : null}
       {canResumeTask(task) ? <Item disabled={acting} onSelect={() => onRecover(task)}>{t("processingQueue.resumePaused")}</Item> : null}

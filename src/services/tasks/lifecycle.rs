@@ -217,7 +217,6 @@ impl TaskService {
         if item_ids.is_empty() {
             return Err(DomainError::invalid_argument("task has no failed items to retry").into());
         }
-        self.db.recompute_task(task_id).await?;
         self.notify_dispatch();
         Ok(TaskRetryResponse {
             task: TaskRef {

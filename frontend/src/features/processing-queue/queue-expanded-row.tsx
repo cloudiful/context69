@@ -13,7 +13,7 @@ import { formatTimestamp } from "@/lib/format";
 import { QueueDiagnosePanel } from "./queue-diagnose-panel";
 import { QueueItemProgress } from "./queue-item-progress";
 import { QueueTimingCell } from "./queue-timing";
-import { taskItemStatusLabel, useTaskItems, itemStatuses } from "./use-task-items";
+import { taskItemStatusLabel, useTaskItems, itemStatuses, otherTaskStatus, useRetryBlocked } from "./use-task-items";
 
 const ALL_ITEMS = "__all__";
 
@@ -66,9 +66,10 @@ export function QueueExpandedRow({
 }) {
   const { t } = useTranslation();
   const [diagnoseOpen, setDiagnoseOpen] = useState(false);
-  const items = useTaskItems({ taskId: task.task_id, active, parentUpdatedAt: task.updated_at });
-  const retryAvailable = task.status === "failed";
-  const hasErrors = items.items.some((item) => Boolean(item.error_message));
+  const items = useTaskItems({ taskId: task.task_id, active, parentUpdatedAt: task.updated_at, failedCount: task.progress.failed });
+  const blocked = useRetryBlocked(task);
+  const retryAvailable = task.status === "failed" && !task.deleted_at && !blocked;
+  const hasErrors = items.items.some((item) => item.error_message && !otherTaskStatus(item));
   const columns = useMemo<ColumnDef<typeof dataTableFeatures, TaskItemResponse>[]>(() => [
     {
       id: "file",
@@ -93,27 +94,37 @@ export function QueueExpandedRow({
     {
       accessorKey: "status",
       header: t("processingQueue.status"),
-      cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <StatusBadge tone={itemStatusTone(row.original.status)}>
-            {taskItemStatusLabel(t, row.original.status)}
-          </StatusBadge>
-          {row.original.waiting_reason
-            ? (
-                <span className="text-xs text-muted-foreground">
-                  {t(`processingQueue.waitingReasons.${row.original.waiting_reason}`, {
-                    defaultValue: row.original.waiting_reason,
-                  })}
-                </span>
-              )
-            : null}
-        </div>
-      ),
+      cell: ({ row }) => {
+        const otherStatus = otherTaskStatus(row.original);
+        if (otherStatus) {
+          return (
+            <StatusBadge tone={itemStatusTone(otherStatus)}>
+              {t("processingQueue.otherTaskStatus", { status: taskItemStatusLabel(t, otherStatus) })}
+            </StatusBadge>
+          );
+        }
+        return (
+          <div className="flex items-center gap-2">
+            <StatusBadge tone={itemStatusTone(row.original.status)}>
+              {taskItemStatusLabel(t, row.original.status)}
+            </StatusBadge>
+            {row.original.waiting_reason
+              ? (
+                  <span className="text-xs text-muted-foreground">
+                    {t(`processingQueue.waitingReasons.${row.original.waiting_reason}`, {
+                      defaultValue: row.original.waiting_reason,
+                    })}
+                  </span>
+                )
+              : null}
+          </div>
+        );
+      },
     },
     {
       id: "progress",
       header: t("processingQueue.progress"),
-      cell: ({ row }) => <QueueItemProgress progress={row.original.progress} />,
+      cell: ({ row }) => otherTaskStatus(row.original) ? null : <QueueItemProgress progress={row.original.progress} />,
     },
     {
       id: "elapsed",
@@ -148,27 +159,11 @@ export function QueueExpandedRow({
       header: t("processingQueue.error"),
       cell: ({ row }) => (
         <p className="max-w-md whitespace-normal break-words text-xs text-destructive">
-          {row.original.error_message}
+          {otherTaskStatus(row.original) ? null : row.original.error_message}
         </p>
       ),
     } satisfies ColumnDef<typeof dataTableFeatures, TaskItemResponse>] : []),
-    ...(retryAvailable ? [{
-      id: "actions",
-      header: t("processingQueue.actions"),
-      cell: () => (
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={isActing}
-          title={t("processingQueue.retryTaskScope")}
-          onClick={() => onRetry(task)}
-        >
-          <RotateCcw aria-hidden="true" />
-          {t("processingQueue.retryTaskScope")}
-        </Button>
-      ),
-    } satisfies ColumnDef<typeof dataTableFeatures, TaskItemResponse>] : []),
-  ], [t, hasErrors, retryAvailable, isActing, onRetry, task]);
+  ], [t, hasErrors]);
   const table = useTable({
     features: dataTableFeatures,
     data: items.items,
@@ -202,9 +197,17 @@ export function QueueExpandedRow({
             {t("processingQueue.itemsCount", { shown: items.items.length, total: task.progress.total })}
           </span>
         </div>
-        <Button type="button" variant="ghost" onClick={() => setDiagnoseOpen((open) => !open)}>
-          {diagnoseOpen ? t("processingQueue.diagnose.hide") : t("processingQueue.diagnose.action")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {retryAvailable ? (
+            <Button type="button" variant="outline" disabled={isActing || items.loading} onClick={() => onRetry(task)}>
+              <RotateCcw aria-hidden="true" />
+              {t("processingQueue.retryTaskScope")}
+            </Button>
+          ) : null}
+          <Button type="button" variant="ghost" onClick={() => setDiagnoseOpen((open) => !open)}>
+            {diagnoseOpen ? t("processingQueue.diagnose.hide") : t("processingQueue.diagnose.action")}
+          </Button>
+        </div>
       </div>
 
       {diagnoseOpen

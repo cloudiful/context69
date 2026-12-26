@@ -232,6 +232,7 @@ pub struct TaskItemResponse {
     pub item_id: Uuid,
     pub ordinal: i32,
     pub status: TaskItemStatus,
+    pub active_file_status: Option<TaskItemStatus>,
     pub resource_id: Option<String>,
     pub file_id: Option<Uuid>,
     pub stage: Option<String>,
@@ -793,6 +794,7 @@ pub enum TaskBatchRetryReason {
     IneligibleStatus,
     /// Nothing was left to reopen for this task's current items.
     NothingToRetry,
+    FileAlreadyActive,
     /// An unexpected internal failure while recovering this id.
     InternalError,
 }
@@ -803,6 +805,7 @@ impl TaskBatchRetryReason {
             Self::NotFound => "not_found",
             Self::IneligibleStatus => "ineligible_status",
             Self::NothingToRetry => "nothing_to_retry",
+            Self::FileAlreadyActive => "file_already_active",
             Self::InternalError => "internal_error",
         }
     }

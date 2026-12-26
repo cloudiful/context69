@@ -958,14 +958,22 @@ impl Database {
             .await?
             .ok_or_else(|| crate::domain_errors::DomainError::not_found("task not found"))?;
         claim_failed_item_file_slots(&mut tx, task.group_id, task_id).await?;
-        let retried = sqlx::query_file_as!(
-            RequeuedItem,
-            "src/sql/db/tasks/retry_items.sql",
-            task_id,
-            user_id
-        )
-        .fetch_all(&mut *tx)
-        .await?;
+        let retried = sqlx::query_file!("src/sql/db/tasks/retry_items.sql", task_id, user_id)
+            .fetch_all(&mut *tx)
+            .await?
+            .into_iter()
+            .map(|row| {
+                let id = row.id.ok_or_else(|| {
+                    crate::domain_errors::DomainError::conflict(
+                        "Cannot retry: the files for the failed items are already queued, running or waiting in other items.",
+                    )
+                })?;
+                Ok(RequeuedItem {
+                    id,
+                    execution_task_id: row.execution_task_id,
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
         if !retried.is_empty() {
             // A requeued row without an execution segment stays unclaimable:
             // the claim path leaves an item the library does not execute

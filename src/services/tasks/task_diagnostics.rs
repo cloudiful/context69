@@ -190,6 +190,7 @@ mod tests {
             task_id: Uuid::new_v4(),
             ordinal,
             status: "queued".to_string(),
+            active_file_status: None,
             resource_id: None,
             file_id: None,
             stage: Some("processing".to_string()),
