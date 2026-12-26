@@ -243,6 +243,7 @@ export function ProcessingQueuePage() {
         loading={queue.loading}
         scope={queue.scope}
         expanded={queue.expanded}
+        focusedId={queue.focusedTaskError ? undefined : queue.focusedTask?.task_id}
         isActing={queue.isActing}
         isSelected={queue.isSelected}
         selectionDisabled={queue.selectionBusy}

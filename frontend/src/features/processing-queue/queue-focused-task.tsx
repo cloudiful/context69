@@ -161,6 +161,7 @@ export function QueueFocusedTask({
             : (
                 <TimingNow value={elapsedNow}>
                   <QueueExpandedRow
+                    key={task.task_id}
                     task={task}
                     active={isActiveTask(task)}
                     isActing={isActing(task)}
