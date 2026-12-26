@@ -20,6 +20,18 @@ WITH RECURSIVE inherited_groups AS (
                 AND inherited_groups.role_rank >= 2
           )
       )
+), blocked AS (
+    SELECT item.id
+    FROM context69.task_items item
+    JOIN allowed ON allowed.id = item.task_id
+    WHERE item.status = 'failed'
+      AND EXISTS (
+          SELECT 1
+          FROM context69.task_items active
+          WHERE active.file_id = item.file_id
+            AND active.id <> item.id
+            AND active.status IN ('queued', 'running', 'waiting')
+      )
 ), retried AS (
     UPDATE context69.task_items item
     SET payload = (CASE
@@ -51,16 +63,11 @@ WITH RECURSIVE inherited_groups AS (
       AND item.status = 'failed'
       -- Never requeue a file that already has an active item elsewhere; the
       -- file stays with its current processing slot.
-      AND (
-          item.file_id IS NULL
-          OR NOT EXISTS (
-              SELECT 1
-              FROM context69.task_items active
-              WHERE active.file_id = item.file_id
-                AND active.id <> item.id
-                AND active.status IN ('queued', 'running', 'waiting')
-          )
-      )
+      AND NOT EXISTS (SELECT 1 FROM blocked WHERE blocked.id = item.id)
     RETURNING item.id, item.execution_task_id
 )
-SELECT id, execution_task_id FROM retried ORDER BY id
+SELECT id, execution_task_id FROM retried
+UNION ALL
+SELECT NULL::uuid, NULL::uuid
+WHERE NOT EXISTS (SELECT 1 FROM retried) AND EXISTS (SELECT 1 FROM blocked)
+ORDER BY id

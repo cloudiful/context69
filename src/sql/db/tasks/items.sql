@@ -84,7 +84,20 @@ SELECT item.id,
                THEN item.payload -> 'pipeline_progress'
            ELSE NULL
        END AS pipeline_progress,
-       item.payload -> 'pipeline_stage_history' AS stage_history
+       item.payload -> 'pipeline_stage_history' AS stage_history,
+       CASE WHEN item.status = 'failed' AND item.file_id IS NOT NULL THEN (
+           SELECT active.status
+           FROM context69.task_items active
+           JOIN context69.tasks sibling ON sibling.id = active.task_id
+           JOIN context69.tasks parent ON parent.id = item.task_id
+           WHERE active.file_id = item.file_id
+             AND active.id <> item.id
+             AND active.status IN ('queued', 'running', 'waiting')
+             AND sibling.group_id = parent.group_id
+             AND parent.group_id = file.group_id
+           ORDER BY CASE active.status WHEN 'running' THEN 0 WHEN 'queued' THEN 1 ELSE 2 END
+           LIMIT 1
+       ) END AS active_file_status
 FROM context69.task_items item
 LEFT JOIN context69.library_files file ON file.id = item.file_id
 -- The document a file produced is recorded per section, so a plain join would

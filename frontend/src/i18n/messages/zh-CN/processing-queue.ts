@@ -104,8 +104,10 @@ export const processingQueue = {
   loadFailed: "加载处理队列失败",
   // 重试作用于整个任务：接口会重新排队父任务下所有可重试的任务项，
   // 因此文案不能承诺"仅重试单个文件"。
-  retryTaskScope: "重试失败项",
-  retryAccepted: "已重新排队",
+  retryTaskScope: "重试本任务的失败项",
+  retryAccepted: "已重新排队 {count} 项",
+  retryBlocked: "其他任务正在处理相同文件，请等待处理结束后再重试。",
+  otherTaskStatus: "其他任务：{status}",
   retryFailed: "重试任务失败",
   resumeHint: "重新排队此任务的未完成项，任务历史会保留。",
   resumeAccepted: "任务已恢复",
@@ -185,6 +187,7 @@ export const processingQueue = {
     not_found: "不存在",
     ineligible_status: "不适用",
     nothing_to_retry: "没有可重试项",
+    file_already_active: "其他任务正在处理相同文件",
     nothing_to_rerun: "没有可重跑的源",
     active_source_busy: "源正在处理中",
     internal_error: "失败",

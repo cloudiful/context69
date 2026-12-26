@@ -189,7 +189,20 @@ impl TaskService {
             ));
         }
         let item_ids = match task.status.as_str() {
-            "failed" => self.db.retry_task_items(task_id, user_id).await?,
+            "failed" => match self.db.retry_task_items(task_id, user_id).await {
+                Err(error)
+                    if matches!(
+                        crate::domain_errors::find_domain_error(&error),
+                        Some(DomainError::Conflict(_))
+                    ) =>
+                {
+                    return Ok(batch_retry_skipped(
+                        task_id,
+                        TaskBatchRetryReason::FileAlreadyActive,
+                    ));
+                }
+                result => result?,
+            },
             "cancelled" => {
                 self.db
                     .resume_cancelled_task_items(task_id, user_id)

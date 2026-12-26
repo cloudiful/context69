@@ -1,9 +1,9 @@
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient, type QueryFilters } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { apiClient } from "@/services/api";
+import { ApiError, apiClient } from "@/services/api";
 import type {
   SortDirection,
   TaskBatchLifecycleResponse,
@@ -39,7 +39,7 @@ import {
 } from "./queue-helpers";
 import { applyTaskPatches, type QueueScope } from "./queue-updates";
 import { useQueueLive } from "./use-queue-live";
-import { TASK_ITEMS_REFRESH_MS } from "./use-task-items";
+import { TASK_ITEMS_REFRESH_MS, setRetryBlocked, taskItemsKey, useRetryBlocks } from "./use-task-items";
 
 const DEFAULT_PAGE_SIZE = 25;
 /**
@@ -319,7 +319,7 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
     retry: false,
     refetchInterval: (query) => {
       const task = query.state.data;
-      return task && isActiveTask(task) ? FOCUSED_TASK_REFRESH_MS : false;
+      return query.state.isInvalidated || (task && isActiveTask(task)) ? FOCUSED_TASK_REFRESH_MS : false;
     },
     refetchIntervalInBackground: false,
   });
@@ -424,6 +424,7 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
     },
     retry: false,
     placeholderData: keepPreviousData,
+    refetchInterval: ({ state }) => state.isInvalidated ? TASK_ITEMS_REFRESH_MS : false,
   });
 
   const data = listQuery.data;
@@ -537,10 +538,19 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
     [selection.ids, selectionStatuses],
   );
 
-  const bulkActionOptions = useMemo(
-    () => queueBulkActionOptions(t, selectedStatuses, scope.view),
-    [scope.view, selectedStatuses, t],
-  );
+  const blockedIds = useRetryBlocks(items, selection.ids);
+  const blocked = useMemo(() => new Set(blockedIds), [blockedIds]);
+  const retryIds = useMemo(() => selection.ids.filter((id) =>
+    selectionStatuses[id] !== "failed" || !blocked.has(id),
+  ), [blocked, selection.ids, selectionStatuses]);
+
+  const bulkActionOptions = useMemo(() => {
+    const options = queueBulkActionOptions(t, selectedStatuses, scope.view);
+    if (retryIds.length === selection.ids.length) return options;
+    const eligible = retryIds.map((id) => selectionStatuses[id]).filter((status) => status !== undefined);
+    const retry = queueBulkActionOptions(t, eligible, scope.view).filter((option) => option.action === "retry");
+    return options.flatMap((option) => option.action === "retry" ? retry : [option]);
+  }, [retryIds, scope.view, selectedStatuses, selection.ids.length, selectionStatuses, t]);
 
   const bulkActions = useMemo(
     () => bulkActionOptions.map((option) => option.action),
@@ -631,8 +641,9 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
   }, [updateScope]);
 
   const isActing = useCallback(
-    (task: TaskResponse) => actionIds.includes(task.task_id),
-    [actionIds],
+    (task: TaskResponse) => actionIds.includes(task.task_id)
+      || (bulkAction === "retry" && selection.ids.includes(task.task_id)),
+    [actionIds, bulkAction, selection.ids],
   );
 
   const beginAction = useCallback((taskId: string) => {
@@ -642,30 +653,43 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
     setActionIds((current) => current.filter((id) => id !== taskId));
   }, []);
 
+  const refreshRecovery = useCallback(async (taskIds: ReadonlySet<string>) => {
+    const filters: QueryFilters = {
+      queryKey: ["tasks"],
+      predicate: ({ queryKey: [, kind, id] }) =>
+        kind === "list" || kind === taskItemsKey[1] ||
+        ((kind === "detail" || kind === "diagnose") && typeof id === "string" && taskIds.has(id)),
+    };
+    await queryClient.cancelQueries(filters);
+    await queryClient.invalidateQueries(filters);
+  }, [queryClient]);
+
   const runTaskAction = useCallback(async (
     task: TaskResponse,
     mutate: () => Promise<unknown>,
     successKey: string,
     failureKey: string,
-    options: { clearStatusOnSuccess?: boolean; viewTarget?: string | null } = {},
+    options: { recovery?: boolean; viewTarget?: string | null } = {},
   ) => {
     beginAction(task.task_id);
     try {
-      await mutate();
+      const result = await mutate();
       // The focused detail is authoritative per task: a successful mutation
       // refreshes exactly this id alongside the list, so the card cannot keep
       // offering the action the server has just accepted.
-      refetchFocusedTask(task.task_id);
-      if (options.clearStatusOnSuccess && scopeRef.current.status !== null) {
-        setScope((current) => ({ ...current, status: null, page: 1 }));
+      if (options.recovery) {
+        if (scopeRef.current.status === task.status) {
+          setScope((current) => ({ ...current, status: null, page: 1 }));
+        }
       } else {
+        refetchFocusedTask(task.task_id);
         reload();
       }
       // The accepted action target is the original task unless the mutation
       // created one: a source reprocess links to the child, a deletion has
       // nothing left to open.
       const target = options.viewTarget === undefined ? task.task_id : options.viewTarget;
-      toast.success(t(successKey), {
+      toast.success(t(successKey, typeof result === "number" ? { count: result } : {}), {
         description: task.task_id,
         duration: 2500,
         action: target
@@ -676,14 +700,22 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
           : undefined,
       });
     } catch (error) {
-      toast.error(t("common.error"), {
-        description: error instanceof Error ? error.message : t(failureKey),
+      const retryError = options.recovery && task.status === "failed" && error instanceof ApiError;
+      if (retryError && error.status === 409) setRetryBlocked(queryClient, [task.task_id], true);
+      const description = retryError && error.status === 409
+        ? t("processingQueue.retryBlocked")
+        : retryError && error.status === 400 && error.message === "task has no failed items to retry"
+          ? t("processingQueue.bulkReasons.nothing_to_retry")
+          : error instanceof Error ? error.message : t(failureKey);
+      toast.error(t(options.recovery ? failureKey : "common.error"), {
+        description,
         duration: 5000,
       });
     } finally {
+      if (options.recovery) await refreshRecovery(new Set([task.task_id]));
       endAction(task.task_id);
     }
-  }, [beginAction, endAction, refetchFocusedTask, reload, t]);
+  }, [beginAction, endAction, queryClient, refetchFocusedTask, refreshRecovery, reload, t]);
 
   const pauseTask = useCallback((task: TaskResponse) => {
     if (!ACTIVE_STATUSES.includes(task.status) || (task.pause_state ?? "unpaused") !== "unpaused" || actionIds.includes(task.task_id)) {
@@ -718,20 +750,22 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
       }
       return;
     }
-    if (!isRecoverableTask(task) || actionIds.includes(task.task_id)) {
+    if (!isRecoverableTask(task) || isActing(task) || (task.status === "failed" && blocked.has(task.task_id))) {
       return;
     }
     const resumed = task.status === "cancelled";
     void runTaskAction(
       task,
-      () => (resumed ? apiClient.rerunTask(task.task_id) : apiClient.retryTask(task.task_id)),
+      () => resumed
+        ? apiClient.rerunTask(task.task_id)
+        : apiClient.retryTask(task.task_id).then((result) => result.retried_items),
       resumed ? "processingQueue.resumeAccepted" : "processingQueue.retryAccepted",
       resumed ? "processingQueue.resumeFailed" : "processingQueue.retryFailed",
       // A resumed task leaves its terminal status, so a narrowing status filter
       // would hide the row the user just recovered.
-      { clearStatusOnSuccess: resumed },
+      { recovery: true },
     );
-  }, [actionIds, pauseTask, resumeTask, runTaskAction]);
+  }, [blocked, isActing, pauseTask, resumeTask, runTaskAction]);
 
   /**
    * Reprocess a succeeded task from its current source. The server creates a
@@ -1008,7 +1042,7 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
     if (bulkAction || bulkRunningRef.current) {
       return;
     }
-    const targets = captureQueueBulkTargets(selection.ids, selectionStatuses, action, subjects)
+    const targets = captureQueueBulkTargets(action === "retry" ? retryIds : selection.ids, selectionStatuses, action, subjects)
       .filter((target) => isQueueBulkActionApplicable(action, target.status));
     if (targets.length === 0) {
       return;
@@ -1024,9 +1058,14 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
         // server retries failed and resumes cancelled items in place.
         ? await runQueueBatchRetry(
             targets,
-            (taskIds) => apiClient.batchRetryTasks([...taskIds]),
+            async (taskIds) => {
+              const response = await apiClient.batchRetryTasks([...taskIds]);
+              const conflicts = response.results.filter((item) => item.reason === "file_already_active");
+              setRetryBlocked(queryClient, conflicts.map((item) => item.task_id), true);
+              return response;
+            },
             onProgress,
-          )
+          ).finally(() => refreshRecovery(new Set(targets.map((target) => target.taskId))))
         : action === "rerun"
           // The same bounded batch call, but for the succeeded parents that
           // own a rerunnable source; every other id is reported per item.
@@ -1066,10 +1105,12 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
       // Only the focused id's own detail is refreshed when the batch accepted
       // it; other accepted ids have no active detail observer and issue nothing.
       const focusedTaskId = focusedTaskIdRef.current;
-      if (focusedTaskId && handled.has(focusedTaskId)) {
-        refetchFocusedTask(focusedTaskId);
+      if (action !== "retry") {
+        if (focusedTaskId && handled.has(focusedTaskId)) {
+          refetchFocusedTask(focusedTaskId);
+        }
+        reload();
       }
-      reload();
       // The toast is brief and offers the persistent report dialog instead of
       // joining per-id reasons into one long description. The action closes
       // over the exact report object of this operation, so a toast from an
@@ -1102,7 +1143,7 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
       setBulkAction(null);
       setBulkProgress(null);
     }
-  }, [bulkAction, reload, selection.ids, selectionStatuses, subjects, submitLifecycleBulk, refetchFocusedTask, t]);
+  }, [bulkAction, queryClient, reload, retryIds, selection.ids, selectionStatuses, subjects, submitLifecycleBulk, refetchFocusedTask, refreshRecovery, t]);
 
   const requestBulkAction = useCallback((action: QueueBulkAction) => {
     if (bulkAction || selection.ids.length === 0) {
@@ -1110,9 +1151,7 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
     }
     // The confirmation states the eligible count, not a total that includes
     // selected rows this action cannot touch.
-    const count = captureQueueBulkTargets(selection.ids, selectionStatuses, action)
-      .filter((target) => isQueueBulkActionApplicable(action, target.status))
-      .length;
+    const count = bulkActionOptions.find((option) => option.action === action)?.eligible ?? 0;
     if (count === 0) {
       return;
     }
@@ -1129,7 +1168,7 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
         void runBulkAction(action);
       },
     });
-  }, [bulkAction, runBulkAction, selection.ids, selectionStatuses, t]);
+  }, [bulkAction, bulkActionOptions, runBulkAction, selection.ids, t]);
 
   const toggleExpanded = useCallback((taskId: string) => {
     setExpanded((current) => {

@@ -77,6 +77,7 @@ pub struct StoredTaskItem {
     pub task_id: Uuid,
     pub ordinal: i32,
     pub status: String,
+    pub active_file_status: Option<String>,
     pub resource_id: Option<String>,
     pub file_id: Option<Uuid>,
     pub stage: Option<String>,
