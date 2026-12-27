@@ -95,15 +95,39 @@ pub(crate) fn docling_client_for_root(
     DoclingClient::with_timeout(endpoint_base_url, request_timeout)
 }
 
+impl IngestSection {
+    pub(crate) fn has_indexable_body(mut text: &str) -> bool {
+        while let Some((before, rest)) = text.split_once("<!--") {
+            if crate::normalize::is_meaningful_text(before) {
+                return true;
+            }
+            let Some((comment, after)) = rest.split_once("-->") else {
+                return crate::normalize::is_meaningful_text(rest);
+            };
+            if !comment.trim().eq_ignore_ascii_case("image")
+                && crate::normalize::is_meaningful_text(comment)
+            {
+                return true;
+            }
+            text = after;
+        }
+        crate::normalize::is_meaningful_text(text)
+    }
+}
+
 pub(crate) fn sections_from_converted_document(
     file: &crate::domain::LibraryFileRecord,
     converted: ConvertedDocument,
 ) -> IngestResult<Vec<IngestSection>> {
     let text = converted
         .markdown
-        .or(converted.text)
+        .filter(|text| IngestSection::has_indexable_body(text))
+        .or_else(|| {
+            converted
+                .text
+                .filter(|text| IngestSection::has_indexable_body(text))
+        })
         .or_else(|| converted.json.as_ref().and_then(xlsx::extract_json_text))
-        .filter(|value| !value.trim().is_empty())
         .unwrap_or_default();
     let text = limit_docling_text(text)?;
     let title = file

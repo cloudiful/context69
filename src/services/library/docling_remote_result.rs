@@ -161,6 +161,18 @@ impl LibraryService {
                 ));
             }
         };
+        if !sections
+            .iter()
+            .any(|section| super::IngestSection::has_indexable_body(&section.body_text))
+        {
+            return Err(task_failure(
+                "parsing",
+                crate::domain_errors::DomainError::invalid_argument(
+                    "Docling extracted no indexable text; check the source and conversion settings before retrying",
+                ),
+                false,
+            ));
+        }
         serde_json::to_value(sections).map_err(|error| task_failure("parsing", error, false))
     }
 }

@@ -350,6 +350,19 @@ pub(super) async fn resolved_section_payload(
     Ok(Some(sections))
 }
 
+pub(super) fn unusable_conversion(sections: &Value) -> bool {
+    sections.as_array().is_some_and(|sections| {
+        sections.iter().all(|section| {
+            section
+                .get("body_text")
+                .and_then(Value::as_str)
+                .is_some_and(|body| {
+                    !crate::services::library::IngestSection::has_indexable_body(body)
+                })
+        })
+    })
+}
+
 pub(super) async fn save_payload(
     db: &Database,
     item: &mut crate::db::ClaimedItem,

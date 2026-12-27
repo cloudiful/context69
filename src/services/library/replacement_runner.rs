@@ -300,7 +300,10 @@ async fn run_atomic(
 /// The internal consistency of one request, before any database access.
 fn validate_request(request: &ReplacementRunRequest) -> Result<()> {
     if request.sections.is_empty() {
-        bail!("a replacement requires at least one section");
+        return Err(crate::domain_errors::DomainError::invalid_argument(
+            "a replacement requires at least one section; check the source extraction",
+        )
+        .into());
     }
     let mut keys = BTreeSet::new();
     for section in &request.sections {
@@ -533,10 +536,12 @@ async fn prepare_plan(
             );
         }
     }
-    ensure!(
-        !staged_point_ids.is_empty(),
-        "the replacement staged set is empty"
-    );
+    if staged_point_ids.is_empty() {
+        return Err(crate::domain_errors::DomainError::invalid_argument(
+            "replacement produced no indexable chunks; check the extracted text and chunking settings before retrying",
+        )
+        .into());
+    }
 
     // The anticipated retired set uses the same definition as the switch: the
     // document's own chunks plus every stored translation whose version does
