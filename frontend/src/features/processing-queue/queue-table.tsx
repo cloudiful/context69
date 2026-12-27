@@ -46,6 +46,7 @@ export interface QueueTableProps {
   failed: boolean;
   scope: QueueScope;
   expanded: Record<string, boolean>;
+  focusedId?: string;
   isActing: (task: TaskResponse) => boolean;
   isSelected: (taskId: string) => boolean;
   selectionDisabled: boolean;
@@ -88,7 +89,7 @@ function primaryAction(task: TaskResponse): "cancel" | "retry" | "resume" | "tra
   return null;
 }
 
-export function QueueTable({ items, loading, failed, scope, expanded, isActing, isSelected, selectionDisabled,
+export function QueueTable({ items, loading, failed, scope, expanded, focusedId, isActing, isSelected, selectionDisabled,
   filtersDisabled, onToggleSelect, onTogglePageSelection, onToggleExpand, onSort, onStatusFilter,
   onKindFilter, onStageFilter, onWaitingReasonFilter, onDependencyFilter, onRecover, onRerun,
   onCancel, onTrash, onRestore, onDelete }: QueueTableProps) {
@@ -102,7 +103,7 @@ export function QueueTable({ items, loading, failed, scope, expanded, isActing, 
       <Item disabled={acting} onSelect={() => onRestore(task)}>{t("processingQueue.restore")}</Item>
       <Item data-variant="destructive" disabled={acting} onSelect={() => onDelete(task)}>{t("processingQueue.deletePermanently")}</Item>
     </> : <>
-      {action === "retry" && isRecoverableTask(task) ? (
+      {action === "retry" && isRecoverableTask(task) && !expanded[task.task_id] && focusedId !== task.task_id ? (
         <RetryMenuItem task={task}>
           <Item disabled={acting} onSelect={() => onRecover(task)}>{t("processingQueue.retryTaskScope")}</Item>
         </RetryMenuItem>
@@ -241,7 +242,7 @@ export function QueueTable({ items, loading, failed, scope, expanded, isActing, 
     { id: "actions", header: "", cell: QueueActionsCell },
   );
   const table = useTable({ features: dataTableFeatures, data: items, columns, getRowId: (task) => task.task_id });
-  return <TimingNow value={elapsedNow}><QueueActionsContext value={renderActions}><div className="min-w-0 bg-card" data-testid="processing-queue-table">{renderTable(table, failed ? null : emptyLabel, "queue-task-row", {
+  return <TimingNow value={elapsedNow}><QueueActionsContext value={renderActions}><div className="@container min-w-0 bg-card" data-testid="processing-queue-table">{renderTable(table, failed ? null : emptyLabel, "queue-task-row", {
     label: t("processingQueue.task"), busy: loading,
     tableProps: { className: "min-w-[88rem]" },
     renderHeader: (header) => {
@@ -261,7 +262,11 @@ export function QueueTable({ items, loading, failed, scope, expanded, isActing, 
         <ContextMenuContent data-theme="dark" onClick={(event) => event.stopPropagation()}>{menuItems(task, true)}</ContextMenuContent>
       </ContextMenuPortal>
     </ContextMenu>,
-    renderDetail: ({ original: task }) => expanded[task.task_id] === true ? <QueueExpandedRow task={task} active={ACTIVE_STATUSES.includes(task.status)} isActing={isActing(task)} onRetry={onRecover} /> : null,
+    renderDetail: ({ original: task }) => expanded[task.task_id] === true ? (
+      <div className="sticky left-0 w-[100cqw]">
+        <QueueExpandedRow task={task} active={ACTIVE_STATUSES.includes(task.status)} isActing={isActing(task)} onRetry={focusedId === task.task_id ? undefined : onRecover} />
+      </div>
+    ) : null,
     detailCellProps: () => ({ className: "p-0" }),
   })}</div></QueueActionsContext></TimingNow>;
 }
