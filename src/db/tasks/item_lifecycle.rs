@@ -388,6 +388,24 @@ impl Database {
             tx.rollback().await.ok();
             return Ok(false);
         }
+        if status == "failed"
+            && request.failure_stage == Some("parsing")
+            && let Some(job) = sqlx::query_file_as!(
+                crate::db::StoredDoclingRemoteJob,
+                "src/sql/db/tasks/docling_remote_jobs/get_active_by_item.sql",
+                request.item_id
+            )
+            .fetch_optional(&mut *tx)
+            .await?
+        {
+            sqlx::query_file_scalar!(
+                "src/sql/db/tasks/docling_remote_jobs/enqueue_cleanup_for_item.sql",
+                job.id,
+                "permanent_failure",
+            )
+            .fetch_all(&mut *tx)
+            .await?;
+        }
         // The file row is the business fact: a terminal item must leave
         // its file succeeded or failed, never stuck running/pending.
         sqlx::query_file!(

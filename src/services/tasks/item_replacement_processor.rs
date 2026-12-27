@@ -501,7 +501,9 @@ async fn resolved_sections_with_view(
     view: Option<&crate::services::library::ReplacementFileAttributes>,
 ) -> anyhow::Result<Result<Vec<IngestSection>, ProcessResult>> {
     let existing = match resolved_section_payload(service, item).await {
-        Ok(sections) => sections,
+        Ok(sections) => {
+            sections.filter(|value| !super::item_processors::unusable_conversion(value))
+        }
         Err(error) => return Ok(Err(process_error("docling", error))),
     };
     let value = match existing {
@@ -515,7 +517,8 @@ async fn resolved_sections_with_view(
                 ProcessResult::Progressed { .. } => {
                     match resolved_section_payload(service, item).await {
                         Ok(Some(value)) => value,
-                        Ok(None) | Err(_) => {
+                        Err(error) => return Ok(Err(process_error("docling", error))),
+                        Ok(None) => {
                             return Ok(Err(terminal(
                                 "docling",
                                 "the replacement source returned no parsed sections",
@@ -714,38 +717,7 @@ async fn resolved_sections(
     item: &mut ClaimedItem,
     file_id: Uuid,
 ) -> anyhow::Result<Result<Vec<IngestSection>, ProcessResult>> {
-    let existing = match resolved_section_payload(service, item).await {
-        Ok(sections) => sections,
-        Err(error) => return Ok(Err(process_error("docling", error))),
-    };
-    let value = match existing {
-        Some(value) => value,
-        None => {
-            match super::docling_submit::submit_and_await_blocking(service, task.id, item, file_id)
-                .await?
-            {
-                ProcessResult::Progressed { .. } => {
-                    match resolved_section_payload(service, item).await {
-                        Ok(Some(value)) => value,
-                        Ok(None) | Err(_) => {
-                            return Ok(Err(terminal(
-                                "docling",
-                                "the new source returned no parsed sections",
-                            )));
-                        }
-                    }
-                }
-                other => return Ok(Err(other)),
-            }
-        }
-    };
-    match serde_json::from_value::<Vec<IngestSection>>(value) {
-        Ok(sections) => Ok(Ok(sections)),
-        Err(error) => Ok(Err(terminal(
-            "parsing",
-            format!("the new source sections are invalid: {error}"),
-        ))),
-    }
+    resolved_sections_with_view(service, task, item, file_id, None).await
 }
 
 /// Fetch fresh bytes for a URL source and attach them as this item's input.

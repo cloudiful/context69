@@ -560,7 +560,10 @@ pub(super) async fn process_file_stage(
                 Ok(sections) => sections,
                 Err(error) => return Ok(process_error(stage, error)),
             };
-            if sections.is_some() {
+            if sections
+                .as_ref()
+                .is_some_and(|value| !super::item_processors::unusable_conversion(value))
+            {
                 detach_unused_remote(service, item).await?;
                 return Ok(ProcessResult::Progressed { next: "embedding" });
             }
@@ -591,6 +594,21 @@ pub(super) async fn process_file_stage(
                 Ok(sections) => sections,
                 Err(error) => return Ok(process_error(stage, error)),
             };
+            if sections
+                .as_ref()
+                .is_some_and(super::item_processors::unusable_conversion)
+            {
+                let file = service
+                    .library()
+                    .file_summary_for_task(group_id, file_id)
+                    .await?;
+                if let Some(next) = storage::detect_file_kind(&file.filename, &file.media_type)
+                    .ok()
+                    .and_then(|kind| kind.recovery_stage_for_missing_sections())
+                {
+                    return Ok(ProcessResult::Progressed { next });
+                }
+            }
             if sections.is_some() {
                 detach_unused_remote(service, item).await?;
             }
@@ -637,6 +655,15 @@ pub(super) async fn process_file_stage(
                 });
             }
             let sections = match resolved_section_payload(service, item).await {
+                Ok(Some(sections))
+                    if super::item_processors::unusable_conversion(&sections)
+                        && storage::detect_file_kind(&file.filename, &file.media_type)
+                            .is_ok_and(|kind| {
+                                kind.recovery_stage_for_missing_sections().is_some()
+                            }) =>
+                {
+                    return Ok(ProcessResult::Progressed { next: "docling" });
+                }
                 Ok(Some(sections)) => sections,
                 Err(error) => return Ok(process_error(stage, error)),
                 Ok(None) => {
