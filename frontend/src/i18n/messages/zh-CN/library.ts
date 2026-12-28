@@ -1,7 +1,6 @@
 export const library = {
   navigationTitle: "导航",
   rootFolder: "根目录",
-  backToGroups: "返回分组列表",
   goUp: "上一级",
   newFolder: "新建目录",
   newTextFile: "新建文本文件",
@@ -88,11 +87,13 @@ export const library = {
   retryNotSubmitted: "未提交重试",
   retryNotSubmittedDescription: "未提交任何任务：{message}",
   retrySkipped: "{count} 个文件因原文件丢失已跳过。",
-  sourcePolicyUnavailable: "无法读取群组原文件偏好。请打开群组设置重试加载后再上传。",
+  sourcePolicyUnavailable:
+    "无法读取群组原文件偏好。请打开群组设置重试加载后再上传。",
   sourceMissingMessage: "请重新上传同一文件，或删除这条失效记录。",
   sourceMissing: "原文件已丢失",
   releaseSource: "释放原文件",
-  releaseSourceConfirm: "永久删除 {name} 的原文件？此操作不可撤销。已处理的文本、分段和向量会保留，但重新处理需要该文件记录了原始链接。",
+  releaseSourceConfirm:
+    "永久删除 {name} 的原文件？此操作不可撤销。已处理的文本、分段和向量会保留，但重新处理需要该文件记录了原始链接。",
   releaseSourceConfirmAction: "释放原文件",
   releaseSourceSuccess: "原文件已释放",
   releaseSourceSuccessMessage: "已处理的文本、分段和向量均已保留。",
@@ -102,12 +103,9 @@ export const library = {
   deleteFileConfirm: "删除 {name}，并移除对应嵌入数据？",
   openFolder: "打开目录",
   folderProcessing: "{count} 个处理中",
-  createDialog: {
-  },
-  createTextDialog: {
-  },
-  moveDialog: {
-  },
+  createDialog: {},
+  createTextDialog: {},
+  moveDialog: {},
   status: {
     succeeded: "已完成",
     failed: "失败",

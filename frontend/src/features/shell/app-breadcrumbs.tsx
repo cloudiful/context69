@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { HeaderPath, type HeaderPathItem } from "@cloudiful/ui";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
 
@@ -23,7 +23,9 @@ export function decodePathSegment(segment: string): string {
  * pathname first would turn `stock%2Falpha` into two labels and link to a group
  * that does not exist.
  */
-export function breadcrumbTrail(pathname: string): Array<{ segment: string; href: string }> {
+export function breadcrumbTrail(
+  pathname: string,
+): Array<{ segment: string; href: string }> {
   const segments = pathname.split("/").filter(Boolean);
 
   return segments.map((segment, index) => ({
@@ -39,34 +41,29 @@ export function AppBreadcrumbs() {
   const { t } = useTranslation();
   const location = useLocation();
   const trail = breadcrumbTrail(location.pathname);
+  const items: HeaderPathItem[] = [
+    { key: "/", label: t("app.title"), href: "/" },
+    ...trail.map<HeaderPathItem>(({ segment, href }, index) => {
+      const labelKey = SEGMENT_LABEL_KEYS[segment];
+      const isLast = index === trail.length - 1;
+      const label = labelKey ? t(labelKey) : decodePathSegment(segment);
+
+      if (isLast || NON_NAVIGABLE_SEGMENTS.has(segment)) {
+        return { key: href, label };
+      }
+      return { key: href, label, href };
+    }),
+  ];
 
   return (
-    <nav
-      aria-label={t("app.breadcrumbs")}
-      data-testid="app-breadcrumbs"
-      className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground"
-    >
-      <Link to="/" className="truncate hover:text-foreground">
-        {t("app.title")}
-      </Link>
-      {trail.map(({ segment, href }, index) => {
-        const labelKey = SEGMENT_LABEL_KEYS[segment];
-        const isLast = index === trail.length - 1;
-        const label = labelKey ? t(labelKey) : decodePathSegment(segment);
-
-        return (
-          <span key={href} className="flex min-w-0 items-center gap-1">
-            <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
-            {isLast || NON_NAVIGABLE_SEGMENTS.has(segment) ? (
-              <span className={isLast ? "truncate text-foreground" : "truncate"}>{label}</span>
-            ) : (
-              <Link to={href} className="truncate hover:text-foreground">
-                {label}
-              </Link>
-            )}
-          </span>
-        );
-      })}
-    </nav>
+    <HeaderPath
+      label={t("app.breadcrumbs")}
+      items={items}
+      renderLink={(item, children, { href, ...anchorProps }) => (
+        <Link {...anchorProps} to={href}>
+          {children}
+        </Link>
+      )}
+    />
   );
 }
