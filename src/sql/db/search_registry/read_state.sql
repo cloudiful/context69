@@ -32,6 +32,10 @@ SELECT
                 FROM context69.library_deleted_entities d
                 WHERE d.file_id = r.file_id
             )
+              AND NOT (
+                  r.phase IN ('switched', 'retired')
+                  AND cardinality(r.retired_ids) = 0
+              )
         ),
         '[]'::jsonb
     ) AS entries,
