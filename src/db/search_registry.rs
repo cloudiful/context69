@@ -614,6 +614,16 @@ impl Database {
             .context("read the unresolved staging entries")
     }
 
+    pub async fn read_staging_protected_ids(&self, candidate_ids: &[Uuid]) -> Result<Vec<Uuid>> {
+        sqlx::query_file_scalar!(
+            "src/sql/db/search_registry/read_staging_protected_ids.sql",
+            candidate_ids
+        )
+        .fetch_all(&self.pool)
+        .await
+        .context("read staging protected point ids")
+    }
+
     /// Whether the recorded owner of the rebuild barrier can still write.
     ///
     /// The owner is live only while the item still carries that exact token and

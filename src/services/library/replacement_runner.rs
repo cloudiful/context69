@@ -893,15 +893,13 @@ async fn cleanup_retired_points(
     retired_point_ids: &[Uuid],
     just_staged_point_ids: &[Uuid],
 ) -> Vec<Uuid> {
+    if retired_point_ids.is_empty() {
+        return Vec::new();
+    }
     let mut protected: HashSet<Uuid> = just_staged_point_ids.iter().copied().collect();
-    if let Ok(state) = db.read_search_registry_state().await {
-        for entry in state
-            .entries
-            .iter()
-            .filter(|entry| entry.phase == "staging")
-        {
-            protected.extend(entry.staged_ids.iter().copied());
-        }
+    match db.read_staging_protected_ids(retired_point_ids).await {
+        Ok(ids) => protected.extend(ids),
+        Err(_) => return retired_point_ids.to_vec(),
     }
     let deletable: Vec<Uuid> = retired_point_ids
         .iter()

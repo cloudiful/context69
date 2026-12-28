@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT staged.id AS \"id!\"\nFROM context69.search_registry_entries AS r\nCROSS JOIN LATERAL unnest(r.staged_ids) AS staged(id)\nWHERE r.phase = 'staging'\n  AND r.staged_ids && $1::uuid[]\n  AND staged.id = ANY($1::uuid[])\n  AND NOT EXISTS (\n      SELECT 1\n      FROM context69.library_deleted_entities AS d\n      WHERE d.file_id = r.file_id\n  )\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "4c8c887a530425952ee8b72f5279c195f1eef8bf12093f500b068251130bf94a"
+}
