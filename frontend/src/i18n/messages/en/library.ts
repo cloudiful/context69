@@ -1,7 +1,6 @@
 export const library = {
   navigationTitle: "Navigation",
   rootFolder: "Root",
-  backToGroups: "Back to groups",
   goUp: "Up",
   newFolder: "New Folder",
   newTextFile: "New Text File",
@@ -18,15 +17,18 @@ export const library = {
   previewSection: "Section",
   previewContentLoading: "Loading the stored content…",
   previewContentRefreshing: "Refreshing the stored content…",
-  previewContentIncomplete: "Part of the stored content could not be loaded, so this preview is incomplete.",
-  previewDetailFailed: "The file details could not be read, so the stored content is not shown.",
+  previewContentIncomplete:
+    "Part of the stored content could not be loaded, so this preview is incomplete.",
+  previewDetailFailed:
+    "The file details could not be read, so the stored content is not shown.",
   previewDocumentFailed: "The stored content of {title} could not be loaded.",
   previewBlockEmpty: "This block is empty in the stored version.",
   previewBlockChanged: "This block no longer matches the stored version.",
   sourceConfigMissingKey: "source_key is required.",
   sourceConfigDescription: "Edit the source configuration, then save the JSON.",
   sourceFolderName: "Source Folder Name",
-  sourceConfigInvalid: "The configuration is not valid JSON. Switch to the JSON tab to fix it.",
+  sourceConfigInvalid:
+    "The configuration is not valid JSON. Switch to the JSON tab to fix it.",
   preview: "Preview",
   filename: "File",
   typeLabel: "Type",
@@ -63,7 +65,8 @@ export const library = {
   reprocessAccepted: "{count} files queued for reprocessing",
   reprocessAccepted_one: "{count} file queued for reprocessing",
   reprocessAccepted_other: "{count} files queued for reprocessing",
-  reprocessAcceptedMessage: "The current result stays until the new source replaces it.",
+  reprocessAcceptedMessage:
+    "The current result stays until the new source replaces it.",
   reprocessSkipped: "{count} files skipped",
   reprocessSkipped_one: "{count} file skipped",
   reprocessSkipped_other: "{count} files skipped",
@@ -74,10 +77,14 @@ export const library = {
   reprocessTaskFailed: "{count} reprocessing tasks failed",
   reprocessTaskFailed_one: "{count} reprocessing task failed",
   reprocessTaskFailed_other: "{count} reprocessing tasks failed",
-  reprocessObservationFailed: "{count} reprocessing tasks could not be observed",
-  reprocessObservationFailed_one: "{count} reprocessing task could not be observed",
-  reprocessObservationFailed_other: "{count} reprocessing tasks could not be observed",
-  reprocessObservationFailedMessage: "Open the task in the Processing Queue to check its final status.",
+  reprocessObservationFailed:
+    "{count} reprocessing tasks could not be observed",
+  reprocessObservationFailed_one:
+    "{count} reprocessing task could not be observed",
+  reprocessObservationFailed_other:
+    "{count} reprocessing tasks could not be observed",
+  reprocessObservationFailedMessage:
+    "Open the task in the Processing Queue to check its final status.",
   reprocessReasonNotFound: "File not found",
   reprocessReasonNotSucceeded: "Only completed files can be reprocessed",
   reprocessReasonProtected: "Managed source files cannot be reprocessed",
@@ -88,26 +95,29 @@ export const library = {
   retryNotSubmitted: "Retry not submitted",
   retryNotSubmittedDescription: "No tasks were submitted: {message}",
   retrySkipped: "{count} files skipped because the original is missing.",
-  sourcePolicyUnavailable: "The group source preference is unavailable. Open group Settings and retry the load before uploading.",
-  sourceMissingMessage: "Upload the file again or delete this unavailable record.",
+  sourcePolicyUnavailable:
+    "The group source preference is unavailable. Open group Settings and retry the load before uploading.",
+  sourceMissingMessage:
+    "Upload the file again or delete this unavailable record.",
   sourceMissing: "Original file missing",
   releaseSource: "Release original file",
-  releaseSourceConfirm: "Permanently delete the stored original file for {name}? This cannot be undone. Processed text, sections, and vectors are kept, but reprocessing needs an original URL when one was recorded.",
+  releaseSourceConfirm:
+    "Permanently delete the stored original file for {name}? This cannot be undone. Processed text, sections, and vectors are kept, but reprocessing needs an original URL when one was recorded.",
   releaseSourceConfirmAction: "Release original file",
   releaseSourceSuccess: "Original file released",
-  releaseSourceSuccessMessage: "Processed text, sections, and vectors were kept.",
+  releaseSourceSuccessMessage:
+    "Processed text, sections, and vectors were kept.",
   releaseSourceFailed: "Failed to release the original file",
-  emptyFolderMessage: "Upload a file or create subfolders under the current directory.",
-  deleteFolderConfirm: "Delete {name} and recursively remove all files plus embeddings?",
+  emptyFolderMessage:
+    "Upload a file or create subfolders under the current directory.",
+  deleteFolderConfirm:
+    "Delete {name} and recursively remove all files plus embeddings?",
   deleteFileConfirm: "Delete {name} and remove its embeddings?",
   openFolder: "Open Folder",
   folderProcessing: "{count} processing",
-  createDialog: {
-  },
-  createTextDialog: {
-  },
-  moveDialog: {
-  },
+  createDialog: {},
+  createTextDialog: {},
+  moveDialog: {},
   status: {
     succeeded: "Ready",
     failed: "Failed",

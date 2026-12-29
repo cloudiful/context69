@@ -1,15 +1,21 @@
 import { Alert } from "@cloudiful/ui/feedback";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Outlet, useParams } from "react-router";
+import { NavLink, Outlet, useParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-import { GroupEntityDialog, GroupMemberDialog, MoveGroupDialog } from "./group-dialogs";
+import {
+  GroupEntityDialog,
+  GroupMemberDialog,
+  MoveGroupDialog,
+} from "./group-dialogs";
 
-import { GroupWorkspaceProvider, useGroupWorkspaceContext } from "./group-workspace";
+import {
+  GroupWorkspaceProvider,
+  useGroupWorkspaceContext,
+} from "./group-workspace";
 
 function GroupWorkspaceDialogs() {
   const { t } = useTranslation();
@@ -30,9 +36,13 @@ function GroupWorkspaceDialogs() {
       />
       <GroupEntityDialog
         open={state.childDialogOpen}
-        title={state.editingChild ? t("groups.editChild") : t("groups.createChild")}
+        title={
+          state.editingChild ? t("groups.editChild") : t("groups.createChild")
+        }
         busy={state.childBusy}
-        submitLabel={state.editingChild ? t("common.save") : t("groups.createChild")}
+        submitLabel={
+          state.editingChild ? t("common.save") : t("groups.createChild")
+        }
         showKey={!state.editingChild}
         initialKey={state.editingChild?.group_key}
         initialName={state.editingChild?.name}
@@ -83,29 +93,40 @@ function GroupLayoutBody({ groupPath }: { groupPath: string }) {
   ];
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col gap-2" data-testid="group-shell">
+    <div
+      className="flex h-full min-h-0 min-w-0 flex-col gap-2"
+      data-testid="group-shell"
+    >
       <header className="flex min-w-0 flex-wrap items-center gap-2 border-b pb-2">
         <h2 className="sr-only">{t("nav.groups")}</h2>
-        <Button asChild variant="ghost" size="sm">
-          <Link to="/groups" data-testid="group-back-to-groups">
-            <ArrowLeft aria-hidden="true" />
-            {t("library.backToGroups")}
-          </Link>
-        </Button>
         <div className="flex min-w-0 items-center gap-2">
-          <h1 className="truncate text-lg font-semibold">{state.group?.name ?? groupPath}</h1>
+          <h1 className="truncate text-lg font-semibold">
+            {state.group?.name ?? groupPath}
+          </h1>
         </div>
-        {state.loading ? <Loader2 aria-hidden="true" className="size-4 animate-spin text-muted-foreground" /> : null}
-        <nav aria-label={t("groups.overviewTitle")} className="ml-auto flex items-center gap-1">
+        {state.loading ? (
+          <Loader2
+            aria-hidden="true"
+            className="size-4 animate-spin text-muted-foreground"
+          />
+        ) : null}
+        <nav
+          aria-label={t("groups.overviewTitle")}
+          className="ml-auto flex items-center gap-1"
+        >
           {tabs.map((tab) => (
             <NavLink
               key={tab.to}
               to={tab.to}
               end={tab.end}
-              className={({ isActive }) => cn(
-                "rounded-md px-2.5 py-1.5 text-sm",
-                isActive ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-muted/60",
-              )}
+              className={({ isActive }) =>
+                cn(
+                  "rounded-md px-2.5 py-1.5 text-sm",
+                  isActive
+                    ? "bg-muted font-medium text-foreground"
+                    : "text-muted-foreground hover:bg-muted/60",
+                )
+              }
             >
               {tab.label}
             </NavLink>
@@ -114,10 +135,17 @@ function GroupLayoutBody({ groupPath }: { groupPath: string }) {
       </header>
 
       {state.error ? (
-        <Alert density="compact" tone="danger">{state.error instanceof Error ? state.error.message : t("groups.loadFailed")}</Alert>
+        <Alert density="compact" tone="danger">
+          {state.error instanceof Error
+            ? state.error.message
+            : t("groups.loadFailed")}
+        </Alert>
       ) : null}
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="group-section-content">
+      <div
+        className="flex min-h-0 min-w-0 flex-1 flex-col"
+        data-testid="group-section-content"
+      >
         <Outlet />
       </div>
       <GroupWorkspaceDialogs />
