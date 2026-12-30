@@ -102,7 +102,7 @@ export function QueueDiagnosePanel({ taskId }: { taskId: string }) {
                         )
                       : null}
                     {gate.last_error
-                      ? <span className="w-full truncate text-muted-foreground">{gate.last_error}</span>
+                      ? <span className="w-full wrap-anywhere text-muted-foreground">{gate.last_error}</span>
                       : null}
                   </li>
                 ))}
