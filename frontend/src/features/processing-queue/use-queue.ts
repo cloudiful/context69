@@ -180,7 +180,7 @@ export interface QueueState {
   loading: boolean;
   error: unknown;
   live: { streaming: boolean; connected: boolean; fallback: boolean };
-  expanded: Record<string, boolean>;
+  progressTaskId: string | null;
   actionIds: string[];
   selection: QueueSelection;
   selectionCount: number;
@@ -217,7 +217,7 @@ export interface QueueState {
   setPageSize: (size: number) => void;
   setSort: (field: TaskSortBy | null, direction: SortDirection | null) => void;
   refresh: () => void;
-  toggleExpanded: (taskId: string) => void;
+  setProgressTaskId: (taskId: string | null) => void;
   isActing: (task: TaskResponse) => boolean;
   isSelected: (taskId: string) => boolean;
   toggleTaskSelected: (task: TaskResponse) => void;
@@ -283,7 +283,7 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
   const [queueControlBusy, setQueueControlBusy] = useState(false);
   const [scope, setScope] = useState<QueueScope>(initialScope);
   const [searchInput, setSearchInput] = useState("");
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [progressTaskId, setProgressTaskId] = useState<string | null>(null);
   const [actionIds, setActionIds] = useState<string[]>([]);
   const [selection, setSelection] = useState<QueueSelection>(EMPTY_SELECTION);
   const [bulkAction, setBulkAction] = useState<QueueBulkAction | null>(null);
@@ -495,28 +495,11 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
   // Expansion is UI state. It survives same-window reloads and progress frames,
   // and is dropped only when an authoritative window no longer contains the row
   // (a real view/page/filter change re-keys the query and reloads it).
-  const authoritativeIds = data?.items.map((task) => task.task_id).join(",") ?? null;
-  const authoritativeIdsRef = useRef<string | null>(null);
   useEffect(() => {
-    if (authoritativeIds === null) {
-      return;
+    if (progressTaskId && data && !data.items.some((task) => task.task_id === progressTaskId)) {
+      setProgressTaskId(null);
     }
-    if (authoritativeIdsRef.current === null) {
-      authoritativeIdsRef.current = authoritativeIds;
-      return;
-    }
-    if (authoritativeIdsRef.current === authoritativeIds) {
-      return;
-    }
-    authoritativeIdsRef.current = authoritativeIds;
-    const visible = new Set(authoritativeIds.split(",").filter(Boolean));
-    setExpanded((current) => {
-      const retained = Object.entries(current).filter(([taskId]) => visible.has(taskId));
-      return retained.length === Object.keys(current).length
-        ? current
-        : Object.fromEntries(retained);
-    });
-  }, [authoritativeIds]);
+  }, [data, progressTaskId]);
 
   // The status of a selected task: the live status of the row on the current
   // page wins over the status captured with the selection, so an eligibility
@@ -593,7 +576,7 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
       }
       return next;
     });
-    setExpanded({});
+    setProgressTaskId(null);
     // A changed view or filter can hide a destructive selection, so the
     // selection is dropped. Paging and sorting keep it.
     if (dropSelection) {
@@ -623,7 +606,7 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
       dependencyKey: view === "completed" ? null : current.dependencyKey,
       sort: { ...DEFAULT_QUEUE_SORT_BY_VIEW[view] },
     }));
-    setExpanded({});
+    setProgressTaskId(null);
     setSelection(EMPTY_SELECTION);
   }, []);
 
@@ -1170,18 +1153,6 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
     });
   }, [bulkAction, bulkActionOptions, runBulkAction, selection.ids, t]);
 
-  const toggleExpanded = useCallback((taskId: string) => {
-    setExpanded((current) => {
-      const next = { ...current };
-      if (next[taskId]) {
-        delete next[taskId];
-      } else {
-        next[taskId] = true;
-      }
-      return next;
-    });
-  }, []);
-
   return {
     scope,
     items,
@@ -1189,7 +1160,7 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
     loading: listQuery.isLoading,
     error: listQuery.error,
     live,
-    expanded,
+    progressTaskId,
     actionIds,
     selection,
     selectionCount: selection.ids.length,
@@ -1223,12 +1194,14 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
       if (selectionBusyRef.current) {
         return;
       }
+      setProgressTaskId(null);
       setScope((current) => ({ ...current, page }));
     },
     setPageSize: (pageSize) => {
       if (selectionBusyRef.current) {
         return;
       }
+      setProgressTaskId(null);
       setScope((current) => ({ ...current, pageSize, page: 1 }));
     },
     setSort,
@@ -1241,7 +1214,7 @@ export function useQueue(options: UseQueueOptions = {}): QueueState {
         void queryClient.invalidateQueries({ queryKey: queueStateQueryKey });
       }
     },
-    toggleExpanded,
+    setProgressTaskId,
     isActing,
     isSelected,
     toggleTaskSelected,

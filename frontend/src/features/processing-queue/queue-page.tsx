@@ -242,7 +242,7 @@ export function ProcessingQueuePage() {
         failed={!!queue.error}
         loading={queue.loading}
         scope={queue.scope}
-        expanded={queue.expanded}
+        progressTaskId={queue.progressTaskId}
         focusedId={queue.focusedTaskError ? undefined : queue.focusedTask?.task_id}
         isActing={queue.isActing}
         isSelected={queue.isSelected}
@@ -250,7 +250,7 @@ export function ProcessingQueuePage() {
         filtersDisabled={queue.selectionBusy}
         onToggleSelect={queue.toggleTaskSelected}
         onTogglePageSelection={queue.togglePageSelection}
-        onToggleExpand={queue.toggleExpanded}
+        onProgressChange={queue.setProgressTaskId}
         onSort={queue.setSort}
         onStatusFilter={queue.setStatus}
         onKindFilter={queue.setKind}

@@ -1,7 +1,7 @@
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuPortal, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuTrigger, MenuTriggerButton, RowContextMenuTrigger } from "@cloudiful/ui/menu";
 import { useTable, type CellContext, type ColumnDef } from "@tanstack/react-table";
-import { createContext, useContext, type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import { createContext, useCallback, useContext, useRef, type ReactNode } from "react";
+import { ListChecks } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { dataTableFeatures, renderTable } from "@/components/common/data-table";
@@ -45,7 +45,7 @@ export interface QueueTableProps {
   loading: boolean;
   failed: boolean;
   scope: QueueScope;
-  expanded: Record<string, boolean>;
+  progressTaskId: string | null;
   focusedId?: string;
   isActing: (task: TaskResponse) => boolean;
   isSelected: (taskId: string) => boolean;
@@ -53,7 +53,7 @@ export interface QueueTableProps {
   filtersDisabled: boolean;
   onToggleSelect: (task: TaskResponse) => void;
   onTogglePageSelection: () => void;
-  onToggleExpand: (taskId: string) => void;
+  onProgressChange: (taskId: string | null) => void;
   onSort: (field: TaskSortBy | null, direction: SortDirection | null) => void;
   onStatusFilter: (status: TaskStatus | null) => void;
   onKindFilter: (kind: TaskKind | null) => void;
@@ -89,11 +89,25 @@ function primaryAction(task: TaskResponse): "cancel" | "retry" | "resume" | "tra
   return null;
 }
 
-export function QueueTable({ items, loading, failed, scope, expanded, focusedId, isActing, isSelected, selectionDisabled,
-  filtersDisabled, onToggleSelect, onTogglePageSelection, onToggleExpand, onSort, onStatusFilter,
+export function QueueTable({ items, loading, failed, scope, progressTaskId, focusedId, isActing, isSelected, selectionDisabled,
+  filtersDisabled, onToggleSelect, onTogglePageSelection, onProgressChange, onSort, onStatusFilter,
   onKindFilter, onStageFilter, onWaitingReasonFilter, onDependencyFilter, onRecover, onRerun,
   onCancel, onTrash, onRestore, onDelete }: QueueTableProps) {
   const { t } = useTranslation();
+
+  const trigger = useRef<HTMLButtonElement>(null);
+  const progressTask = items.find((task) => task.task_id === progressTaskId);
+  const progressButton = useCallback(({ row: { original: task } }: CellContext<typeof dataTableFeatures, TaskResponse, unknown>) => (
+    <Button type="button" variant="ghost" className="size-9 p-0" aria-haspopup="dialog"
+      title={t("processingQueue.batchProgress")}
+      aria-label={t("processingQueue.viewBatchProgress", { name: taskSubject(task) ?? task.task_id })}
+      onClick={(event) => {
+        trigger.current = event.currentTarget;
+        onProgressChange(task.task_id);
+      }}>
+      <ListChecks aria-hidden="true" />
+    </Button>
+  ), [onProgressChange, t]);
 
   function menuItems(task: TaskResponse, context: boolean) {
     const Item = context ? ContextMenuItem : DropdownMenuItem;
@@ -103,7 +117,7 @@ export function QueueTable({ items, loading, failed, scope, expanded, focusedId,
       <Item disabled={acting} onSelect={() => onRestore(task)}>{t("processingQueue.restore")}</Item>
       <Item data-variant="destructive" disabled={acting} onSelect={() => onDelete(task)}>{t("processingQueue.deletePermanently")}</Item>
     </> : <>
-      {action === "retry" && isRecoverableTask(task) && !expanded[task.task_id] && focusedId !== task.task_id ? (
+      {action === "retry" && isRecoverableTask(task) && focusedId !== task.task_id ? (
         <RetryMenuItem task={task}>
           <Item disabled={acting} onSelect={() => onRecover(task)}>{t("processingQueue.retryTaskScope")}</Item>
         </RetryMenuItem>
@@ -182,9 +196,9 @@ export function QueueTable({ items, loading, failed, scope, expanded, focusedId,
       cell: ({ row: { original: task } }) => <Checkbox aria-label={t("processingQueue.selectTaskNamed", { name: taskSubject(task) ?? t("processingQueue.unnamedTask") })} checked={isSelected(task.task_id)} disabled={selectionDisabled} onCheckedChange={() => onToggleSelect(task)} />,
     },
     {
-      id: "expand",
+      id: "batchProgress",
       header: "",
-      cell: ({ row: { original: task } }) => <Button className="size-8 min-h-8 min-w-8 p-0" type="button" variant="ghost" aria-expanded={expanded[task.task_id] === true} aria-label={expanded[task.task_id] ? t("processingQueue.collapse") : t("processingQueue.expand")} onClick={() => onToggleExpand(task.task_id)}><ChevronRight aria-hidden="true" className={cn("transition-transform", expanded[task.task_id] && "rotate-90")} /></Button>,
+      cell: progressButton,
     },
     {
       id: "task",
@@ -253,20 +267,17 @@ export function QueueTable({ items, loading, failed, scope, expanded, focusedId,
       const field = header.column.id as TaskSortBy;
       const sortable = ["kind", "group_path", "status", "stage", "created_at", "updated_at"].includes(field);
       const state = sortable ? sortState(field) : "none";
-      return { className: cn("whitespace-nowrap bg-muted", ["selection", "expand", "actions"].includes(header.column.id) && "w-10", header.column.id === "error" && "min-w-24"), "aria-sort": sortable ? state === "asc" ? "ascending" : state === "desc" ? "descending" : "none" : undefined, title: header.column.id === "elapsed" ? t("processingQueue.elapsedHint") : undefined };
+      return { className: cn("whitespace-nowrap bg-muted", ["selection", "batchProgress", "actions"].includes(header.column.id) && "w-10", header.column.id === "error" && "min-w-24"), "aria-sort": sortable ? state === "asc" ? "ascending" : state === "desc" ? "descending" : "none" : undefined, title: header.column.id === "elapsed" ? t("processingQueue.elapsedHint") : undefined };
     },
-    rowProps: ({ original: task }) => ({ "data-testid": "queue-task-row", "data-state": expanded[task.task_id] === true ? "open" : "closed" }),
     wrapRow: ({ original: task }, rowElement) => <ContextMenu key={task.task_id}>
       <RowContextMenuTrigger>{rowElement}</RowContextMenuTrigger>
       <ContextMenuPortal>
         <ContextMenuContent data-theme="dark" onClick={(event) => event.stopPropagation()}>{menuItems(task, true)}</ContextMenuContent>
       </ContextMenuPortal>
     </ContextMenu>,
-    renderDetail: ({ original: task }) => expanded[task.task_id] === true ? (
-      <div className="sticky left-0 w-[100cqw]">
-        <QueueExpandedRow task={task} active={ACTIVE_STATUSES.includes(task.status)} isActing={isActing(task)} onRetry={focusedId === task.task_id ? undefined : onRecover} />
-      </div>
-    ) : null,
-    detailCellProps: () => ({ className: "p-0" }),
-  })}</div></QueueActionsContext></TimingNow>;
+  })}</div></QueueActionsContext>
+    {progressTask ? <QueueExpandedRow key={progressTask.task_id} task={progressTask} active={ACTIVE_STATUSES.includes(progressTask.status)}
+      isActing={isActing(progressTask)} onRetry={focusedId === progressTask.task_id ? undefined : onRecover}
+      dialog={{ onClose: () => onProgressChange(null), restoreFocus: () => trigger.current?.focus({ preventScroll: true }) }} /> : null}
+  </TimingNow>;
 }

@@ -59,14 +59,14 @@ export function QueueTiming({ entry, now }: { entry: TaskResponse | TaskItemResp
   if (timing.default_vlm_preset) {
     rows.push([t("processingQueue.timing.preset"), timing.default_vlm_preset]);
   }
-  return <Popover>
+  return <Popover modal={!isTask}>
     <PopoverTrigger asChild>
       <Button type="button" variant="ghost" className="h-8 whitespace-nowrap px-2 tabular-nums" data-testid="queue-elapsed" onClick={(event) => event.stopPropagation()}>
         <span className="text-xs text-muted-foreground">Docling</span>
         {processing(timing.processing_ms)}<ChevronDown aria-hidden="true" />
       </Button>
     </PopoverTrigger>
-    <PopoverContent align="end" collisionPadding={12} aria-label={t("processingQueue.timing.details")} className="max-h-[var(--radix-popover-content-available-height)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-4" onClick={(event) => event.stopPropagation()}>
+    <PopoverContent align="end" collisionPadding={12} aria-label={t("processingQueue.timing.details")} className="z-[61] max-h-[var(--radix-popover-content-available-height)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-4" onClick={(event) => event.stopPropagation()}>
       <h3 className="font-medium">{t("processingQueue.timing.details")}</h3>
       <dl className="space-y-2 text-xs">
         {rows.map(([label, value]) => <div key={label} className="flex justify-between gap-3">
