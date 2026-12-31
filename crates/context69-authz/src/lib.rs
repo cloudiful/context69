@@ -221,11 +221,17 @@ fn scope_action(scope: PersonalAccessTokenScope) -> &'static str {
         PersonalAccessTokenScope::Sources => "sources",
         PersonalAccessTokenScope::Settings => "settings",
         PersonalAccessTokenScope::Admin => "admin",
+        PersonalAccessTokenScope::MemoryRead => "memory_read",
+        PersonalAccessTokenScope::MemoryWrite => "memory_write",
+        PersonalAccessTokenScope::MemoryDelete => "memory_delete",
     }
 }
 
-fn scopes() -> [PersonalAccessTokenScope; 6] {
+fn scopes() -> [PersonalAccessTokenScope; 9] {
     [
+        PersonalAccessTokenScope::MemoryRead,
+        PersonalAccessTokenScope::MemoryWrite,
+        PersonalAccessTokenScope::MemoryDelete,
         PersonalAccessTokenScope::Search,
         PersonalAccessTokenScope::Workspace,
         PersonalAccessTokenScope::Library,

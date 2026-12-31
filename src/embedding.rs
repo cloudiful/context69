@@ -33,6 +33,26 @@ use errors::{
 };
 use retry_support::{finalize_error, retry_deadline};
 
+tokio::task_local! {
+    static PRIVATE_INPUT: ();
+}
+
+pub(crate) async fn private_embedding<F: Future>(request: F) -> F::Output {
+    PRIVATE_INPUT.scope((), request).await
+}
+
+fn protect_private_error(error: anyhow::Error) -> anyhow::Error {
+    if PRIVATE_INPUT.try_with(|_| ()).is_err() {
+        return error;
+    }
+    let safe = anyhow::anyhow!("private embedding request failed");
+    if retry::is_retryable(&error) {
+        retry::mark_retryable(safe)
+    } else {
+        safe
+    }
+}
+
 const MAX_EMBEDDING_RESPONSE_BYTES: usize = 8 * 1024 * 1024;
 const MAX_EMBEDDING_ERROR_RESPONSE_BYTES: usize = 1024 * 1024;
 
@@ -154,6 +174,7 @@ impl OpenAiCompatibleEmbeddingProvider {
                             attempt,
                         )),
                     }
+                    .map_err(protect_private_error)
                 }
             },
         )

@@ -267,11 +267,15 @@ impl PersonalAccessTokenService {
             if scopes.iter().any(|scope| {
                 matches!(
                     scope,
-                    PersonalAccessTokenScope::Settings | PersonalAccessTokenScope::Admin
+                    PersonalAccessTokenScope::Settings
+                        | PersonalAccessTokenScope::Admin
+                        | PersonalAccessTokenScope::MemoryRead
+                        | PersonalAccessTokenScope::MemoryWrite
+                        | PersonalAccessTokenScope::MemoryDelete
                 )
             }) {
                 return Err(DomainError::invalid_argument(
-                    "settings and admin scopes are not available to a group-restricted token",
+                    "settings, admin and memory scopes are not available to a group-restricted token",
                 )
                 .into());
             }
@@ -416,6 +420,9 @@ pub fn scope_to_string(scope: PersonalAccessTokenScope) -> String {
         PersonalAccessTokenScope::Sources => "sources",
         PersonalAccessTokenScope::Settings => "settings",
         PersonalAccessTokenScope::Admin => "admin",
+        PersonalAccessTokenScope::MemoryRead => "memory_read",
+        PersonalAccessTokenScope::MemoryWrite => "memory_write",
+        PersonalAccessTokenScope::MemoryDelete => "memory_delete",
     }
     .to_string()
 }
@@ -428,6 +435,9 @@ fn parse_scope(value: &str) -> Result<PersonalAccessTokenScope> {
         "sources" => Ok(PersonalAccessTokenScope::Sources),
         "settings" => Ok(PersonalAccessTokenScope::Settings),
         "admin" => Ok(PersonalAccessTokenScope::Admin),
+        "memory_read" => Ok(PersonalAccessTokenScope::MemoryRead),
+        "memory_write" => Ok(PersonalAccessTokenScope::MemoryWrite),
+        "memory_delete" => Ok(PersonalAccessTokenScope::MemoryDelete),
         _ => Err(DomainError::invalid_argument(format!(
             "unknown personal access token scope: {value}"
         ))

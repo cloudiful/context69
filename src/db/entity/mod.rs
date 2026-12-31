@@ -14,6 +14,7 @@ pub mod library_folders;
 pub mod library_image_documents;
 pub mod library_legacy_object_cleanup;
 pub mod library_storage_objects;
+pub mod mcp_memories;
 pub mod personal_access_tokens;
 pub mod rerank_item_scores;
 pub mod runtime_chunking_settings;
