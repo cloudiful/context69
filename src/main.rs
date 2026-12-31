@@ -796,6 +796,7 @@ struct LiveShutdownSteps<'a> {
 
 impl ShutdownSteps for LiveShutdownSteps<'_> {
     async fn begin(&mut self) {
+        self.app.stop_memory_worker();
         self.app.tasks.begin_shutdown();
         self.server_shutdown.cancel();
     }

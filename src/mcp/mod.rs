@@ -399,7 +399,7 @@ impl Context69McpServer {
     }
 
     #[tool(
-        description = "Recall private memories from the latest 256 in the exact project (omit for global). Uses keywords and configured semantic provider; keyword_fallback indicates partial or unavailable vectors.",
+        description = "Search all active private memories in the exact project (omit for global). Uses keywords and configured semantic provider; keyword_fallback indicates partial or unavailable vectors.",
         annotations(read_only_hint = true)
     )]
     async fn recall(

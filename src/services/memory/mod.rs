@@ -8,7 +8,10 @@ use crate::db::{
 use chrono::Utc;
 use uuid::Uuid;
 
-pub(crate) use vectors::start;
+pub(crate) use vectors::{State, start};
+
+static WRITES: std::sync::LazyLock<tokio::sync::watch::Sender<()>> =
+    std::sync::LazyLock::new(|| tokio::sync::watch::channel(()).0);
 
 type Result<T> = std::result::Result<T, Error>;
 
@@ -73,7 +76,9 @@ pub(crate) async fn remember(
     batch(&items)?;
     let project = scope(project)?;
     items.iter().try_for_each(validate)?;
-    Ok(db.insert_memories(user, project, items).await?)
+    let rows = db.insert_memories(user, project, items).await?;
+    WRITES.send_replace(());
+    Ok(rows)
 }
 
 pub(crate) async fn update(
@@ -91,9 +96,12 @@ pub(crate) async fn update(
         }
     }
 
-    db.replace_memories(user, scope(project)?, items)
+    let rows = db
+        .replace_memories(user, scope(project)?, items)
         .await?
-        .ok_or(Error::Missing)
+        .ok_or(Error::Missing)?;
+    WRITES.send_replace(());
+    Ok(rows)
 }
 
 pub(crate) async fn forget(
@@ -156,35 +164,54 @@ pub(crate) async fn recall(
     }
 
     let project = scope(project)?;
-    let query = vectors::query(app, text).await;
-    let rows = app.db.memories(user, project, 0, 256).await?;
-    let query = query.filter(|q| q.current(app));
+    let mut query = vectors::query(app, user, project, text).await;
     let text = text.trim().to_lowercase();
-    let mut semantic_used = false;
-    let mut keyword_fallback = query.is_none();
-    let mut hits = Vec::new();
-    for row in rows {
-        let semantic = query.as_ref().and_then(|q| q.score(&row));
-        semantic_used |= semantic.is_some();
-        keyword_fallback |= semantic.is_none();
-        let body = format!("{} {} {}", row.kind, row.content, row.tags.join(" ")).to_lowercase();
-        let keyword = if body.contains(&text) {
-            2.0
-        } else if text.split_whitespace().any(|t| body.contains(t)) {
-            1.0
-        } else {
-            0.0
-        };
-        let score = keyword + semantic.unwrap_or_default().max(0.0);
-        if score > 0.0 {
-            hits.push((score, row));
+    let terms: Vec<_> = text.split_whitespace().collect();
+    loop {
+        let mut semantic_used = false;
+        let mut keyword_fallback = query.is_none();
+        let mut hits: Vec<(f32, Model)> = Vec::with_capacity(n + 1);
+        app.db
+            .scan_memories(user, project, query.is_some(), |mut row| {
+                let semantic = query.as_ref().and_then(|q| q.score(&row));
+                semantic_used |= semantic.is_some();
+                keyword_fallback |= semantic.is_none();
+                let body =
+                    format!("{} {} {}", row.kind, row.content, row.tags.join(" ")).to_lowercase();
+                let keyword = if body.contains(&text) {
+                    2.0
+                } else if terms.iter().any(|t| body.contains(t)) {
+                    1.0
+                } else {
+                    0.0
+                };
+                let score = keyword + semantic.unwrap_or_default().max(0.0);
+                if score > 0.0 {
+                    let pos = hits.partition_point(|(previous, _)| *previous >= score);
+                    if pos < n {
+                        row.embedding = None;
+                        hits.insert(pos, (score, row));
+                        hits.truncate(n);
+                    }
+                }
+            })
+            .await?;
+        if query.as_ref().is_some_and(|q| !q.current(app)) {
+            query = None;
+            continue;
         }
+        let now = Utc::now();
+        if hits
+            .iter()
+            .any(|(_, row)| row.expires_at.is_some_and(|expiry| expiry <= now))
+        {
+            continue;
+        }
+        let items = hits.into_iter().map(|(_, row)| row).collect();
+        return Ok(RecallResult {
+            items,
+            semantic_used,
+            keyword_fallback,
+        });
     }
-    hits.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let items = hits.into_iter().take(n).map(|(_, row)| row).collect();
-    Ok(RecallResult {
-        items,
-        semantic_used,
-        keyword_fallback,
-    })
 }
