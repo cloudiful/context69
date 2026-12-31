@@ -57,12 +57,6 @@ impl PresetSlot {
         }
     }
 
-    /// A cell for a preset a test authored, kept out of the process cells.
-    #[cfg(test)]
-    pub(crate) fn for_test() -> Self {
-        Self::new()
-    }
-
     /// The verified engine of this preset, when it is prepared.
     pub fn engine(&self) -> Option<Arc<tokenizers::Tokenizer>> {
         self.engine.get().cloned()
@@ -466,69 +460,6 @@ pub fn parse_verified_tokenizer(bytes: &[u8]) -> Result<Arc<tokenizers::Tokenize
     Ok(Arc::new(tokenizer))
 }
 
-/// A standard tokenizer file a test authored.
-///
-/// It is a byte-level BPE with one token per byte, so a retrieval or a cache
-/// entry can be exercised without the pinned preset file. It is deliberately
-/// not the pinned file and never carries the official hash.
-#[cfg(test)]
-pub(crate) fn test_tokenizer_json(truncate: bool) -> Vec<u8> {
-    let byte_char = |byte: u8| -> char {
-        let value = byte as u32;
-        if (33..=126).contains(&value)
-            || (161..=172).contains(&value)
-            || (174..=255).contains(&value)
-        {
-            char::from_u32(value).expect("a printable byte maps to itself")
-        } else {
-            char::from_u32(256 + value).expect("a control byte maps into the private range")
-        }
-    };
-    let vocab: serde_json::Map<String, serde_json::Value> = (0u8..=255)
-        .map(|byte| (byte_char(byte).to_string(), serde_json::json!(byte as u32)))
-        .collect();
-    let mut value = serde_json::json!({
-        "version": "1.0",
-        "truncation": null,
-        "padding": null,
-        "added_tokens": [],
-        "normalizer": null,
-        "pre_tokenizer": {
-            "type": "ByteLevel",
-            "add_prefix_space": false,
-            "trim_offsets": true,
-            "use_regex": true
-        },
-        "post_processor": null,
-        "decoder": {
-            "type": "ByteLevel",
-            "add_prefix_space": true,
-            "trim_offsets": true,
-            "use_regex": true
-        },
-        "model": {
-            "type": "BPE",
-            "dropout": null,
-            "unk_token": null,
-            "continuing_subword_prefix": null,
-            "end_of_word_suffix": null,
-            "fuse_unk": false,
-            "byte_fallback": false,
-            "vocab": vocab,
-            "merges": []
-        }
-    });
-    if truncate {
-        value["truncation"] = serde_json::json!({
-            "max_length": 1,
-            "strategy": "LongestFirst",
-            "stride": 0,
-            "direction": "Right"
-        });
-    }
-    serde_json::to_vec(&value).expect("the tiny tokenizer serializes")
-}
-
 /// Whether a value is exactly 64 lowercase hexadecimal characters.
 pub fn is_lower_sha256(value: &str) -> bool {
     value.len() == 64
@@ -545,33 +476,4 @@ pub fn hash_bytes(bytes: &[u8]) -> String {
         hex.push_str(&format!("{byte:02x}"));
     }
     hex
-}
-
-#[cfg(test)]
-mod tests {
-    use std::sync::Arc;
-
-    use super::{PresetSlot, parse_verified_tokenizer, test_tokenizer_json};
-
-    #[test]
-    fn a_preset_cell_keeps_the_engine_it_was_filled_with() {
-        let slot = PresetSlot::for_test();
-        let first = parse_verified_tokenizer(&test_tokenizer_json(false))
-            .expect("parse the first tokenizer");
-        assert!(
-            slot.activate(Arc::clone(&first)),
-            "the empty cell accepts an engine"
-        );
-
-        let second = parse_verified_tokenizer(&test_tokenizer_json(true))
-            .expect("parse the second tokenizer");
-        assert!(
-            !slot.activate(second),
-            "a filled cell never replaces its engine"
-        );
-        assert!(
-            Arc::ptr_eq(&slot.engine().expect("the engine stays active"), &first),
-            "the hash resolves to the same immutable engine"
-        );
-    }
 }

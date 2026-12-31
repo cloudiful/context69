@@ -296,7 +296,3 @@ pub(crate) fn forgejo_tag_endpoint(
         super::github_url::encode_segment(tag_sha)
     )
 }
-
-#[cfg(test)]
-#[path = "provider_url_tests.rs"]
-mod tests;

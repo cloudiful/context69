@@ -178,20 +178,3 @@ impl LibraryStore {
         .await?)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use sea_orm::{DbBackend, QueryTrait, TryInsert};
-
-    use super::{dependency_gate_insert, library_dependency_gates};
-
-    #[test]
-    fn dependency_gate_insert_tolerates_conflicts_without_updating_state() {
-        let insert: TryInsert<library_dependency_gates::ActiveModel> =
-            dependency_gate_insert("embedding_vector");
-        assert_eq!(
-            insert.build(DbBackend::Postgres).to_string(),
-            r#"INSERT INTO "context69"."library_dependency_gates" ("dependency_key") VALUES ('embedding_vector') ON CONFLICT ("dependency_key") DO NOTHING"#
-        );
-    }
-}

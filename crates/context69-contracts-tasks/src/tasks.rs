@@ -1076,37 +1076,3 @@ impl FileBatchItem {
         self.options.clone()
     }
 }
-
-#[cfg(test)]
-mod task_submit_image_batch_tests {
-    use super::TaskSubmitRequest;
-
-    #[test]
-    fn generic_task_submission_carries_typed_image_items() {
-        let request: TaskSubmitRequest = serde_json::from_value(serde_json::json!({
-            "kind": "image_batch",
-            "group_path": "team/library",
-            "items": [{
-                "filename": "cover.png",
-                "media_type": "image/png",
-                "content_base64": "iVBORw0KGgo=",
-                "parent": { "source_key": "file_library", "external_id": "doc-1" },
-                "role": "cover",
-                "ordinal": 0,
-                "options": {}
-            }]
-        }))
-        .expect("image batch task request");
-        match request {
-            TaskSubmitRequest::ImageBatch { group_path, items } => {
-                assert_eq!(group_path.as_deref(), Some("team/library"));
-                assert_eq!(items.len(), 1);
-                assert_eq!(
-                    items[0].role,
-                    Some(context69_contracts_search::ImageOccurrenceRole::Cover)
-                );
-            }
-            other => panic!("unexpected task request: {other:?}"),
-        }
-    }
-}

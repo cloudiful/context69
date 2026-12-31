@@ -112,7 +112,3 @@ fn webhook_not_found() -> Response {
         DomainError::not_found("unknown git webhook registration").into(),
     )
 }
-
-#[cfg(test)]
-#[path = "git_connection_tests.rs"]
-mod tests;

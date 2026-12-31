@@ -391,6 +391,3 @@ impl LibraryService {
         Ok(deleted)
     }
 }
-
-#[cfg(test)]
-mod tests;

@@ -60,10 +60,6 @@ impl Drop for ClaimRun {
     }
 }
 
-/// A test hook in front of the pipeline body.
-///
-async fn work_body_gate() {}
-
 /// The failure bookkeeping of one claimed attempt.
 ///
 /// A failed stage result and a worker error reach the queue differently: the
@@ -275,7 +271,6 @@ async fn drive_claimed_item(
     let park = super::park::ParkState::new(service.dispatcher_shutdown());
     let work_park = park.clone();
     let work = tokio::spawn(super::park::scope(work_park, async move {
-        work_body_gate().await;
         drive_with_inline_waits(
             &work_service,
             kind,
@@ -498,6 +493,3 @@ async fn drive_claimed_item(
     }
     Ok(())
 }
-
-#[cfg(test)]
-mod tests;

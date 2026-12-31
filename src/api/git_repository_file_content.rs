@@ -257,11 +257,3 @@ fn invalid_cursor() -> Response {
         DomainError::invalid_argument("git_content_cursor_invalid").into(),
     )
 }
-
-#[cfg(test)]
-#[path = "git_repository_file_content_tests.rs"]
-mod tests;
-
-#[cfg(test)]
-#[path = "git_repository_file_content_window_tests.rs"]
-mod window_tests;

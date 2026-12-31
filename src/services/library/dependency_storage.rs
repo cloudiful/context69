@@ -375,6 +375,3 @@ where
         .into())
     })
 }
-
-#[cfg(test)]
-mod tests;

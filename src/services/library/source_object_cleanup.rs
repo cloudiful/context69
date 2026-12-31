@@ -8,8 +8,6 @@
 //! with backoff, so nothing is ever left as an unrecoverable orphan and a
 //! repeatedly failing intent cannot starve fresh work.
 
-use std::sync::atomic::{AtomicBool, Ordering};
-
 use anyhow::Result;
 
 use super::*;
@@ -34,20 +32,6 @@ enum CleanupOutcome {
     Deleted,
     Cancelled(&'static str),
     Retry(String),
-}
-
-static SOURCE_OBJECT_DELETE_FAILPOINT: AtomicBool = AtomicBool::new(false);
-
-/// Test-only fault injection for physical source-object deletion. It exists so
-/// integration tests can exercise the durable retry path deterministically and
-/// must never be enabled by production code.
-#[doc(hidden)]
-pub fn set_source_object_delete_failpoint(enabled: bool) {
-    SOURCE_OBJECT_DELETE_FAILPOINT.store(enabled, Ordering::SeqCst);
-}
-
-fn source_object_delete_failpoint() -> bool {
-    SOURCE_OBJECT_DELETE_FAILPOINT.load(Ordering::SeqCst)
 }
 
 impl LibraryService {
@@ -220,11 +204,6 @@ impl LibraryService {
                 "storage object is referenced again",
             ));
         }
-        if source_object_delete_failpoint() {
-            return Ok(CleanupOutcome::Retry(
-                "injected source object physical delete failure".to_string(),
-            ));
-        }
         if self.exists_active_storage(&object.object_key).await?
             && let Err(error) = self.delete_active_storage(&object.object_key).await
         {
@@ -265,11 +244,6 @@ impl LibraryService {
         {
             return Ok(CleanupOutcome::Cancelled(
                 "key is now owned by a storage object",
-            ));
-        }
-        if source_object_delete_failpoint() {
-            return Ok(CleanupOutcome::Retry(
-                "injected source object physical delete failure".to_string(),
             ));
         }
         if self.exists_active_storage(&intent.object_key).await?

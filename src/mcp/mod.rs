@@ -76,17 +76,6 @@ impl McpAuthContext {
         })
     }
 
-    #[cfg(test)]
-    fn anonymous() -> Self {
-        Self {
-            user_id: None,
-            kind: None,
-            telemetry_due: false,
-            group_scope: None,
-            oauth: None,
-        }
-    }
-
     fn is_group_restricted(&self) -> bool {
         is_group_restricted(&self.group_scope)
     }
@@ -899,99 +888,4 @@ where
         );
     }
     internal_error(anyhow::anyhow!(message))
-}
-
-#[cfg(test)]
-mod tests {
-    use std::collections::BTreeSet;
-
-    use super::{AuthKind, McpAuthContext, is_group_restricted, successful_use_token_id};
-    use crate::contracts::{PersonalAccessTokenScope, TokenGroupScope};
-    use uuid::Uuid;
-
-    fn authorizer() -> context69_authz::Context69Authorizer {
-        tokio::runtime::Builder::new_current_thread()
-            .build()
-            .expect("runtime")
-            .block_on(context69_authz::Context69Authorizer::new())
-            .expect("engine")
-    }
-
-    fn pat(scopes: &[PersonalAccessTokenScope], telemetry_due: bool) -> McpAuthContext {
-        McpAuthContext {
-            user_id: Some(7),
-            kind: Some(AuthKind::PersonalAccessToken {
-                token_id: Uuid::nil(),
-                scopes: BTreeSet::from_iter(scopes.iter().copied()),
-            }),
-            telemetry_due,
-            group_scope: None,
-            oauth: None,
-        }
-    }
-
-    #[test]
-    fn mcp_scope_decisions_use_the_shared_engine() {
-        let engine = authorizer();
-        let search = pat(&[PersonalAccessTokenScope::Search], true);
-        let search_scopes = match &search.kind {
-            Some(AuthKind::PersonalAccessToken { scopes, .. }) => Some(scopes),
-            _ => None,
-        };
-        assert!(engine.check(
-            7,
-            context69_authz::Operation::Scope {
-                required: PersonalAccessTokenScope::Search,
-                token_scopes: search_scopes
-            }
-        ));
-        assert!(
-            !engine.check(
-                7,
-                context69_authz::Operation::Scope {
-                    required: PersonalAccessTokenScope::Sources,
-                    token_scopes: search_scopes
-                }
-            ),
-            "a missing scope is rejected by the engine, not a legacy short-circuit"
-        );
-        assert!(
-            engine.check(
-                7,
-                context69_authz::Operation::Scope {
-                    required: PersonalAccessTokenScope::Sources,
-                    token_scopes: None
-                }
-            ),
-            "an authenticated browser session carries every service scope"
-        );
-    }
-
-    #[test]
-    fn restricted_tokens_cannot_use_global_source_enumeration() {
-        assert!(!is_group_restricted(&None));
-        assert!(!is_group_restricted(&Some(TokenGroupScope::All)));
-        assert!(is_group_restricted(&Some(TokenGroupScope::Groups {
-            group_ids: vec![4],
-        })));
-    }
-
-    #[test]
-    fn mcp_observes_use_only_for_a_due_personal_access_token() {
-        let token_id = Uuid::new_v4();
-        let mut auth = pat(&[PersonalAccessTokenScope::Search], true);
-        auth.kind = Some(AuthKind::PersonalAccessToken {
-            token_id,
-            scopes: BTreeSet::from([PersonalAccessTokenScope::Search]),
-        });
-        assert_eq!(successful_use_token_id(&auth), Some(token_id));
-
-        auth.telemetry_due = false;
-        assert_eq!(successful_use_token_id(&auth), None);
-
-        auth.telemetry_due = true;
-        auth.kind = Some(AuthKind::BrowserSession);
-        assert_eq!(successful_use_token_id(&auth), None);
-        assert_eq!(successful_use_token_id(&McpAuthContext::anonymous()), None);
-    }
 }

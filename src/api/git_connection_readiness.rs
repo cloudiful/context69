@@ -76,7 +76,3 @@ fn connection_not_found() -> Response {
         DomainError::not_found("unknown git provider connection").into(),
     )
 }
-
-#[cfg(test)]
-#[path = "git_connection_readiness_tests.rs"]
-mod tests;

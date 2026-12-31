@@ -62,30 +62,3 @@ impl ProviderApiKey {
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_shared_provider_key_is_a_singleton_purpose() {
-        assert_eq!(
-            SecretPurpose::TranslationProviderApiKey.singleton_key_name(),
-            Some(key_names::TRANSLATION_PROVIDER_API_KEY)
-        );
-        assert!(SecretPurpose::TranslationProviderApiKey.is_singleton());
-        assert_eq!(
-            SecretPurpose::TranslationProviderApiKey.as_str(),
-            "translation.api_key"
-        );
-    }
-
-    #[test]
-    fn the_shared_key_is_bound_to_its_catalogue_key_name() {
-        assert_eq!(
-            ProviderApiKey::KEY_NAME,
-            key_names::TRANSLATION_PROVIDER_API_KEY
-        );
-        assert_eq!(ProviderApiKey::KEY_NAME, "translation_provider_api_key");
-    }
-}

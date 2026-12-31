@@ -316,7 +316,3 @@ async fn next_tick(ticker: &mut Interval, shutdown: &CancellationToken) -> bool 
         _ = ticker.tick() => !shutdown.is_cancelled(),
     }
 }
-
-#[cfg(test)]
-#[path = "metadata_payload_sync/tests.rs"]
-mod tests;

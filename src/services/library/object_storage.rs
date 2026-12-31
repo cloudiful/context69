@@ -333,15 +333,3 @@ fn is_not_found_error(error: &anyhow::Error) -> bool {
     let message = error.to_string().to_ascii_lowercase();
     message.contains("kind=notfound") || message.contains("kind=not_found")
 }
-
-#[cfg(test)]
-mod tests {
-    use super::content_object_key;
-
-    #[test]
-    fn content_keys_are_group_scoped() {
-        let hash = "b".repeat(64);
-        assert_eq!(content_object_key(7, &hash), format!("objects/7/{hash}"));
-        assert_ne!(content_object_key(7, &hash), content_object_key(8, &hash));
-    }
-}

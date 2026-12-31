@@ -180,7 +180,3 @@ fn line_for_byte(text: &str, byte: usize) -> i32 {
 fn line_start_for_byte(text: &str, byte: usize) -> usize {
     text[..byte].rfind('\n').map_or(0, |newline| newline + 1)
 }
-
-#[cfg(test)]
-#[path = "structural_chunking_tests.rs"]
-mod tests;

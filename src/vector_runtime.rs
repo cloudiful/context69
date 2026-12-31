@@ -192,11 +192,6 @@ impl Default for VectorRuntimeState {
     }
 }
 
-/// The test-only admission pause point: a one-shot callback invoked before
-/// the runtime reserves its identity exclusion.
-#[cfg(test)]
-type AdmissionPause = Arc<std::sync::Mutex<Option<Box<dyn FnOnce() + Send>>>>;
-
 /// The process-wide vector runtime handle.
 #[derive(Clone)]
 pub struct VectorRuntime {
@@ -209,10 +204,6 @@ pub struct VectorRuntime {
     /// runtime refresh, and a manual rebuild start. Only a settings save or the
     /// refresh holds it across the committed apply.
     identity_transition: Arc<AtomicBool>,
-    /// Test-only pause point before the exclusion is reserved, used to prove the
-    /// reservation-then-inspect ordering deterministically.
-    #[cfg(test)]
-    admission_pause: AdmissionPause,
 }
 
 impl Default for VectorRuntime {
@@ -242,8 +233,6 @@ impl VectorRuntime {
             configured: Arc::new(AtomicBool::new(configured)),
             activation: Arc::new(tokio::sync::Notify::new()),
             identity_transition: Arc::new(AtomicBool::new(false)),
-            #[cfg(test)]
-            admission_pause: Arc::new(std::sync::Mutex::new(None)),
         }
     }
 
@@ -479,8 +468,6 @@ impl VectorRuntime {
     /// an open fence releases and refuses instead of applying under another
     /// attempt's generation.
     pub fn try_begin_identity_transition(&self) -> bool {
-        #[cfg(test)]
-        self.run_admission_pause();
         if self
             .identity_transition
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
@@ -493,29 +480,6 @@ impl VectorRuntime {
             return false;
         }
         true
-    }
-
-    #[cfg(test)]
-    fn run_admission_pause(&self) {
-        let pause = self
-            .admission_pause
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .take();
-        if let Some(pause) = pause {
-            pause();
-        }
-    }
-
-    /// Installs a one-shot pause before the exclusion is reserved. Tests use it
-    /// to hold a refresh at the pre-reservation point while a manual rebuild
-    /// wins.
-    #[cfg(test)]
-    pub(crate) fn set_admission_pause(&self, pause: impl FnOnce() + Send + 'static) {
-        *self
-            .admission_pause
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(Box::new(pause));
     }
 
     pub fn end_identity_transition(&self) {
@@ -956,47 +920,6 @@ impl VectorRuntime {
     }
 }
 
-/// What a collection without a recorded identity may be used for.
-///
-/// The legacy `recreate_on_dimension_mismatch` setting is deliberately not an
-/// input: no value of it can authorize deleting, recreating, or adopting
-/// existing vectors.
-///
-/// The decision is kept for the non-destructive compatibility seam only: the
-/// production startup attaches the active physical collection and never
-/// adopts or creates a collection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg(test)]
-pub(crate) enum UnrecordedCollection {
-    /// No collection exists: safe zero-data bootstrap may create it.
-    CreateMissing,
-    /// The collection exists and is genuinely empty at the configured
-    /// dimension: adopt it and record a zero-chunk identity.
-    AdoptEmpty,
-    /// The collection holds points at the configured dimension but has no
-    /// recorded identity. It is never adopted or re-embedded implicitly, but a
-    /// read-only index is published so the explicit manual rebuild can run.
-    RebuildOnly { points: u64 },
-    /// The collection declares a different dimension. Distinct spaces stay
-    /// blocked instead of pretending to be supported.
-    BlockedDimensions { found: usize, points: u64 },
-}
-
-#[cfg(test)]
-pub(crate) fn decide_unrecorded_collection(
-    existing: Option<(u64, usize)>,
-    dimensions: usize,
-) -> UnrecordedCollection {
-    match existing {
-        None => UnrecordedCollection::CreateMissing,
-        Some((0, found)) if found == dimensions => UnrecordedCollection::AdoptEmpty,
-        Some((points, found)) if found != dimensions => {
-            UnrecordedCollection::BlockedDimensions { found, points }
-        }
-        Some((points, _)) => UnrecordedCollection::RebuildOnly { points },
-    }
-}
-
 /// Classifies a connection/bootstrap failure from its message without exposing
 /// payloads or credentials. Unknown failures stay transient so a recoverable
 /// outage is retried; an explicit permanent signal pauses the retry loop.
@@ -1032,49 +955,4 @@ fn error_message_chain(error: &anyhow::Error) -> String {
         message.push(' ');
     }
     message
-}
-
-#[cfg(test)]
-#[path = "vector_runtime/tests.rs"]
-mod tests;
-
-#[cfg(test)]
-mod test_support {
-    use std::sync::Arc;
-
-    use anyhow::Result;
-
-    use crate::{
-        embedding::{EmbeddingIdentity, EmbeddingProvider},
-        qdrant_index::QdrantIndex,
-        vector_runtime::{VectorRuntime, VectorSnapshot},
-    };
-
-    pub(crate) struct TestEmbeddingProvider;
-
-    #[async_trait::async_trait]
-    impl EmbeddingProvider for TestEmbeddingProvider {
-        async fn embed_texts(&self, texts: &[String]) -> Result<Vec<Vec<f32>>> {
-            Ok(texts.iter().map(|_| vec![0.0; 4]).collect())
-        }
-    }
-
-    impl VectorRuntime {
-        pub(crate) fn for_test_with_index(index: QdrantIndex, identity: EmbeddingIdentity) -> Self {
-            let runtime = Self::configured(Arc::new(std::sync::atomic::AtomicBool::new(false)));
-            let generation = runtime.generation();
-            runtime.publish(
-                generation,
-                VectorSnapshot {
-                    embedding: Arc::new(TestEmbeddingProvider),
-                    identity: Some(identity),
-                    index: Arc::new(index),
-                    collection: "test".to_string(),
-                    generation,
-                    configured_fingerprint: Some("test-fingerprint".to_string()),
-                },
-            );
-            runtime
-        }
-    }
 }

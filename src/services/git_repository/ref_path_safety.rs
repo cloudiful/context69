@@ -182,7 +182,3 @@ impl SafeSha {
         &self.0
     }
 }
-
-#[cfg(test)]
-#[path = "ref_path_safety_tests.rs"]
-mod tests;

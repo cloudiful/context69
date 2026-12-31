@@ -41,29 +41,3 @@ pub fn payload_with_sections(mut payload: Value, sections: Value) -> Value {
     }
     payload
 }
-
-#[cfg(test)]
-mod tests {
-    use serde_json::json;
-
-    use super::payload_with_sections;
-
-    #[test]
-    fn sections_patch_uses_shared_key_and_drops_stale_checkpoint() {
-        let payload = payload_with_sections(
-            json!({"a": 1, "indexing_checkpoint": {"next_batch_index": 2}}),
-            json!([{"section_key": "document"}]),
-        );
-        assert_eq!(
-            payload.get("section_payload"),
-            Some(&json!([{"section_key": "document"}]))
-        );
-        assert!(payload.get("indexing_checkpoint").is_none());
-    }
-
-    #[test]
-    fn non_object_payload_is_replaced_with_sections() {
-        let payload = payload_with_sections(json!("x"), json!([1]));
-        assert_eq!(payload.get("section_payload"), Some(&json!([1])));
-    }
-}

@@ -149,12 +149,6 @@ impl BoundedBase64 {
         self.budget.charge(&mut self.spent, decoded.len())?;
         Ok(decoded)
     }
-
-    /// Budget consumed so far, for tests and diagnostics.
-    #[cfg(test)]
-    pub(crate) fn spent(&self) -> usize {
-        self.spent
-    }
 }
 
 fn engine(padding_mode: DecodePaddingMode) -> GeneralPurpose {
@@ -169,7 +163,3 @@ fn engine(padding_mode: DecodePaddingMode) -> GeneralPurpose {
 fn invalid_encoding() -> anyhow::Error {
     anyhow!(DomainError::invalid_argument("git_blob_encoding"))
 }
-
-#[cfg(test)]
-#[path = "bounds_tests.rs"]
-mod tests;

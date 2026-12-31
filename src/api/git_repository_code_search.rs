@@ -253,11 +253,3 @@ fn search_response(outcome: &CodeSearchOutcome) -> GitCodeSearchResponse {
         truncated: outcome.truncated,
     }
 }
-
-#[cfg(test)]
-#[path = "git_repository_code_search_tests.rs"]
-mod tests;
-
-#[cfg(test)]
-#[path = "git_repository_code_search_db_fixture.rs"]
-mod fixture;

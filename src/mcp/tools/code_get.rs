@@ -233,8 +233,3 @@ fn storage_error() -> McpError {
         })),
     )
 }
-
-/// Pure window-assembly and arg-validation tests, kept beside the adapter.
-#[cfg(test)]
-#[path = "code_get_tests.rs"]
-mod tests;

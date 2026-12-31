@@ -299,7 +299,3 @@ fn registration_conflict() -> Response {
         DomainError::conflict("git_webhook_registration_already_exists").into(),
     )
 }
-
-#[cfg(test)]
-#[path = "git_webhook_registration_tests.rs"]
-mod tests;

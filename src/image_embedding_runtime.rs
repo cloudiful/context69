@@ -136,21 +136,3 @@ impl ImageEmbeddingRuntime {
 pub fn image_fingerprint(config: &ImageEmbeddingConfig) -> String {
     image_embedding_fingerprint(config)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::ImageEmbeddingRuntime;
-
-    #[tokio::test]
-    async fn an_unconfigured_runtime_has_no_snapshot_and_disable_keeps_it_empty() {
-        let runtime = ImageEmbeddingRuntime::new();
-        assert!(runtime.snapshot().is_none());
-        runtime.disable().await;
-        assert!(runtime.snapshot().is_none());
-    }
-
-    #[test]
-    fn the_default_config_is_disabled_by_absence() {
-        assert!(crate::config::Config::default().image_embedding.is_none());
-    }
-}

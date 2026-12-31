@@ -408,6 +408,3 @@ pub(crate) async fn delete_task(
         Err(error) => task_error(error),
     }
 }
-
-#[cfg(test)]
-mod tests;

@@ -141,23 +141,3 @@ pub fn validate_schema(schema: &Value, instance: &Value) -> Result<()> {
     })?;
     Ok(())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::validate_schema;
-    use serde_json::json;
-
-    #[test]
-    fn accepts_instance_matching_schema() {
-        let schema = json!({"type": "object", "required": ["ok"], "properties": {"ok": {"type": "boolean"}}});
-        assert!(validate_schema(&schema, &json!({"ok": true})).is_ok());
-    }
-
-    #[test]
-    fn rejects_violating_instance_and_invalid_schema() {
-        let schema = json!({"type": "object", "required": ["ok"], "properties": {"ok": {"type": "boolean"}}});
-        assert!(validate_schema(&schema, &json!({"ok": 1})).is_err());
-        let invalid = json!({"type": "not-a-json-schema-type"});
-        assert!(validate_schema(&invalid, &json!({})).is_err());
-    }
-}

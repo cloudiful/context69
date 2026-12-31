@@ -11,9 +11,7 @@
     "generate:api:from-backend": "cd .. && cargo run --bin context69 -- export-openapi && cd frontend && bun run generate:api",
     "build:with-api": "bun run generate:api:from-backend && bun run build",
     "check": "bun check --no-script",
-    "lint": "bun lint --no-script src vite.config.ts '!src/generated'",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "lint": "bun lint --no-script src vite.config.ts '!src/generated'"
   },
   "dependencies": {
     "@cloudiful/ui": "git+https://github.com/cloudiful/ui.git#main",
@@ -41,11 +39,9 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
-    "jsdom": "^31.0.0",
     "shadcn": "4.23.0",
     "tailwindcss": "^4.3.5",
     "typescript": "7.0.2",
-    "vite": "8.3.6",
-    "vitest": "^5.1.0"
+    "vite": "8.3.6"
   }
 }

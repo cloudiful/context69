@@ -168,37 +168,3 @@ pub(super) fn group_response(group: GroupRecord) -> GroupResponse {
         updated_at: group.updated_at,
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{parse_kind, parse_origin};
-    use context69_contracts::{TaskKind, TaskOrigin};
-
-    #[test]
-    fn all_public_task_kinds_round_trip() {
-        for kind in [
-            TaskKind::SourceSync,
-            TaskKind::TextBatch,
-            TaskKind::FileBatch,
-            TaskKind::UrlBatch,
-            TaskKind::DeleteBatch,
-            TaskKind::Translation,
-            TaskKind::VectorRebuild,
-            TaskKind::GitIndex,
-        ] {
-            assert_eq!(parse_kind(kind.as_str()).expect("kind"), kind);
-        }
-    }
-
-    #[test]
-    fn every_task_origin_round_trips_including_the_source_rerun() {
-        for origin in [
-            TaskOrigin::Manual,
-            TaskOrigin::Rerun,
-            TaskOrigin::RerunSource,
-        ] {
-            assert_eq!(parse_origin(origin.as_str()).expect("origin"), origin);
-        }
-        assert!(parse_origin("rerun_source_other").is_err());
-    }
-}

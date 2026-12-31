@@ -138,7 +138,6 @@ pub use source_cleanup_dispatcher::{SOURCE_CLEANUP_FALLBACK_INTERVAL, SourceClea
 mod source_object_cleanup;
 pub use source_object_cleanup::{
     DEFAULT_SOURCE_OBJECT_CLEANUP_BATCH_SIZE, SourceObjectCleanupSummary,
-    set_source_object_delete_failpoint,
 };
 mod source_release;
 pub use source_release::{DEFAULT_SOURCE_RELEASE_RETRY_BATCH_SIZE, SourceReleaseSweepSummary};

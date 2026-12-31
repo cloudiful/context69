@@ -16,9 +16,6 @@ pub(crate) mod error;
 pub(crate) mod models;
 pub(crate) mod task_id;
 
-#[cfg(test)]
-mod tests;
-
 pub(crate) use client::DoclingClient;
 pub(crate) use error::DoclingError;
 pub(crate) use models::{

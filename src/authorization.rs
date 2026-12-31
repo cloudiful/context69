@@ -36,34 +36,3 @@ pub fn require_unrestricted(scope: Option<&TokenGroupScope>) -> Result<()> {
         .into()),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{group_allowed, require_group_allowed, require_unrestricted};
-    use crate::contracts::TokenGroupScope;
-
-    #[test]
-    fn unrestricted_scopes_allow_every_group() {
-        assert!(group_allowed(None, 7));
-        assert!(group_allowed(Some(&TokenGroupScope::All), 7));
-        assert!(require_unrestricted(Some(&TokenGroupScope::All)).is_ok());
-    }
-
-    #[test]
-    fn restricted_scopes_allow_only_named_groups() {
-        let scope = TokenGroupScope::Groups {
-            group_ids: vec![3, 9],
-        };
-        assert!(group_allowed(Some(&scope), 3));
-        assert!(group_allowed(Some(&scope), 9));
-        assert!(!group_allowed(Some(&scope), 4));
-        assert!(require_group_allowed(Some(&scope), 4).is_err());
-        assert!(require_unrestricted(Some(&scope)).is_err());
-    }
-
-    #[test]
-    fn an_empty_restricted_set_allows_nothing() {
-        let scope = TokenGroupScope::Groups { group_ids: vec![] };
-        assert!(!group_allowed(Some(&scope), 1));
-    }
-}

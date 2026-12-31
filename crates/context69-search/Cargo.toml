@@ -20,8 +20,3 @@ sha2.workspace = true
 tokio = { workspace = true, features = ["macros", "sync"] }
 tracing.workspace = true
 uuid.workspace = true
-
-[dev-dependencies]
-context69-contracts-mcp.workspace = true
-futures = { workspace = true, features = ["std"] }
-tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }

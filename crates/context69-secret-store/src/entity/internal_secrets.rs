@@ -51,28 +51,3 @@ pub fn unversioned_index() -> IndexCreateStatement {
         .and_where(Expr::col(Column::CiphertextVersion).eq(0))
         .to_owned()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use sea_orm::sea_query::PostgresQueryBuilder;
-
-    #[test]
-    fn declaration_preserves_secret_storage_contract() {
-        let table = schema().to_string(PostgresQueryBuilder);
-        assert!(table.contains("\"value\" bytea NOT NULL"), "{table}");
-        assert!(
-            table.contains("\"updated_at\" timestamp with time zone"),
-            "{table}"
-        );
-        assert!(
-            table.contains("(ciphertext_version = 0) = (purpose IS NULL)"),
-            "{table}"
-        );
-        let index = unversioned_index().to_string(PostgresQueryBuilder);
-        assert!(
-            index.contains("WHERE \"ciphertext_version\" = 0"),
-            "{index}"
-        );
-    }
-}

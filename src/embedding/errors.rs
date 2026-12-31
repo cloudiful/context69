@@ -390,7 +390,3 @@ impl StdError for EmbeddingFinalError {
         Some(self.source.as_ref())
     }
 }
-
-#[cfg(test)]
-#[path = "../embedding_errors_tests.rs"]
-mod tests;

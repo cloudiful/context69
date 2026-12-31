@@ -98,7 +98,6 @@ tree-sitter-rust = "0.24.2"
 tree-sitter-typescript = "0.23.2"
 tokio = "1.54.1"
 tokio-util = "0.7.20"
-toml = "1.2.1"
 tower-http = "0.7.1"
 tower-sessions = "0.15.0"
 tower-sessions-redis-store = "0.16.0"
@@ -185,6 +184,3 @@ html5ever = "0.40.1"
 [patch.crates-io]
 axum-login = { git = "https://github.com/maxcountryman/axum-login", rev = "151c72d7a1b4646830f86b4332e6bd6e34d719a7" }
 tower-sessions-redis-store = { git = "https://github.com/maxcountryman/tower-sessions-stores", rev = "d18c9bf76f1d4fb73130dbe5aa643197f14b5d2d" }
-
-[dev-dependencies]
-toml.workspace = true

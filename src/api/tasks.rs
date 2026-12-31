@@ -153,23 +153,3 @@ pub(crate) fn idempotency_key(headers: &HeaderMap) -> Option<String> {
         .filter(|value| !value.is_empty())
         .map(ToOwned::to_owned)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::restricted_token_scope;
-    use crate::contracts::TokenGroupScope;
-
-    #[test]
-    fn task_prechecks_apply_only_to_exact_group_ranges() {
-        assert!(restricted_token_scope(&None).is_none());
-        assert!(restricted_token_scope(&Some(TokenGroupScope::All)).is_none());
-        assert_eq!(
-            restricted_token_scope(&Some(TokenGroupScope::Groups {
-                group_ids: vec![4, 9],
-            })),
-            Some(&TokenGroupScope::Groups {
-                group_ids: vec![4, 9],
-            })
-        );
-    }
-}

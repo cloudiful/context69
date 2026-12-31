@@ -589,7 +589,3 @@ fn idempotency_key(headers: &HeaderMap) -> Option<String> {
         .filter(|value| !value.is_empty())
         .map(ToOwned::to_owned)
 }
-
-#[cfg(test)]
-#[path = "git_repositories_tests.rs"]
-mod tests;

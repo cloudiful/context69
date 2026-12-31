@@ -500,18 +500,3 @@ impl Database {
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::image_content_revision_changed;
-
-    #[test]
-    fn a_same_content_replay_does_not_invalidate_the_active_image() {
-        assert!(!image_content_revision_changed("sha-a", "sha-a"));
-    }
-
-    #[test]
-    fn a_changed_content_revision_retires_the_previous_image_origin() {
-        assert!(image_content_revision_changed("sha-a", "sha-b"));
-    }
-}

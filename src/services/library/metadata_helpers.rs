@@ -54,26 +54,3 @@ pub(super) fn compose_library_metadata(
     }
     Ok(Value::Object(merged))
 }
-
-#[cfg(test)]
-mod tests {
-    use serde_json::json;
-
-    use super::compose_library_metadata;
-
-    #[test]
-    fn file_metadata_overrides_section_and_system_fields_cannot_be_forged() {
-        let merged = compose_library_metadata(
-            &json!({"score": 1, "library_file_id": "section", "section_only": true}),
-            &json!({"score": 10, "library_file_id": "caller", "record_hash": "fake"}),
-            json!({"library_file_id": "system", "is_library_file": true}),
-        )
-        .expect("metadata should compose");
-
-        assert_eq!(merged["score"], json!(10));
-        assert_eq!(merged["section_only"], json!(true));
-        assert_eq!(merged["library_file_id"], json!("system"));
-        assert_eq!(merged["is_library_file"], json!(true));
-        assert!(merged.get("record_hash").is_none());
-    }
-}

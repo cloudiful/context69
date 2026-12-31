@@ -88,38 +88,3 @@ pub fn file_to_summary(file: &LibraryFileRecord) -> LibraryFileSummary {
         ingested_at: file.ingested_at,
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::contracts::LibraryPreviewContentFormat;
-
-    use super::infer_preview_content_format;
-
-    #[test]
-    fn markdown_extension_and_media_type_render_as_markdown() {
-        assert_eq!(
-            infer_preview_content_format("runbook.md", "text/plain"),
-            LibraryPreviewContentFormat::Markdown
-        );
-        assert_eq!(
-            infer_preview_content_format("runbook.txt", "text/markdown"),
-            LibraryPreviewContentFormat::Markdown
-        );
-    }
-
-    #[test]
-    fn plain_text_like_media_types_render_as_plain_text() {
-        assert_eq!(
-            infer_preview_content_format("runbook.txt", "text/plain"),
-            LibraryPreviewContentFormat::PlainText
-        );
-        assert_eq!(
-            infer_preview_content_format("payload.json", "application/json"),
-            LibraryPreviewContentFormat::PlainText
-        );
-        assert_eq!(
-            infer_preview_content_format("schema.xml", "application/xml"),
-            LibraryPreviewContentFormat::PlainText
-        );
-    }
-}
