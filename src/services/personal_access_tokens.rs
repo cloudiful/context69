@@ -264,16 +264,10 @@ impl PersonalAccessTokenService {
                 )
                 .into());
             }
-            if scopes.iter().any(|scope| {
-                matches!(
-                    scope,
-                    PersonalAccessTokenScope::Settings
-                        | PersonalAccessTokenScope::Admin
-                        | PersonalAccessTokenScope::MemoryRead
-                        | PersonalAccessTokenScope::MemoryWrite
-                        | PersonalAccessTokenScope::MemoryDelete
-                )
-            }) {
+            if scopes
+                .iter()
+                .any(|scope| crate::authorization::pat_requires_unrestricted(*scope))
+            {
                 return Err(DomainError::invalid_argument(
                     "settings, admin and memory scopes are not available to a group-restricted token",
                 )

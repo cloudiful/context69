@@ -18,17 +18,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-pub(crate) const SCOPES: [&str; 9] = [
-    "memory:read",
-    "memory:write",
-    "memory:delete",
-    "documents:read",
-    "code:read",
-    "sources:read",
-    "library:read",
-    "library:reprocess",
-    "tasks:read",
-];
+use crate::authorization::MCP_PERMISSIONS;
 
 pub(crate) struct Error(&'static str);
 type Result<T> = std::result::Result<T, Error>;
@@ -75,7 +65,10 @@ fn secret(prefix: &str, id: Uuid) -> String {
 }
 fn scopes(raw: &str) -> Result<Vec<String>> {
     let mut list = raw.split(' ').map(str::to_owned).collect::<Vec<_>>();
-    if list.iter().any(|s| !SCOPES.contains(&s.as_str())) {
+    if list
+        .iter()
+        .any(|s| crate::authorization::McpPermission::named(s).is_none())
+    {
         return Err(Error("invalid_scope"));
     }
     list.sort();
@@ -133,7 +126,7 @@ async fn metadata() -> Result<Json<Value>> {
         "code_challenge_methods_supported": ["S256"],
         "token_endpoint_auth_methods_supported": ["none"],
         "revocation_endpoint_auth_methods_supported": ["none"],
-        "scopes_supported": SCOPES,
+        "scopes_supported": MCP_PERMISSIONS.map(|p| p.name),
         "client_id_metadata_document_supported": true,
         "authorization_response_iss_parameter_supported": true
     })))
@@ -146,7 +139,7 @@ async fn resource(uri: axum::http::Uri) -> Result<Json<Value>> {
         "/mcp"
     };
     Ok(Json(
-        json!({"resource":format!("{base}{path}"),"authorization_servers":[base],"scopes_supported":SCOPES,"bearer_methods_supported":["header"]}),
+        json!({"resource":format!("{base}{path}"),"authorization_servers":[base],"scopes_supported":MCP_PERMISSIONS.map(|p| p.name),"bearer_methods_supported":["header"]}),
     ))
 }
 
@@ -179,10 +172,10 @@ async fn authorize(State(state): State<ApiState>, Query(req): Query<Request>) ->
     }
     let allowed = match req.scope {
         Some(raw) => scopes(&raw)?,
-        None => SCOPES
+        None => MCP_PERMISSIONS
             .into_iter()
-            .filter(|name| !name.starts_with("memory:"))
-            .map(str::to_owned)
+            .filter(|permission| !permission.memory())
+            .map(|permission| permission.name.to_owned())
             .collect(),
     };
     let id = Uuid::new_v4();
