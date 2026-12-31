@@ -135,23 +135,9 @@ fn missing_scope_response(required_scope: PersonalAccessTokenScope) -> Response 
             "forbidden",
             format!(
                 "personal access token missing {} scope",
-                scope_name(required_scope)
+                required_scope.as_str()
             ),
         )),
     )
         .into_response()
-}
-
-fn scope_name(scope: PersonalAccessTokenScope) -> &'static str {
-    match scope {
-        PersonalAccessTokenScope::Search => "search",
-        PersonalAccessTokenScope::Workspace => "workspace",
-        PersonalAccessTokenScope::Library => "library",
-        PersonalAccessTokenScope::Sources => "sources",
-        PersonalAccessTokenScope::Settings => "settings",
-        PersonalAccessTokenScope::Admin => "admin",
-        PersonalAccessTokenScope::MemoryRead => "memory_read",
-        PersonalAccessTokenScope::MemoryWrite => "memory_write",
-        PersonalAccessTokenScope::MemoryDelete => "memory_delete",
-    }
 }

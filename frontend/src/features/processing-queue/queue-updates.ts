@@ -21,7 +21,6 @@ export interface QueueScope {
   sort: { field: TaskSortBy; direction: SortDirection };
 }
 
-export const PATCH_WINDOW_MS = 100;
 export const MAX_BUFFERED_TASKS = 100;
 
 /**

@@ -28,6 +28,7 @@ pub use image_vector_deletions::{
 };
 mod library_ingest_runs;
 mod library_metadata_mirror;
+pub(crate) mod memories;
 mod metadata_indexes;
 mod metadata_payload_sync;
 mod namespaces;

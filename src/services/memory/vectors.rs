@@ -1,7 +1,8 @@
-use super::*;
+use super::{Context69App, Model};
 use crate::embedding::{
     EmbeddingProvider, embedding_runtime::vector_identity_fingerprint, private_embedding,
 };
+use sea_orm::DbErr;
 use std::{sync::Arc, time::Duration};
 use tokio::time::{sleep, timeout};
 
@@ -83,7 +84,7 @@ pub(super) async fn query(app: &Context69App, text: &str) -> Option<Query> {
     })
 }
 
-pub(in crate::mcp) fn start(app: &Arc<Context69App>) {
+pub(crate) fn start(app: &Arc<Context69App>) {
     let weak = Arc::downgrade(app);
     tokio::spawn(async move {
         while let Some(app) = weak.upgrade() {
@@ -97,25 +98,7 @@ pub(in crate::mcp) fn start(app: &Arc<Context69App>) {
 }
 
 async fn index(app: &Context69App, space: Space) -> std::result::Result<(), DbErr> {
-    let db = app.db.orm();
-    let rows = Entity::find()
-        .filter(active())
-        .filter(
-            Condition::any()
-                .add(C::Fingerprint.is_null())
-                .add(C::Fingerprint.ne(&space.fingerprint))
-                .add(C::Embedding.is_null()),
-        )
-        .filter(
-            Condition::any()
-                .add(C::RetryAt.is_null())
-                .add(C::RetryAt.lte(Utc::now())),
-        )
-        .order_by_asc(C::UpdatedAt)
-        .order_by_asc(C::Id)
-        .limit(8u64)
-        .all(db)
-        .await?;
+    let rows = app.db.pending_memory_vectors(&space.fingerprint).await?;
     if rows.is_empty() {
         return Ok(());
     }
@@ -134,20 +117,11 @@ async fn index(app: &Context69App, space: Space) -> std::result::Result<(), DbEr
         if !space.current(app) {
             break;
         }
-        let update = Entity::update_many()
-            .filter(revision(row.id, row.version))
-            .filter(active());
-        let update = match vectors.next().and_then(|v| space.normalize(v)) {
-            Some(vector) => update
-                .col_expr(C::Embedding, Expr::value(vector))
-                .col_expr(C::Fingerprint, Expr::value(space.fingerprint.clone()))
-                .col_expr(C::RetryAt, Expr::value(None::<chrono::DateTime<Utc>>)),
-            None => update.col_expr(
-                C::RetryAt,
-                Expr::value(Utc::now() + chrono::Duration::seconds(60)),
-            ),
-        };
-        update.exec(db).await?;
+
+        let vector = vectors.next().and_then(|v| space.normalize(v));
+        app.db
+            .store_memory_vector(&row, &space.fingerprint, vector)
+            .await?;
     }
     Ok(())
 }

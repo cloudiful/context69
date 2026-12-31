@@ -1,6 +1,5 @@
 import {
   DEFAULT_LOCALE,
-  LOCALE_STORAGE_KEY,
   normalizeAppLocale,
   persistLocaleOutcome,
   readStoredLocale,
@@ -84,10 +83,6 @@ export function applyTimeZoneSelection(value: string): TimeZoneSelectionResult {
   const stored = persistTimeZone(value);
   emit();
   return { applied: true, stored };
-}
-
-export function setTimeZone(value: string): boolean {
-  return applyTimeZoneSelection(value).applied;
 }
 
 function persistTimeZone(preference: string): boolean {

@@ -264,16 +264,10 @@ impl PersonalAccessTokenService {
                 )
                 .into());
             }
-            if scopes.iter().any(|scope| {
-                matches!(
-                    scope,
-                    PersonalAccessTokenScope::Settings
-                        | PersonalAccessTokenScope::Admin
-                        | PersonalAccessTokenScope::MemoryRead
-                        | PersonalAccessTokenScope::MemoryWrite
-                        | PersonalAccessTokenScope::MemoryDelete
-                )
-            }) {
+            if scopes
+                .iter()
+                .any(|scope| crate::authorization::pat_requires_unrestricted(*scope))
+            {
                 return Err(DomainError::invalid_argument(
                     "settings, admin and memory scopes are not available to a group-restricted token",
                 )
@@ -413,36 +407,14 @@ fn parse_scopes(scopes: &[String]) -> Result<Vec<PersonalAccessTokenScope>> {
 }
 
 pub fn scope_to_string(scope: PersonalAccessTokenScope) -> String {
-    match scope {
-        PersonalAccessTokenScope::Search => "search",
-        PersonalAccessTokenScope::Workspace => "workspace",
-        PersonalAccessTokenScope::Library => "library",
-        PersonalAccessTokenScope::Sources => "sources",
-        PersonalAccessTokenScope::Settings => "settings",
-        PersonalAccessTokenScope::Admin => "admin",
-        PersonalAccessTokenScope::MemoryRead => "memory_read",
-        PersonalAccessTokenScope::MemoryWrite => "memory_write",
-        PersonalAccessTokenScope::MemoryDelete => "memory_delete",
-    }
-    .to_string()
+    scope.as_str().to_owned()
 }
 
 fn parse_scope(value: &str) -> Result<PersonalAccessTokenScope> {
-    match value {
-        "search" => Ok(PersonalAccessTokenScope::Search),
-        "workspace" => Ok(PersonalAccessTokenScope::Workspace),
-        "library" => Ok(PersonalAccessTokenScope::Library),
-        "sources" => Ok(PersonalAccessTokenScope::Sources),
-        "settings" => Ok(PersonalAccessTokenScope::Settings),
-        "admin" => Ok(PersonalAccessTokenScope::Admin),
-        "memory_read" => Ok(PersonalAccessTokenScope::MemoryRead),
-        "memory_write" => Ok(PersonalAccessTokenScope::MemoryWrite),
-        "memory_delete" => Ok(PersonalAccessTokenScope::MemoryDelete),
-        _ => Err(DomainError::invalid_argument(format!(
-            "unknown personal access token scope: {value}"
-        ))
-        .into()),
-    }
+    PersonalAccessTokenScope::parse(value).ok_or_else(|| {
+        DomainError::invalid_argument(format!("unknown personal access token scope: {value}"))
+            .into()
+    })
 }
 
 fn token_view_from_record(record: PersonalAccessTokenRecord) -> Result<PersonalAccessTokenView> {

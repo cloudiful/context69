@@ -47,6 +47,38 @@ pub enum PersonalAccessTokenScope {
     MemoryDelete,
 }
 
+impl PersonalAccessTokenScope {
+    pub const ALL: [Self; 9] = [
+        Self::MemoryRead,
+        Self::MemoryWrite,
+        Self::MemoryDelete,
+        Self::Search,
+        Self::Workspace,
+        Self::Library,
+        Self::Sources,
+        Self::Settings,
+        Self::Admin,
+    ];
+
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Search => "search",
+            Self::Workspace => "workspace",
+            Self::Library => "library",
+            Self::Sources => "sources",
+            Self::Settings => "settings",
+            Self::Admin => "admin",
+            Self::MemoryRead => "memory_read",
+            Self::MemoryWrite => "memory_write",
+            Self::MemoryDelete => "memory_delete",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|scope| scope.as_str() == value)
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct CreatePersonalAccessTokenRequest {
     pub name: String,

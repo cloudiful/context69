@@ -281,6 +281,14 @@ impl fmt::Display for SecretKeyName {
     }
 }
 
+impl std::str::FromStr for SecretKeyName {
+    type Err = SecretStoreError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        Self::new(value)
+    }
+}
+
 impl TryFrom<&str> for SecretKeyName {
     type Error = SecretStoreError;
 

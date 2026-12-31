@@ -1,4 +1,4 @@
-import type { MarkdownPreviewBlock } from "./markdown-preview-pagination";
+type MarkdownPreviewBlock = { html: string };
 
 function escapeHtml(value: string): string {
   return value
@@ -80,22 +80,6 @@ function isOrderedListItem(line: string): boolean {
   return /^\d+\.\s+/.test(line.trim());
 }
 
-function estimateBlockWeight(source: string, kind: "code" | "heading" | "list" | "paragraph"): number {
-  if (kind === "heading") {
-    return 2;
-  }
-
-  if (kind === "code") {
-    return Math.max(3, Math.ceil(source.split("\n").length * 1.5));
-  }
-
-  if (kind === "list") {
-    return Math.max(2, Math.ceil(source.split("\n").length * 1.5));
-  }
-
-  return Math.max(2, Math.ceil(source.length / 80) + 1);
-}
-
 export function renderMarkdownPreviewBlocks(markdown: string): MarkdownPreviewBlock[] {
   const blocks: MarkdownPreviewBlock[] = [];
   const lines = markdown.replaceAll("\r\n", "\n").replaceAll("\r", "\n").split("\n");
@@ -125,7 +109,6 @@ export function renderMarkdownPreviewBlocks(markdown: string): MarkdownPreviewBl
       const source = codeLines.join("\n");
       blocks.push({
         html: `<pre class="library-markdown-pre"><code>${escapeHtml(source)}</code></pre>`,
-        weight: estimateBlockWeight(source, "code"),
       });
       continue;
     }
@@ -135,7 +118,6 @@ export function renderMarkdownPreviewBlocks(markdown: string): MarkdownPreviewBl
       const level = headingMatch[1].length;
       blocks.push({
         html: `<h${level}>${applyInlineMarkdown(headingMatch[2])}</h${level}>`,
-        weight: estimateBlockWeight(headingMatch[2], "heading"),
       });
       index += 1;
       continue;
@@ -160,7 +142,6 @@ export function renderMarkdownPreviewBlocks(markdown: string): MarkdownPreviewBl
       const itemsHtml = items.map((item) => `<li>${applyInlineMarkdown(item)}</li>`).join("");
       blocks.push({
         html: `<${tagName}>${itemsHtml}</${tagName}>`,
-        weight: estimateBlockWeight(items.join("\n"), "list"),
       });
       continue;
     }
@@ -187,13 +168,8 @@ export function renderMarkdownPreviewBlocks(markdown: string): MarkdownPreviewBl
     const source = paragraphLines.join("\n");
     blocks.push({
       html: `<p>${applyInlineMarkdown(source)}</p>`,
-      weight: estimateBlockWeight(source, "paragraph"),
     });
   }
 
   return blocks;
-}
-
-export function renderMarkdownPreview(markdown: string): string {
-  return renderMarkdownPreviewBlocks(markdown).map((block) => block.html).join("");
 }

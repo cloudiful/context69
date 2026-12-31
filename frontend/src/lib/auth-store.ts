@@ -95,16 +95,8 @@ async function authRequest(path: string, init?: RequestInit) {
   }
 }
 
-export function isAuthenticated() {
-  return snapshot.status === "authenticated" && !!snapshot.user;
-}
-
 export function setAuthNavigator(navigate: (to?: string) => void) {
   authNavigator = navigate;
-}
-
-export function clearSession(reason: AuthFailureReason | null = null) {
-  setGuest(reason);
 }
 
 export async function login(credentials: AuthLoginRequest) {

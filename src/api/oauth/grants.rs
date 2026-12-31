@@ -133,7 +133,7 @@ pub(crate) async fn manage_oauth_grant(
                     || ids.len() > 500
                     || scopes
                         .iter()
-                        .any(|s| s == "sources:read" || s.starts_with("memory:"))
+                        .any(|s| crate::authorization::oauth_requires_unrestricted(s))
                     || state
                         .app
                         .db
