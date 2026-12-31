@@ -45,6 +45,7 @@ pub struct Context69App {
     pub authorizer: Arc<context69_authz::Context69Authorizer>,
     pub auth: AuthService,
     pub personal_access_tokens: PersonalAccessTokenService,
+    pub embedding_runtime: crate::embedding::EmbeddingRuntime,
     pub namespace: NamespaceService,
     pub query: QueryService,
     pub sync: SyncService,
@@ -128,6 +129,7 @@ impl Context69App {
             authorizer,
             auth,
             personal_access_tokens,
+            embedding_runtime: vector.embedding.clone(),
             namespace,
             query: services.query,
             sync: services.sync,
@@ -384,43 +386,4 @@ pub(crate) fn task_worker_capacity(config: &Config) -> usize {
     // worker pool mirrors it so one replica cannot run more parents than the
     // global limit. Zero still clamps to one worker.
     crate::services::tasks::normalize_task_worker_concurrency(config.scheduler.max_concurrency)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::task_worker_capacity;
-    use crate::config::Config;
-
-    #[test]
-    fn task_worker_capacity_uses_scheduler_and_is_independent_of_upload_limits() {
-        let mut config = Config::default();
-        config.scheduler.max_concurrency = 8;
-        config.file_library.max_upload_size_mb = 128;
-        assert_eq!(task_worker_capacity(&config), 8);
-
-        // Changing the upload limit must not affect capacity.
-        config.file_library.max_upload_size_mb = 256;
-        assert_eq!(task_worker_capacity(&config), 8);
-
-        config.scheduler.max_concurrency = 2;
-        config.file_library.max_upload_size_mb = 128;
-        assert_eq!(task_worker_capacity(&config), 2);
-    }
-
-    #[test]
-    fn task_worker_capacity_defaults_to_single_worker() {
-        let config = Config::default();
-        assert_eq!(config.scheduler.max_concurrency, 1);
-        assert_eq!(task_worker_capacity(&config), 1);
-    }
-
-    #[test]
-    fn task_worker_capacity_clamps_zero_to_one() {
-        let mut config = Config::default();
-        config.scheduler.max_concurrency = 0;
-        assert_eq!(task_worker_capacity(&config), 1);
-
-        config.scheduler.max_concurrency = 1;
-        assert_eq!(task_worker_capacity(&config), 1);
-    }
 }

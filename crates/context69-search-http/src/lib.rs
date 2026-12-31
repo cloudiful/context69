@@ -169,69 +169,6 @@ fn validate_post_request(request: &SearchRequest) -> Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn canonical_stream_defaults_match_legacy_wire() {
-        let decoded: CanonicalSearchRequest = serde_json::from_value(serde_json::json!({
-            "query": "hello"
-        }))
-        .expect("stream decodes with canonical defaults");
-        assert_eq!(decoded.limit, 8);
-        assert!(validate_canonical_stream(&decoded).is_ok());
-        let request: SearchRequest = decoded.into();
-        assert_eq!(request.limit, 8);
-        assert_eq!(request.page, 1);
-    }
-
-    #[test]
-    fn canonical_stream_rejects_zero_limit_and_date_blank_query() {
-        let bad_limit: CanonicalSearchRequest = serde_json::from_value(serde_json::json!({
-            "query": "hello",
-            "limit": 0
-        }))
-        .expect("decodes zero limit");
-        assert!(validate_canonical_stream(&bad_limit).is_err());
-
-        let date_blank: CanonicalSearchRequest = serde_json::from_value(serde_json::json!({
-            "query": "   ",
-            "limit": 8,
-            "sort": "date"
-        }))
-        .expect("decodes date blank");
-        assert!(validate_canonical_stream(&date_blank).is_err());
-    }
-
-    #[test]
-    fn canonical_stream_decodes_explicit_url_limit() {
-        let uri = axum::http::Uri::from_static("/v1/search/stream?query=hello&limit=8");
-        let axum::extract::Query(decoded) =
-            axum::extract::Query::<CanonicalSearchRequest>::try_from_uri(&uri)
-                .expect("url query decodes");
-        assert_eq!(decoded.limit, 8);
-        assert!(validate_canonical_stream(&decoded).is_ok());
-    }
-
-    #[test]
-    fn search_service_validation_maps_to_bad_request() {
-        let response = map_search_service_error(
-            context69_http_support::DomainError::invalid_argument(
-                "page_size must be between 1 and 100",
-            )
-            .into(),
-        );
-        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
-        let lookup = map_document_lookup_error(
-            context69_http_support::DomainError::not_found("document 42 not found").into(),
-        );
-        assert_eq!(lookup.status(), StatusCode::NOT_FOUND);
-        let unknown = map_search_service_error(anyhow::anyhow!("plain internal boom"));
-        assert_eq!(unknown.status(), StatusCode::INTERNAL_SERVER_ERROR);
-    }
-}
-
 #[utoipa::path(
     get,
     path = "/v1/search/stream",

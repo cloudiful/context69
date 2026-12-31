@@ -54,11 +54,6 @@ pub fn is_allowed_download_host(host: &str) -> bool {
 #[derive(Debug, Clone)]
 pub struct TokenizerArtifactDownloader {
     client: reqwest::Client,
-    /// A replacement retrieval URL, used by the loopback tests only.
-    ///
-    /// It is not reachable from the production API: the provisioning route
-    /// never passes one.
-    url_override: Option<String>,
 }
 
 impl TokenizerArtifactDownloader {
@@ -89,17 +84,7 @@ impl TokenizerArtifactDownloader {
             }))
             .build()
             .context("failed to build the tokenizer download client")?;
-        Ok(Self {
-            client,
-            url_override: None,
-        })
-    }
-
-    /// The retrieval URL of one preset.
-    fn url(&self, preset: &TokenizerPreset) -> String {
-        self.url_override
-            .clone()
-            .unwrap_or_else(|| preset.download_url())
+        Ok(Self { client })
     }
 
     /// Retrieves the pinned file of one preset and verifies it.
@@ -116,15 +101,15 @@ impl TokenizerArtifactDownloader {
                 preset.id
             );
         }
-        let url = self.url(preset);
+        let url = preset.download_url();
         {
             let parsed = reqwest::Url::parse(&url)
                 .with_context(|| format!("the tokenizer download URL is not a URL: {url}"))?;
-            if parsed.scheme() != "https" && self.url_override.is_none() {
+            if parsed.scheme() != "https" {
                 bail!("the tokenizer download URL must use HTTPS");
             }
             match parsed.host_str() {
-                Some(host) if self.url_override.is_none() && !is_allowed_download_host(host) => {
+                Some(host) if !is_allowed_download_host(host) => {
                     bail!("the tokenizer download host is not an official Hugging Face host");
                 }
                 _ => {}

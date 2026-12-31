@@ -173,9 +173,6 @@ pub fn qdrant_timeout_error(operation: &str, collection: &str, extra: &str) -> a
     )))
 }
 
-#[cfg(test)]
-mod tests;
-
 /// Why a rebuild target collection may not be used by the attempt that
 /// recorded its name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

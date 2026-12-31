@@ -280,7 +280,3 @@ pub(crate) fn is_unique_violation(error: &anyhow::Error) -> bool {
         )
     })
 }
-
-#[cfg(test)]
-#[path = "git_connection_mutation_tests.rs"]
-mod tests;

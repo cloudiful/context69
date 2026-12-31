@@ -341,9 +341,7 @@ pub(super) async fn attempt_snapshot(
     // generation embeds its stored chunks. A lexical source never enters this
     // path, and a non-lexical source without a code runtime stays lexical
     // without metadata.
-    if let Some(target) = requested_target
-        && let Some(request) = code
-    {
+    if let Some(target) = requested_target {
         let dimensions = i64::try_from(target.dimensions())
             .map_err(|_| anyhow!(DomainError::internal("git_code_dimensions_out_of_range")))?;
         // Ownership of the destination is recorded before the first remote
@@ -364,10 +362,7 @@ pub(super) async fn attempt_snapshot(
         )
         .await?;
         progress.code_vectors_recorded = true;
-        let sink: Arc<dyn CodeVectorSink> = match request.test_sink() {
-            Some(sink) => sink,
-            None => Arc::new(QdrantCodeVectorSink::open(&target).await?),
-        };
+        let sink: Arc<dyn CodeVectorSink> = Arc::new(QdrantCodeVectorSink::open(&target).await?);
         let point_count = match (&baseline, baseline_code_reusable) {
             (Some(baseline_generation), true) => {
                 copy_and_embed_generation(

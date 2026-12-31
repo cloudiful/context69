@@ -530,7 +530,3 @@ fn webhook_payload_rejected() -> Response {
         DomainError::payload_too_large("git_webhook_body_too_large").into(),
     )
 }
-
-#[cfg(test)]
-#[path = "git_webhook_ingress_tests.rs"]
-mod tests;

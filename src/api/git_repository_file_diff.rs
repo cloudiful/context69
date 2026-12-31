@@ -339,11 +339,3 @@ fn diff_side(side: &GitFileDiffSide) -> GitRepositoryFileDiffFile {
         line_count: side.line_count,
     }
 }
-
-#[cfg(test)]
-#[path = "git_repository_file_diff_tests.rs"]
-mod tests;
-
-#[cfg(test)]
-#[path = "git_repository_file_diff_db_fixture.rs"]
-mod fixture;

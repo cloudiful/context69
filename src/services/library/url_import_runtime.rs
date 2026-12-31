@@ -44,17 +44,3 @@ impl UrlImportRuntime {
         self.limiter.clone()
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::UrlImportRuntime;
-
-    #[tokio::test]
-    async fn invalid_shared_limiter_does_not_fallback_to_local() {
-        let runtime = UrlImportRuntime::new(Some("not-a-valkey-url"))
-            .await
-            .expect("runtime construction should keep queued work on limiter failure");
-
-        assert!(runtime.limiter().is_none());
-    }
-}

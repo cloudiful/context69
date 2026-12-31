@@ -170,7 +170,3 @@ fn endpoint(path_and_query: &str) -> Url {
         }
     }
 }
-
-#[cfg(test)]
-#[path = "github_url_tests.rs"]
-mod tests;

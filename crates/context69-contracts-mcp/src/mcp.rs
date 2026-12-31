@@ -24,7 +24,7 @@ use crate::projections::{
 
 /// The MCP tool-name registry. The registry in `src/mcp` must expose exactly
 /// these names, in this order; a change here is a deliberate registry update.
-pub const MCP_TOOL_NAMES: [&str; 11] = [
+pub const MCP_TOOL_NAMES: [&str; 17] = [
     "search_documents",
     "get_document",
     "query_documents",
@@ -36,7 +36,15 @@ pub const MCP_TOOL_NAMES: [&str; 11] = [
     "query_library_files",
     "reprocess_library_files",
     "get_task",
+    "remember",
+    "recall",
+    "get_memory",
+    "update_memory",
+    "forget",
+    "list_memories",
 ];
+
+pub mod memory;
 
 /// MCP-local default result window for `query_documents` when the nested
 /// `query.limit` is omitted. The HTTP [`context69_contracts_search::DocumentQueryRequest`] default

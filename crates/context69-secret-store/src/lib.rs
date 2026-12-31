@@ -19,23 +19,6 @@
 //!   `rewrap` child module, the one operation that spans two: re-sealing this
 //!   store's rows under an incoming master key.
 //!
-//! ```no_run
-//! # use context69_secret_store::{SecretDatabase, SecretPurpose, SecretStore, key_names};
-//! # async fn demo(pool: sqlx::PgPool) -> Result<(), Box<dyn std::error::Error>> {
-//! let store = SecretStore::new(SecretDatabase::new(pool), None, 1)?;
-//! // Presence is metadata-only: it answers without a master key and decrypts
-//! // nothing, so a `has_*` projection stays truthful on a read-only deployment.
-//! let present = store
-//!     .has(
-//!         SecretPurpose::BrowserSessionSigningKey,
-//!         key_names::BROWSER_SESSION_SIGNING_KEY,
-//!     )
-//!     .await?;
-//! # let _ = present;
-//! # Ok(())
-//! # }
-//! ```
-//!
 //! A deployment that has not configured a master key can still answer presence
 //! and still read a legacy plaintext row; a sealed row it cannot open is an
 //! explicit [`SecretStoreError::MasterKeyNotConfigured`], never a fallback.

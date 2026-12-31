@@ -131,7 +131,9 @@ pub(crate) async fn manage_oauth_grant(
             if let Some(ids) = &group_ids
                 && (ids.is_empty()
                     || ids.len() > 500
-                    || scopes.iter().any(|s| s == "sources:read")
+                    || scopes
+                        .iter()
+                        .any(|s| s == "sources:read" || s.starts_with("memory:"))
                     || state
                         .app
                         .db

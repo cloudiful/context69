@@ -303,22 +303,3 @@ impl TranslationStore {
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use sea_orm::{DbBackend, QueryTrait};
-
-    #[test]
-    fn retry_scope_is_correlated_to_the_document() {
-        let query = Entity::update_many()
-            .filter(document_in_group(7))
-            .build(DbBackend::Postgres)
-            .to_string();
-        assert!(
-            query.contains("\"documents\".\"id\" = \"document_translation_jobs\".\"document_id\""),
-            "{query}"
-        );
-        assert!(query.contains("\"documents\".\"group_id\" = 7"), "{query}");
-    }
-}

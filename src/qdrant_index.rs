@@ -46,7 +46,6 @@ pub struct QdrantIndex {
     collection_name: String,
     endpoint: String,
     dimensions: usize,
-    noop: bool,
 }
 
 /// The exact physical Qdrant target a logical delete committed against.
@@ -98,22 +97,11 @@ impl QdrantIndex {
     /// exact endpoint and collection named at deletion time, never the current
     /// desired settings.
     pub(crate) fn for_recorded_target(endpoint: &str, collection: &str) -> Result<Self> {
-        let noop = {
-            #[cfg(test)]
-            {
-                collection == "test-noop"
-            }
-            #[cfg(not(test))]
-            {
-                false
-            }
-        };
         Ok(Self {
             client: Qdrant::from_url(endpoint).build()?,
             collection_name: collection.to_string(),
             endpoint: endpoint.to_string(),
             dimensions: 0,
-            noop,
         })
     }
 }

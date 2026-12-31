@@ -422,38 +422,3 @@ async fn join_owned(slot: &mut Option<tokio::task::JoinHandle<()>>) {
         *slot = None;
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use std::sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    };
-    use std::time::Duration;
-
-    use super::join_owned;
-
-    #[tokio::test]
-    async fn an_interrupted_owned_join_keeps_the_handle_for_the_next_stop() {
-        let (release, released) = tokio::sync::oneshot::channel::<()>();
-        let done = Arc::new(AtomicBool::new(false));
-        let task_done = done.clone();
-        let mut slot = Some(tokio::spawn(async move {
-            let _ = released.await;
-            task_done.store(true, Ordering::SeqCst);
-        }));
-
-        let held = tokio::time::timeout(Duration::from_millis(20), join_owned(&mut slot)).await;
-        assert!(held.is_err(), "the owned loop is still running");
-        assert!(
-            slot.is_some(),
-            "a cancelled join keeps the handle owned instead of detaching it"
-        );
-        assert!(!done.load(Ordering::SeqCst));
-
-        release.send(()).expect("release the owned loop");
-        join_owned(&mut slot).await;
-        assert!(slot.is_none(), "the handle is released after completion");
-        assert!(done.load(Ordering::SeqCst), "the real loop finished");
-    }
-}

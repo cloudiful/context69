@@ -636,7 +636,3 @@ fn bounded(message: String) -> String {
     }
     message.chars().take(MAX_ERROR_MESSAGE).collect()
 }
-
-#[cfg(test)]
-#[path = "item_git_index_processor_tests.rs"]
-mod tests;

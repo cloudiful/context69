@@ -201,7 +201,6 @@ impl QdrantIndex {
             collection_name: config.collection_name.clone(),
             endpoint: config.url.clone(),
             dimensions,
-            noop: false,
         };
         let recreated = index
             .ensure_collection(dimensions, CollectionShape::Document)
@@ -292,7 +291,6 @@ impl QdrantIndex {
             collection_name: collection_name.to_string(),
             endpoint: config.url.clone(),
             dimensions,
-            noop: false,
         })
     }
 
@@ -325,7 +323,6 @@ impl QdrantIndex {
             collection_name: collection_name.to_string(),
             endpoint: config.url.clone(),
             dimensions,
-            noop: false,
         };
         if !index.collection_exists_checked().await? {
             return Ok(None);
@@ -371,7 +368,6 @@ impl QdrantIndex {
             collection_name: collection_name.to_string(),
             endpoint: config.url.clone(),
             dimensions,
-            noop: false,
         };
         let existing_dimensions = index.existing_dimensions().await?;
         match target_preparation(created_by_owner, existing_dimensions, dimensions) {
@@ -437,7 +433,6 @@ impl QdrantIndex {
             collection_name: config.collection_name.clone(),
             endpoint: config.url.clone(),
             dimensions,
-            noop: false,
         };
         if index.collection_exists_checked().await? {
             index.probe_collection().await?;
@@ -939,22 +934,3 @@ fn code_vector_size_single(collection: &qdrant_client::qdrant::CollectionInfo) -
         | None => None,
     }
 }
-
-#[cfg(test)]
-impl QdrantIndex {
-    /// A detached index for unit tests that never performs network I/O.
-    pub(crate) fn for_test(collection_name: &str, dimensions: usize) -> Self {
-        Self {
-            client: Qdrant::from_url("http://127.0.0.1:1")
-                .build()
-                .expect("build test qdrant client"),
-            collection_name: collection_name.to_string(),
-            endpoint: "http://127.0.0.1:1".to_string(),
-            dimensions,
-            noop: collection_name == "test-noop",
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests;

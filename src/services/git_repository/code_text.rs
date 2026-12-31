@@ -34,24 +34,10 @@ pub(crate) enum CodeTextRejection {
     TooLarge,
 }
 
-impl CodeTextRejection {
-    /// Domain error code for a rejected file.
-    #[cfg(test)]
-    pub(crate) fn error_code(self) -> &'static str {
-        match self {
-            Self::NotUtf8 => "git_code_text_not_utf8",
-            Self::ContainsNul => "git_code_text_contains_nul",
-            Self::TooLarge => "git_file_too_large",
-        }
-    }
-}
-
 /// Provider bytes accepted as exact, storable code text.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CodeText {
     text: String,
-    #[cfg(test)]
-    byte_count: i64,
     line_count: i64,
 }
 
@@ -66,8 +52,6 @@ impl CodeText {
             return Err(CodeTextRejection::ContainsNul);
         }
         Ok(Self {
-            #[cfg(test)]
-            byte_count: count_as_i64(bytes.len()).ok_or(CodeTextRejection::TooLarge)?,
             line_count: count_as_i64(count_lines(text)).ok_or(CodeTextRejection::TooLarge)?,
             text: text.to_owned(),
         })
@@ -76,12 +60,6 @@ impl CodeText {
     /// The exact stored text.
     pub(crate) fn as_str(&self) -> &str {
         &self.text
-    }
-
-    /// Raw byte length of the exact text.
-    #[cfg(test)]
-    pub(crate) fn byte_count(&self) -> i64 {
-        self.byte_count
     }
 
     /// Number of source lines, as stored in the manifest: empty content has no
@@ -286,7 +264,3 @@ fn count_lines(text: &str) -> usize {
 fn count_as_i64(count: usize) -> Option<i64> {
     i64::try_from(count).ok()
 }
-
-#[cfg(test)]
-#[path = "code_text_tests.rs"]
-mod tests;

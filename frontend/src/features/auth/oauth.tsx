@@ -37,6 +37,7 @@ import { apiClient } from "@/services/api";
 
 type Grant = components["schemas"]["OAuthGrant"];
 type Action = components["schemas"]["OAuthAction"];
+const needsAllGroups = (name: string) => name === "sources:read" || name.startsWith("memory:");
 const scopeKey = (name: string) => `settings.oauth.${name.replace(":", "_")}`;
 
 function useGrants(requestId?: string) {
@@ -69,7 +70,7 @@ function GrantEditor({
   });
   const form = useForm({
     defaultValues: {
-      scopes: grant.scopes.filter((s) => edit || (s !== "library:reprocess" && s !== "sources:read")),
+      scopes: grant.scopes.filter((s) => edit || (s !== "library:reprocess" && !needsAllGroups(s))),
       all: edit && !grant.group_ids,
       ids: grant.group_ids ?? [],
     },
@@ -97,9 +98,9 @@ function GrantEditor({
               {grant.scopes.map((name) => (
                 <PermissionOption
                   key={name}
-                  destructive={name === "library:reprocess"}
+                  destructive={name === "library:reprocess" || name === "memory:delete"}
                   checked={scopes.includes(name)}
-                  disabled={!all && name === "sources:read"}
+                  disabled={!all && needsAllGroups(name)}
                   onChange={(event) =>
                     form.setFieldValue(
                       "scopes",
@@ -119,7 +120,7 @@ function GrantEditor({
                   if (!event.currentTarget.checked)
                     form.setFieldValue(
                       "scopes",
-                      scopes.filter((s) => s !== "sources:read"),
+                      scopes.filter((s) => !needsAllGroups(s)),
                     );
                 }}
               >

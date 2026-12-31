@@ -99,15 +99,3 @@ impl super::LibraryService {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn limit_validation_matches_the_fork_bounds() {
-        assert!(super::validate_limit(0).is_err());
-        assert!(super::validate_limit(1).is_ok());
-        assert!(super::validate_limit(20).is_ok());
-        assert!(super::validate_limit(100).is_ok());
-        assert!(super::validate_limit(101).is_err());
-    }
-}

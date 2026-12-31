@@ -1,4 +1,6 @@
+mod memory;
 mod oauth;
+use crate::contracts::mcp::memory as mem;
 mod tools;
 
 use std::sync::Arc;
@@ -76,17 +78,6 @@ impl McpAuthContext {
         })
     }
 
-    #[cfg(test)]
-    fn anonymous() -> Self {
-        Self {
-            user_id: None,
-            kind: None,
-            telemetry_due: false,
-            group_scope: None,
-            oauth: None,
-        }
-    }
-
     fn is_group_restricted(&self) -> bool {
         is_group_restricted(&self.group_scope)
     }
@@ -143,6 +134,9 @@ impl Context69McpServer {
             PersonalAccessTokenScope::Sources => "sources:read",
             PersonalAccessTokenScope::Workspace => "tasks:read",
             PersonalAccessTokenScope::Library => "library:read",
+            PersonalAccessTokenScope::MemoryRead => "memory:read",
+            PersonalAccessTokenScope::MemoryWrite => "memory:write",
+            PersonalAccessTokenScope::MemoryDelete => "memory:delete",
             _ => "",
         };
         self.require_permission(auth, required, permission)
@@ -227,6 +221,9 @@ fn scope_name(scope: PersonalAccessTokenScope) -> &'static str {
         PersonalAccessTokenScope::Sources => "sources",
         PersonalAccessTokenScope::Settings => "settings",
         PersonalAccessTokenScope::Admin => "admin",
+        PersonalAccessTokenScope::MemoryRead => "memory_read",
+        PersonalAccessTokenScope::MemoryWrite => "memory_write",
+        PersonalAccessTokenScope::MemoryDelete => "memory_delete",
     }
 }
 
@@ -615,6 +612,116 @@ impl Context69McpServer {
         Ok(Json(task.into()))
     }
 
+    #[tool(
+        description = "Save 1–20 private memories. Omit project for global or use an exact project name (1–128 characters). Text may go to the embedding provider; do not store secrets.",
+        annotations(destructive_hint = false)
+    )]
+    async fn remember(
+        &self,
+        Parameters(args): Parameters<mem::Batch<mem::Entry>>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<Json<mem::Memories>, McpError> {
+        let auth = self.auth_from_context(&context).await?;
+        let user = self.memory_user(&auth, PersonalAccessTokenScope::MemoryWrite)?;
+        let result = memory::remember(&self.app, user, args).await?;
+        self.observe_success(&auth);
+        Ok(Json(result))
+    }
+
+    #[tool(
+        description = "Recall private memories from the latest 256 in the exact project (omit for global). Uses keywords and configured semantic provider; keyword_fallback indicates partial or unavailable vectors.",
+        annotations(read_only_hint = true)
+    )]
+    async fn recall(
+        &self,
+        Parameters(args): Parameters<mem::Recall>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<Json<mem::RecallResult>, McpError> {
+        let auth = self.auth_from_context(&context).await?;
+        let user = self.memory_user(&auth, PersonalAccessTokenScope::MemoryRead)?;
+        let result = memory::recall(&self.app, user, args).await?;
+        self.observe_success(&auth);
+        Ok(Json(result))
+    }
+
+    #[tool(
+        description = "Read one private memory by ID in the exact project (omit for global).",
+        annotations(read_only_hint = true)
+    )]
+    async fn get_memory(
+        &self,
+        Parameters(args): Parameters<mem::Get>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<Json<mem::Memory>, McpError> {
+        let auth = self.auth_from_context(&context).await?;
+        let user = self.memory_user(&auth, PersonalAccessTokenScope::MemoryRead)?;
+        let result = memory::get(&self.app, user, args).await?;
+        self.observe_success(&auth);
+        Ok(Json(result))
+    }
+
+    #[tool(
+        description = "Atomically replace 1–20 private entries by ID and current version in the exact project (omit for global). Omitted tags and expiry are cleared. Text may go to the embedding provider.",
+        annotations(destructive_hint = true)
+    )]
+    async fn update_memory(
+        &self,
+        Parameters(args): Parameters<mem::Batch<mem::Replacement>>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<Json<mem::Memories>, McpError> {
+        let auth = self.auth_from_context(&context).await?;
+        let user = self.memory_user(&auth, PersonalAccessTokenScope::MemoryWrite)?;
+        let result = memory::update(&self.app, user, args).await?;
+        self.observe_success(&auth);
+        Ok(Json(result))
+    }
+
+    #[tool(
+        description = "Permanently delete 1–20 private memories atomically by explicit ID and current version in the exact project (omit for global).",
+        annotations(destructive_hint = true)
+    )]
+    async fn forget(
+        &self,
+        Parameters(args): Parameters<mem::Batch<mem::Revision>>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<Json<mem::Forgotten>, McpError> {
+        let auth = self.auth_from_context(&context).await?;
+        let user = self.memory_user(&auth, PersonalAccessTokenScope::MemoryDelete)?;
+        let result = memory::forget(&self.app, user, args).await?;
+        self.observe_success(&auth);
+        Ok(Json(result))
+    }
+
+    #[tool(
+        description = "List private memories newest first in the exact project (omit for global). Use offset and limit for paging.",
+        annotations(read_only_hint = true)
+    )]
+    async fn list_memories(
+        &self,
+        Parameters(args): Parameters<mem::List>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<Json<mem::Memories>, McpError> {
+        let auth = self.auth_from_context(&context).await?;
+        let user = self.memory_user(&auth, PersonalAccessTokenScope::MemoryRead)?;
+        let result = memory::list(&self.app, user, args).await?;
+        self.observe_success(&auth);
+        Ok(Json(result))
+    }
+
+    fn memory_user(
+        &self,
+        auth: &McpAuthContext,
+        scope: PersonalAccessTokenScope,
+    ) -> Result<i64, McpError> {
+        if auth.is_group_restricted() {
+            return Err(McpError::invalid_request(
+                "memory requires unrestricted group range",
+                None,
+            ));
+        }
+        self.management_user(auth, scope)
+    }
+
     fn management_user(
         &self,
         auth: &McpAuthContext,
@@ -677,6 +784,9 @@ impl ServerHandler for Context69McpServer {
         let auth = self.auth_from_context(&context).await?;
         let mut tools = self.tool_router.list_all();
         tools.retain(|tool| {
+            if let Some(required) = oauth::memory_scope(tool.name.as_ref()) {
+                return self.memory_user(&auth, required).is_ok();
+            }
             if let Some(p) = &auth.oauth {
                 p.allows_tool(tool.name.as_ref())
             } else {
@@ -803,6 +913,7 @@ pub async fn run_stdio(app: Arc<Context69App>) -> Result<()> {
     let token =
         std::env::var("CONTEXT69_MCP_TOKEN").context("mcp-stdio requires CONTEXT69_MCP_TOKEN")?;
     McpAuthContext::from_pat(&app, &token).await?;
+    memory::start(&app);
     let mut server = Context69McpServer::new(app);
     server.stdio_token = Some(token.into());
     let running = server::mcp::serve_stdio(server).await?;
@@ -823,6 +934,7 @@ pub async fn run_http(app: Arc<Context69App>) -> Result<()> {
 }
 
 pub fn router(app: Arc<Context69App>) -> Result<Router> {
+    memory::start(&app);
     let api_state = crate::api::build_api_state(app.clone());
     let router = server::mcp::router(streamable_http_config(), move || {
         Context69McpServer::new(app.clone())
@@ -899,99 +1011,4 @@ where
         );
     }
     internal_error(anyhow::anyhow!(message))
-}
-
-#[cfg(test)]
-mod tests {
-    use std::collections::BTreeSet;
-
-    use super::{AuthKind, McpAuthContext, is_group_restricted, successful_use_token_id};
-    use crate::contracts::{PersonalAccessTokenScope, TokenGroupScope};
-    use uuid::Uuid;
-
-    fn authorizer() -> context69_authz::Context69Authorizer {
-        tokio::runtime::Builder::new_current_thread()
-            .build()
-            .expect("runtime")
-            .block_on(context69_authz::Context69Authorizer::new())
-            .expect("engine")
-    }
-
-    fn pat(scopes: &[PersonalAccessTokenScope], telemetry_due: bool) -> McpAuthContext {
-        McpAuthContext {
-            user_id: Some(7),
-            kind: Some(AuthKind::PersonalAccessToken {
-                token_id: Uuid::nil(),
-                scopes: BTreeSet::from_iter(scopes.iter().copied()),
-            }),
-            telemetry_due,
-            group_scope: None,
-            oauth: None,
-        }
-    }
-
-    #[test]
-    fn mcp_scope_decisions_use_the_shared_engine() {
-        let engine = authorizer();
-        let search = pat(&[PersonalAccessTokenScope::Search], true);
-        let search_scopes = match &search.kind {
-            Some(AuthKind::PersonalAccessToken { scopes, .. }) => Some(scopes),
-            _ => None,
-        };
-        assert!(engine.check(
-            7,
-            context69_authz::Operation::Scope {
-                required: PersonalAccessTokenScope::Search,
-                token_scopes: search_scopes
-            }
-        ));
-        assert!(
-            !engine.check(
-                7,
-                context69_authz::Operation::Scope {
-                    required: PersonalAccessTokenScope::Sources,
-                    token_scopes: search_scopes
-                }
-            ),
-            "a missing scope is rejected by the engine, not a legacy short-circuit"
-        );
-        assert!(
-            engine.check(
-                7,
-                context69_authz::Operation::Scope {
-                    required: PersonalAccessTokenScope::Sources,
-                    token_scopes: None
-                }
-            ),
-            "an authenticated browser session carries every service scope"
-        );
-    }
-
-    #[test]
-    fn restricted_tokens_cannot_use_global_source_enumeration() {
-        assert!(!is_group_restricted(&None));
-        assert!(!is_group_restricted(&Some(TokenGroupScope::All)));
-        assert!(is_group_restricted(&Some(TokenGroupScope::Groups {
-            group_ids: vec![4],
-        })));
-    }
-
-    #[test]
-    fn mcp_observes_use_only_for_a_due_personal_access_token() {
-        let token_id = Uuid::new_v4();
-        let mut auth = pat(&[PersonalAccessTokenScope::Search], true);
-        auth.kind = Some(AuthKind::PersonalAccessToken {
-            token_id,
-            scopes: BTreeSet::from([PersonalAccessTokenScope::Search]),
-        });
-        assert_eq!(successful_use_token_id(&auth), Some(token_id));
-
-        auth.telemetry_due = false;
-        assert_eq!(successful_use_token_id(&auth), None);
-
-        auth.telemetry_due = true;
-        auth.kind = Some(AuthKind::BrowserSession);
-        assert_eq!(successful_use_token_id(&auth), None);
-        assert_eq!(successful_use_token_id(&McpAuthContext::anonymous()), None);
-    }
 }

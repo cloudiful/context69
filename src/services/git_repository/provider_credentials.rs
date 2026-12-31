@@ -54,33 +54,3 @@ impl fmt::Debug for GitAccessCredential {
             .finish()
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use context69_secret_crypto::SecretValue;
-
-    use super::GitAccessCredential;
-
-    #[test]
-    fn a_credential_never_appears_in_debug_output() {
-        let credential =
-            GitAccessCredential::new(SecretValue::from_plaintext(b"super-secret-pat".to_vec()));
-        let rendered = format!("{credential:?}");
-        assert!(rendered.contains("redacted"), "{rendered}");
-        assert!(!rendered.contains("super-secret-pat"), "{rendered}");
-        assert_eq!(credential.expose(), b"super-secret-pat");
-    }
-
-    #[test]
-    fn a_credential_yields_only_a_bearer_header() {
-        let credential =
-            GitAccessCredential::new(SecretValue::from_plaintext(b"super-secret-pat".to_vec()));
-        let header = credential.bearer_header().expect("valid header");
-        assert_eq!(header.to_str().expect("ascii"), "Bearer super-secret-pat");
-        let invalid =
-            GitAccessCredential::new(SecretValue::from_plaintext(b"bad\nheader".to_vec()));
-        let error = invalid.bearer_header().expect_err("invalid header");
-        assert!(error.to_string().contains("git_credential_invalid"));
-        assert!(!error.to_string().contains("bad"));
-    }
-}

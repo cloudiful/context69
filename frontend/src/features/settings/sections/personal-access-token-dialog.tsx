@@ -27,7 +27,13 @@ const SCOPE_HELPER_KEYS: Record<PersonalAccessTokenScope, string> = {
   sources: "settings.personalAccessTokens.scopeSourcesHelper",
   settings: "settings.personalAccessTokens.scopeSettingsHelper",
   admin: "settings.personalAccessTokens.scopeAdminHelper",
+  memory_read: "settings.personalAccessTokens.scopeMemoryReadHelper",
+  memory_write: "settings.personalAccessTokens.scopeMemoryWriteHelper",
+  memory_delete: "settings.personalAccessTokens.scopeMemoryDeleteHelper",
 };
+
+const needsAllGroups = (scope: PersonalAccessTokenScope) =>
+  scope === "settings" || scope === "admin" || scope.startsWith("memory_");
 
 export interface PersonalAccessTokenFormValue {
   name: string;
@@ -76,7 +82,7 @@ export function PersonalAccessTokenDialog({
     const initialScopes: PersonalAccessTokenScope[] = token ? [...token.scopes] : ["search"];
     setScopes(
       token?.group_scope.mode === "groups"
-        ? initialScopes.filter((scope) => scope !== "settings" && scope !== "admin")
+        ? initialScopes.filter((scope) => !needsAllGroups(scope))
         : initialScopes,
     );
     setGroupMode(token ? token.group_scope.mode : "groups");
@@ -102,12 +108,12 @@ export function PersonalAccessTokenDialog({
   function chooseGroupMode(next: "all" | "groups") {
     setGroupMode(next);
     if (next === "groups") {
-      setScopes((current) => current.filter((scope) => scope !== "settings" && scope !== "admin"));
+      setScopes((current) => current.filter((scope) => !needsAllGroups(scope)));
     }
   }
 
   const missingGroup = restrictedMode && groupIds.length === 0;
-  const blockedScope = restrictedMode && scopes.some((scope) => scope === "settings" || scope === "admin");
+  const blockedScope = restrictedMode && scopes.some(needsAllGroups);
   const canSubmit = name.trim().length > 0
     && scopes.length > 0
     && !missingGroup
@@ -217,7 +223,7 @@ export function PersonalAccessTokenDialog({
               <h3 className="text-sm font-medium">{t("settings.personalAccessTokens.scopes")}</h3>
               <div className="grid gap-2">
                 {PERSONAL_ACCESS_TOKEN_SCOPES.map((scope) => {
-                  const disabledByGroup = restrictedMode && (scope === "settings" || scope === "admin");
+                  const disabledByGroup = restrictedMode && needsAllGroups(scope);
                   const disabledByAccount = scope === "admin" && !isAdmin && !scopes.includes("admin");
                   const disabled = disabledByGroup || disabledByAccount;
                   const label = t(`settings.personalAccessTokens.scopeLabel.${scope}`);

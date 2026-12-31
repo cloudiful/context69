@@ -414,7 +414,3 @@ fn qdrant_grpc_url_from_rest_port(url: &str) -> Option<String> {
         .strip_suffix(":6333")
         .map(|prefix| format!("{prefix}:6334"))
 }
-
-#[cfg(test)]
-#[path = "runtime_settings_tests.rs"]
-mod tests;

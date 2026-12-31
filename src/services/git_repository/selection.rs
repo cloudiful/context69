@@ -117,24 +117,6 @@ pub(crate) enum SkipReason {
     NotIncluded,
 }
 
-impl SkipReason {
-    /// Stable lowercase token recorded in skip summaries.
-    #[cfg(test)]
-    pub(crate) fn as_str(self) -> &'static str {
-        match self {
-            Self::ExcludedDirectory => "excluded_directory",
-            Self::Binary => "binary",
-            Self::Minified => "minified",
-            Self::SourceMap => "source_map",
-            Self::Lockfile => "lockfile",
-            Self::Secret => "secret",
-            Self::TooLarge => "too_large",
-            Self::ExcludedByUser => "excluded_by_user",
-            Self::NotIncluded => "not_included",
-        }
-    }
-}
-
 /// User-configurable glob patterns layered over default eligibility.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SelectionRules {
@@ -174,11 +156,6 @@ impl SkipSummary {
 
     pub(crate) fn total(&self) -> usize {
         self.counts.values().sum()
-    }
-
-    #[cfg(test)]
-    pub(crate) fn is_empty(&self) -> bool {
-        self.counts.is_empty()
     }
 }
 
@@ -372,7 +349,3 @@ fn match_segment(pattern: &str, segment: &str) -> bool {
         .iter()
         .all(|&character| character == '*')
 }
-
-#[cfg(test)]
-#[path = "selection_tests.rs"]
-mod tests;

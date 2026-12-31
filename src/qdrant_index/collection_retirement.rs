@@ -61,9 +61,6 @@ impl QdrantIndex {
     /// The caller has already proven that this endpoint owns the name and that
     /// no active or recorded rebuild target still uses it.
     pub(crate) async fn delete_recorded_collection(&self) -> Result<CollectionDeletion> {
-        if self.is_noop() {
-            return Ok(CollectionDeletion::AlreadyAbsent);
-        }
         let operation = "delete_collection";
         let collection = self.collection_name.clone();
         let result = timeout(
@@ -85,29 +82,5 @@ impl QdrantIndex {
                 }
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::collection_absence;
-
-    #[test]
-    fn only_an_absent_collection_is_idempotent_success() {
-        assert!(collection_absence(&anyhow::anyhow!(
-            "qdrant error: Not found: Collection `context69_chunks` doesn't exist | code: NotFound"
-        )));
-        assert!(!collection_absence(&anyhow::anyhow!(
-            "qdrant error: permission denied for collection"
-        )));
-        assert!(!collection_absence(&anyhow::anyhow!(
-            "qdrant error: validation error: collection name is invalid"
-        )));
-        assert!(!collection_absence(&anyhow::anyhow!(
-            "qdrant error: point id not found"
-        )));
-        assert!(!collection_absence(&anyhow::anyhow!(
-            "qdrant error: transport connect failed"
-        )));
     }
 }

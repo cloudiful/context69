@@ -156,7 +156,7 @@ impl QdrantIndex {
         &self,
         point_ids: &[Uuid],
     ) -> Result<Vec<(Uuid, Vec<f32>)>> {
-        if self.is_noop() || point_ids.is_empty() {
+        if point_ids.is_empty() {
             return Ok(Vec::new());
         }
         let collection = self.collection_name.clone();

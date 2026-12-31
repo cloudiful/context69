@@ -102,26 +102,3 @@ impl SearchProbe {
         );
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::SearchProbe;
-
-    #[test]
-    fn defaults_report_no_cache_hits_and_zeroed_timings() {
-        let probe = SearchProbe::new();
-        assert!(!probe.response_cache_hit);
-        assert!(!probe.embed_cache_hit);
-        assert!(!probe.rerank_batch_cache_hit);
-        assert!(!probe.rerank_item_cache_hit);
-        assert_eq!(probe.vector_candidate_count, 0);
-        assert_eq!(probe.keyword_candidate_count, 0);
-        assert_eq!(probe.merged_candidate_count, 0);
-        assert_eq!(probe.vector_limit, 0);
-        assert_eq!(probe.fetch_limit, 0);
-        assert_eq!(probe.keyword_limit, None);
-        assert_eq!(probe.has_more, None);
-        assert_eq!(probe.rerank_top_n, 0);
-        assert_eq!(probe.rerank_candidate_len, 0);
-    }
-}

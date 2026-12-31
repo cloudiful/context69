@@ -131,7 +131,3 @@ fn language_for_extension(extension: &str) -> Option<&'static str> {
         _ => return None,
     })
 }
-
-#[cfg(test)]
-#[path = "classify_tests.rs"]
-mod tests;

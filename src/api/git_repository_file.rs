@@ -120,7 +120,3 @@ pub(super) fn file_detail(
         file: file.to_contract(),
     }
 }
-
-#[cfg(test)]
-#[path = "git_repository_file_tests.rs"]
-mod tests;

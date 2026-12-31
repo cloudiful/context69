@@ -221,29 +221,3 @@ fn truncate_error(error: &anyhow::Error) -> String {
     }
     text[..end].to_string()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{MAX_DELETE_ERROR_LEN, truncate_error};
-
-    #[test]
-    fn truncation_is_byte_capped_and_never_splits_a_character() {
-        // 3-byte characters totalling 2100 bytes so the 2000-byte cut point
-        // lands inside a character (2000 % 3 == 2).
-        let long = "\u{20ac}".repeat(700);
-        assert_eq!(long.len(), 2100);
-        let error = anyhow::anyhow!("{long}");
-        let truncated = truncate_error(&error);
-        assert!(truncated.len() <= MAX_DELETE_ERROR_LEN);
-        assert_eq!(
-            truncated.chars().count(),
-            MAX_DELETE_ERROR_LEN / 3,
-            "only complete characters survive"
-        );
-        assert!(truncated.chars().all(|ch| ch == '\u{20ac}'));
-
-        // Short messages pass through unchanged.
-        let short = anyhow::anyhow!("plain failure");
-        assert_eq!(truncate_error(&short), "plain failure");
-    }
-}

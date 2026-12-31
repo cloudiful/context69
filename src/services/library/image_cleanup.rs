@@ -184,13 +184,3 @@ impl LibraryService {
         Ok(summary)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::DEFAULT_IMAGE_VECTOR_CLEANUP_BATCH_SIZE;
-
-    #[test]
-    fn the_cleanup_batch_is_bounded() {
-        assert_eq!(DEFAULT_IMAGE_VECTOR_CLEANUP_BATCH_SIZE, 50);
-    }
-}

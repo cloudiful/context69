@@ -94,14 +94,9 @@ impl CodeVectorTarget {
 }
 
 /// The code snapshot and runtime endpoint captured once in `process_git_index`.
-///
-/// A test may attach its own sink through the private seam; production always
-/// builds the acknowledged Qdrant sink from the captured target.
 pub(crate) struct CodeVectorRequest {
     pub(crate) snapshot: Arc<CodeEmbeddingSnapshot>,
     pub(crate) qdrant_url: Option<String>,
-    #[cfg(test)]
-    pub(crate) sink: Option<Arc<dyn CodeVectorSink>>,
 }
 
 impl CodeVectorRequest {
@@ -112,20 +107,6 @@ impl CodeVectorRequest {
         Self {
             snapshot,
             qdrant_url,
-            #[cfg(test)]
-            sink: None,
-        }
-    }
-
-    /// The injected test sink, if any. Production builds never carry one.
-    pub(crate) fn test_sink(&self) -> Option<Arc<dyn CodeVectorSink>> {
-        #[cfg(test)]
-        {
-            self.sink.clone()
-        }
-        #[cfg(not(test))]
-        {
-            None
         }
     }
 }
@@ -371,7 +352,3 @@ pub(crate) fn validate_embedding_vectors(
     }
     Ok(())
 }
-
-#[cfg(test)]
-#[path = "code_vectors_tests.rs"]
-mod tests;

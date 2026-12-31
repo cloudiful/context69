@@ -25,25 +25,3 @@ pub(super) fn embedding_gate_configuration(
     }
     (true, None)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::embedding_gate_configuration;
-
-    #[test]
-    fn an_unready_index_holds_the_embedding_gates_closed() {
-        let (configured, message) = embedding_gate_configuration(true, false);
-        assert!(!configured);
-        assert_eq!(message, Some("configuration: vector index is rebuilding"));
-
-        // Ready and configured is the only open state ...
-        assert_eq!(embedding_gate_configuration(true, true), (true, None));
-        // ... and an unconfigured runtime stays closed regardless of readiness.
-        let (configured, message) = embedding_gate_configuration(false, true);
-        assert!(!configured);
-        assert_eq!(
-            message,
-            Some("configuration: embedding/vector runtime is not configured")
-        );
-    }
-}

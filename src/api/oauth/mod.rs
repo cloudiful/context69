@@ -18,7 +18,10 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-pub(crate) const SCOPES: [&str; 6] = [
+pub(crate) const SCOPES: [&str; 9] = [
+    "memory:read",
+    "memory:write",
+    "memory:delete",
     "documents:read",
     "code:read",
     "sources:read",
@@ -176,7 +179,11 @@ async fn authorize(State(state): State<ApiState>, Query(req): Query<Request>) ->
     }
     let allowed = match req.scope {
         Some(raw) => scopes(&raw)?,
-        None => SCOPES.into_iter().map(str::to_owned).collect(),
+        None => SCOPES
+            .into_iter()
+            .filter(|name| !name.starts_with("memory:"))
+            .map(str::to_owned)
+            .collect(),
     };
     let id = Uuid::new_v4();
     let result = sqlx::query_file!(

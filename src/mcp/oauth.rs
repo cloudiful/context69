@@ -13,6 +13,15 @@ pub(super) struct Permissions {
     names: Vec<String>,
     pub scopes: BTreeSet<PersonalAccessTokenScope>,
 }
+pub(super) fn memory_scope(tool: &str) -> Option<PersonalAccessTokenScope> {
+    Some(match tool {
+        "get_memory" | "list_memories" | "recall" => PersonalAccessTokenScope::MemoryRead,
+        "remember" | "update_memory" => PersonalAccessTokenScope::MemoryWrite,
+        "forget" => PersonalAccessTokenScope::MemoryDelete,
+        _ => return None,
+    })
+}
+
 impl Permissions {
     fn new(names: Vec<String>) -> Self {
         let scopes = names
@@ -23,6 +32,9 @@ impl Permissions {
                     "library:read" | "library:reprocess" => PersonalAccessTokenScope::Library,
                     "tasks:read" => PersonalAccessTokenScope::Workspace,
                     "sources:read" => PersonalAccessTokenScope::Sources,
+                    "memory:read" => PersonalAccessTokenScope::MemoryRead,
+                    "memory:write" => PersonalAccessTokenScope::MemoryWrite,
+                    "memory:delete" => PersonalAccessTokenScope::MemoryDelete,
                     _ => return None,
                 })
             })

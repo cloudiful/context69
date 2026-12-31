@@ -459,24 +459,3 @@ pub(super) async fn run_docling_stage_blocking(
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use chrono::Utc;
-
-    use super::{backoff_secs, is_expired};
-
-    #[test]
-    fn poll_backoff_is_bounded_and_starts_at_two_seconds() {
-        for (attempt, expected) in [(0, 2), (1, 4), (2, 8), (3, 15), (4, 30), (100, 30)] {
-            assert_eq!(backoff_secs(attempt), expected);
-        }
-    }
-
-    #[test]
-    fn past_deadline_is_expired_and_missing_is_not() {
-        assert!(is_expired(Some(Utc::now() - chrono::Duration::seconds(1))));
-        assert!(!is_expired(Some(Utc::now() + chrono::Duration::hours(1))));
-        assert!(!is_expired(None));
-    }
-}

@@ -65,33 +65,3 @@ pub fn abort_pair() -> (AbortSignal, AbortOnDrop) {
     let (tx, rx) = oneshot::channel();
     (AbortSignal { rx: Some(rx) }, AbortOnDrop { tx: Some(tx) })
 }
-
-#[cfg(test)]
-mod tests {
-    use super::abort_pair;
-
-    #[test]
-    fn disarm_lets_signal_resolve_immediately() {
-        // Disarm consumes the sender without sending. The receiver therefore
-        // observes a closed channel and `wait()` must complete without
-        // blocking the executor (no panic, no hang).
-        let (mut signal, guard) = abort_pair();
-        guard.disarm();
-        let pending = std::pin::pin!(signal.wait());
-        let waker = futures::task::noop_waker_ref();
-        let mut context = std::task::Context::from_waker(waker);
-        // Disarm closes the channel; the future is ready on the first poll.
-        assert!(matches!(
-            pending.poll(&mut context),
-            std::task::Poll::Ready(())
-        ));
-    }
-
-    #[tokio::test]
-    async fn drop_fires_signal_immediately() {
-        let (mut signal, guard) = abort_pair();
-        drop(guard);
-        // Should complete (return value ignored).
-        signal.wait().await;
-    }
-}

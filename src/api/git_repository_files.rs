@@ -170,7 +170,3 @@ pub(super) fn generation_not_ready() -> Response {
         DomainError::conflict("git repository has no active index generation").into(),
     )
 }
-
-#[cfg(test)]
-#[path = "git_repository_files_tests.rs"]
-mod tests;

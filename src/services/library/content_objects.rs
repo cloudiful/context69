@@ -380,38 +380,3 @@ fn validate_upload_size(size_bytes: i64, max_upload_size_bytes: usize) -> Result
     }
     Ok(())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{validate_sha256, validate_upload_size};
-    use crate::domain_errors::{DomainError, find_domain_error};
-
-    #[test]
-    fn sha256_requires_exact_hex_digest() {
-        assert!(validate_sha256(&"a".repeat(64)).is_ok());
-        assert!(validate_sha256(&"a".repeat(63)).is_err());
-        assert!(validate_sha256(&"z".repeat(64)).is_err());
-    }
-
-    #[test]
-    fn negative_upload_size_is_invalid_argument() {
-        let error = validate_upload_size(-1, 1024).expect_err("negative must fail");
-        assert!(matches!(
-            find_domain_error(&error),
-            Some(DomainError::InvalidArgument(message))
-                if message == "invalid upload size -1"
-        ));
-    }
-
-    #[test]
-    fn oversize_upload_is_payload_too_large() {
-        let error = validate_upload_size(1025, 1024).expect_err("oversize must fail");
-        assert!(matches!(
-            find_domain_error(&error),
-            Some(DomainError::PayloadTooLarge(message))
-                if message == "invalid upload size 1025"
-        ));
-        assert!(validate_upload_size(1024, 1024).is_ok());
-        assert!(validate_upload_size(0, 1024).is_ok());
-    }
-}

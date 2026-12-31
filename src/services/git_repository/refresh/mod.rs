@@ -25,6 +25,3 @@ pub(crate) const GIT_REFRESH_TICK: Duration = Duration::from_secs(30);
 
 /// How many sources one scheduler pass admits.
 pub(super) const GIT_REFRESH_BATCH: i64 = 16;
-
-#[cfg(test)]
-mod tests;

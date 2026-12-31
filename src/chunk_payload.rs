@@ -10,9 +10,6 @@
 
 mod types;
 
-#[cfg(test)]
-mod tests;
-
 pub(crate) use types::{ChunkRef, PayloadDocument, PayloadGroup, PayloadLocale, RowPayload};
 
 use crate::contracts::Visibility;

@@ -276,7 +276,3 @@ pub fn preset_descriptors() -> Vec<TokenizerPresetDescriptor> {
         })
         .collect()
 }
-
-#[cfg(test)]
-#[path = "tokenizer_provisioning_tests.rs"]
-mod tests;

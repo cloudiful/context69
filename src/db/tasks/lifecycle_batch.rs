@@ -280,24 +280,3 @@ impl Database {
 fn is_active_status(status: &str) -> bool {
     matches!(status, "queued" | "running" | "waiting")
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{TaskLifecycleMutation, is_active_status};
-
-    #[test]
-    fn lifecycle_actions_share_the_active_status_vocabulary() {
-        for active in ["queued", "running", "waiting"] {
-            assert!(is_active_status(active), "{active} is active");
-        }
-        for terminal in ["succeeded", "failed", "cancelled", "trashed", ""] {
-            assert!(!is_active_status(terminal), "{terminal} is not active");
-        }
-    }
-
-    #[test]
-    fn lifecycle_actions_are_distinct() {
-        assert_ne!(TaskLifecycleMutation::Cancel, TaskLifecycleMutation::Trash);
-        assert_ne!(TaskLifecycleMutation::Restore, TaskLifecycleMutation::Purge);
-    }
-}

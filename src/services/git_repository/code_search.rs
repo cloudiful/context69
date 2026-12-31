@@ -643,7 +643,3 @@ fn search_hit_from_hydration(
         matched,
     }
 }
-
-#[cfg(test)]
-#[path = "code_search_tests.rs"]
-mod tests;

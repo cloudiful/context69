@@ -14609,7 +14609,10 @@
           "library",
           "sources",
           "settings",
-          "admin"
+          "admin",
+          "memory_read",
+          "memory_write",
+          "memory_delete"
         ]
       },
       "PrepareLibraryUploadRequest": {

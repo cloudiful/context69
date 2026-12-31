@@ -33,6 +33,9 @@ export const PERSONAL_ACCESS_TOKEN_SCOPES: PersonalAccessTokenScope[] = [
   "sources",
   "settings",
   "admin",
+  "memory_read",
+  "memory_write",
+  "memory_delete",
 ];
 
 export type PersonalAccessTokenBusyAction = "create" | "update" | "rotate" | "revoke" | null;

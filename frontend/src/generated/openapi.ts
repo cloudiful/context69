@@ -4503,7 +4503,7 @@ export interface components {
             updated_at: string;
         };
         /** @enum {string} */
-        PersonalAccessTokenScope: "search" | "workspace" | "library" | "sources" | "settings" | "admin";
+        PersonalAccessTokenScope: "search" | "workspace" | "library" | "sources" | "settings" | "admin" | "memory_read" | "memory_write" | "memory_delete";
         /**
          * @description v0.18 canonical prepare-upload: ingest behavior is owned entirely by
          *     `options`. Flattened legacy fields (`metadata`/`translation`/

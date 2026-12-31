@@ -42,6 +42,9 @@ pub enum PersonalAccessTokenScope {
     Sources,
     Settings,
     Admin,
+    MemoryRead,
+    MemoryWrite,
+    MemoryDelete,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]

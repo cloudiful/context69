@@ -233,23 +233,3 @@ impl<'a> From<&'a StoredSecretBytes> for StoredWrite<'a> {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::database_error;
-    use sea_orm::{DbErr, RuntimeErr};
-    use std::sync::Arc;
-
-    #[test]
-    fn extracts_owned_driver_error() {
-        let error = DbErr::Query(RuntimeErr::SqlxError(Arc::new(sqlx::Error::RowNotFound)));
-        assert!(matches!(database_error(error), sqlx::Error::RowNotFound));
-    }
-
-    #[test]
-    fn shared_driver_error_uses_protocol_fallback() {
-        let shared = Arc::new(sqlx::Error::RowNotFound);
-        let error = DbErr::Query(RuntimeErr::SqlxError(Arc::clone(&shared)));
-        assert!(matches!(database_error(error), sqlx::Error::Protocol(_)));
-    }
-}

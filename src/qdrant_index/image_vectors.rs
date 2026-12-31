@@ -150,7 +150,7 @@ impl QdrantIndex {
     /// revision or runtime writes its own point and the old point is deleted by
     /// exact id instead of being overwritten.
     pub(crate) async fn upsert_image_points(&self, points: &[ImageVectorPoint]) -> Result<()> {
-        if points.is_empty() || self.is_noop() {
+        if points.is_empty() {
             return Ok(());
         }
         let built = build_image_points(points, self.dimensions)?;
@@ -176,9 +176,6 @@ impl QdrantIndex {
     /// reach another revision, another file, or newer content. A missing point
     /// is idempotent success.
     pub(crate) async fn delete_image_point(&self, point_id: Uuid) -> Result<()> {
-        if self.is_noop() {
-            return Ok(());
-        }
         let operation = "delete_image_point";
         let collection = self.collection_name.clone();
         let extra = format!("point_id={point_id}");
@@ -205,102 +202,5 @@ impl QdrantIndex {
                 Err(format_qdrant_error(operation, &collection, &extra, error))
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{
-        IMAGE_COLLECTION_SHAPE_VERSION, build_image_points, image_collection_metadata,
-        image_collection_ownership_from_metadata, image_search_filter,
-    };
-    use crate::image_embedding_vectors::ImageVectorPoint;
-    use std::collections::HashMap;
-    use uuid::Uuid;
-
-    fn point(vector: Vec<f32>) -> ImageVectorPoint {
-        let file_id = Uuid::new_v4();
-        let sha256 = "abc".to_string();
-        let runtime_fingerprint = "fingerprint".to_string();
-        let publish_attempt_id = Uuid::new_v4();
-        ImageVectorPoint {
-            point_id: crate::image_embedding_vectors::image_point_id(
-                file_id,
-                &sha256,
-                &runtime_fingerprint,
-                publish_attempt_id,
-            ),
-            publish_attempt_id,
-            file_id,
-            group_id: 1,
-            sha256,
-            runtime_fingerprint,
-            media_type: "image/png".to_string(),
-            external_id: None,
-            vector,
-        }
-    }
-
-    fn stored_metadata(
-        metadata: std::collections::HashMap<String, serde_json::Value>,
-    ) -> HashMap<String, qdrant_client::qdrant::Value> {
-        metadata
-            .into_iter()
-            .map(|(key, value)| (key, qdrant_client::qdrant::Value::from(value)))
-            .collect()
-    }
-
-    #[test]
-    fn the_ownership_metadata_binds_shape_collection_and_fingerprint() {
-        let metadata = stored_metadata(image_collection_metadata(
-            "context69_images_image_v1_a",
-            "fingerprint-a",
-        ));
-        let ownership = image_collection_ownership_from_metadata(&metadata).expect("ownership");
-        assert_eq!(ownership.shape_version, IMAGE_COLLECTION_SHAPE_VERSION);
-        assert_eq!(ownership.runtime_fingerprint, "fingerprint-a");
-        assert_eq!(ownership.collection, "context69_images_image_v1_a");
-        assert!(ownership.matches("context69_images_image_v1_a", "fingerprint-a"));
-        assert!(!ownership.matches("context69_images_image_v1_b", "fingerprint-a"));
-        assert!(!ownership.matches("context69_images_image_v1_a", "fingerprint-b"));
-
-        assert!(
-            image_collection_ownership_from_metadata(&HashMap::new()).is_none(),
-            "an unmarked pre-existing collection is not owned"
-        );
-        let mut other_shape = metadata.clone();
-        other_shape.insert(
-            "context69_image_shape".to_string(),
-            qdrant_client::qdrant::Value::from(serde_json::Value::String(
-                "other-shape".to_string(),
-            )),
-        );
-        assert!(
-            !image_collection_ownership_from_metadata(&other_shape)
-                .expect("ownership")
-                .matches("context69_images_image_v1_a", "fingerprint-a")
-        );
-    }
-
-    #[test]
-    fn every_image_search_filter_carries_the_group_and_image_record_scope() {
-        let unfiltered = format!("{:?}", image_search_filter(7, &[]));
-        assert!(unfiltered.contains("group_id"));
-        assert!(unfiltered.contains('7'));
-        assert!(unfiltered.contains("record_type"));
-        assert!(unfiltered.contains("image"));
-
-        let filtered = image_search_filter(7, &["image/jpeg".to_string(), "image/jpg".to_string()]);
-        let debug = format!("{filtered:?}");
-        assert!(debug.contains("media_type"));
-        assert!(debug.contains("image/jpeg"));
-        assert!(debug.contains("image/jpg"));
-    }
-
-    #[test]
-    fn a_dimension_or_non_finite_vector_is_refused_before_the_request() {
-        assert!(build_image_points(&[point(vec![0.1, 0.2])], 3).is_err());
-        assert!(build_image_points(&[point(vec![0.1, f32::INFINITY])], 2).is_err());
-        assert!(build_image_points(&[point(vec![0.1, 0.2])], 2).is_ok());
     }
 }

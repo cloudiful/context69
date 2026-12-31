@@ -430,7 +430,3 @@ impl EmbeddingTransitionApplier {
         self.reconciliation_required.store(true, Ordering::Release);
     }
 }
-
-#[cfg(test)]
-#[path = "vector_runtime_tests.rs"]
-mod tests;

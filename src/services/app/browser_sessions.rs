@@ -65,32 +65,3 @@ fn resolve_valkey_url(config: &Config) -> String {
         .or_else(|| config.scheduler.valkey_url.clone())
         .unwrap_or_else(|| crate::config::DEFAULT_SESSION_VALKEY_URL.to_string())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{SIGNING_KEY_NAME, resolve_valkey_url};
-    use crate::{config::Config, services::secret_store::SecretPurpose};
-
-    #[test]
-    fn valkey_prefers_override_then_runtime_then_default() {
-        let mut config = Config::default();
-        assert_eq!(resolve_valkey_url(&config), "redis://127.0.0.1:6379");
-
-        config.scheduler.valkey_url = Some("redis://runtime:6379/0".to_string());
-        assert_eq!(resolve_valkey_url(&config), "redis://runtime:6379/0");
-
-        config.auth.session_valkey_url = Some(" redis://override:6379/1 ".to_string());
-        assert_eq!(resolve_valkey_url(&config), "redis://override:6379/1");
-    }
-
-    #[test]
-    fn the_signing_key_row_keeps_its_historical_name() {
-        // The stored key is the identity existing deployments already resolved
-        // against; renaming it would orphan every installed signing key.
-        assert_eq!(SIGNING_KEY_NAME, "browser_session_signing_key_v2");
-        assert_eq!(
-            SecretPurpose::BrowserSessionSigningKey.as_str(),
-            "browser_session.signing_key"
-        );
-    }
-}

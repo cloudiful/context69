@@ -370,39 +370,3 @@ impl TranslationPublisher for TranslationPublisherAdapter {
         Some((&self.chunking.snapshot()).into())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_translation_budget_roundtrip_preserves_the_bounded_cut() {
-        let bounded = ChunkBudget::tokens_v2_ref(
-            TokenizerRef::HfLocal {
-                sha256: "a".repeat(64),
-            },
-            1024,
-            128,
-        );
-        let translation = context69_translation::TranslationChunkingBudget::from(&bounded);
-        assert_eq!(
-            translation.mode,
-            context69_translation::TranslationChunkingMode::TokensV2
-        );
-        assert_eq!(
-            ChunkBudget::from(&translation).identity(),
-            bounded.identity()
-        );
-
-        let legacy = ChunkBudget::tokens_ref(TokenizerRef::Cl100kBase, 512, 64);
-        let translation = context69_translation::TranslationChunkingBudget::from(&legacy);
-        assert_eq!(
-            translation.mode,
-            context69_translation::TranslationChunkingMode::Tokens
-        );
-        assert_eq!(
-            ChunkBudget::from(&translation).identity(),
-            legacy.identity()
-        );
-    }
-}

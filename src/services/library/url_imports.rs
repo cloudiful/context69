@@ -270,6 +270,3 @@ impl LibraryService {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

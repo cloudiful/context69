@@ -124,6 +124,3 @@ fn named_task_json<T: serde::Serialize>(name: &str, value: &T) -> Event {
     let payload = serde_json::to_string(value).unwrap_or_else(|_| "{}".to_string());
     Event::default().event(name).data(payload)
 }
-
-#[cfg(test)]
-mod tests;

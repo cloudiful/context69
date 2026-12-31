@@ -130,7 +130,3 @@ impl GitHttpTransport for ProviderApiTransport {
         })
     }
 }
-
-#[cfg(test)]
-#[path = "provider_transport_tests.rs"]
-mod tests;

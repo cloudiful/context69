@@ -1060,7 +1060,6 @@ dependencies = [
  "tokenizers",
  "tokio",
  "tokio-util",
- "toml 1.2.1+spec-1.1.0",
  "tower-http 0.7.1",
  "tower-sessions",
  "tower-sessions-redis-store",
@@ -1081,7 +1080,6 @@ dependencies = [
  "context69-contracts-auth",
  "context69-contracts-core",
  "context69-contracts-namespace",
- "tokio",
 ]
 
 [[package]]
@@ -1329,9 +1327,7 @@ dependencies = [
  "chrono",
  "cloudiful-pagination",
  "context69-contracts-core",
- "context69-contracts-mcp",
  "context69-contracts-search",
- "futures",
  "redis",
  "reqwest",
  "serde",

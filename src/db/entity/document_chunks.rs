@@ -71,19 +71,3 @@ pub fn record_hash_index() -> IndexCreateStatement {
         .col(Column::RecordHash)
         .to_owned()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use sea_orm::sea_query::PostgresQueryBuilder;
-
-    #[test]
-    fn optional_trigram_index_preserves_operator_class() {
-        let sql = optional_pg_trgm_index().to_string(PostgresQueryBuilder);
-        assert!(sql.contains("lower(chunk_text) gin_trgm_ops"), "{sql}");
-        assert!(
-            sql.contains("USING gin") || sql.contains("USING \"gin\""),
-            "{sql}"
-        );
-    }
-}

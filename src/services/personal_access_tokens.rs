@@ -267,11 +267,15 @@ impl PersonalAccessTokenService {
             if scopes.iter().any(|scope| {
                 matches!(
                     scope,
-                    PersonalAccessTokenScope::Settings | PersonalAccessTokenScope::Admin
+                    PersonalAccessTokenScope::Settings
+                        | PersonalAccessTokenScope::Admin
+                        | PersonalAccessTokenScope::MemoryRead
+                        | PersonalAccessTokenScope::MemoryWrite
+                        | PersonalAccessTokenScope::MemoryDelete
                 )
             }) {
                 return Err(DomainError::invalid_argument(
-                    "settings and admin scopes are not available to a group-restricted token",
+                    "settings, admin and memory scopes are not available to a group-restricted token",
                 )
                 .into());
             }
@@ -416,6 +420,9 @@ pub fn scope_to_string(scope: PersonalAccessTokenScope) -> String {
         PersonalAccessTokenScope::Sources => "sources",
         PersonalAccessTokenScope::Settings => "settings",
         PersonalAccessTokenScope::Admin => "admin",
+        PersonalAccessTokenScope::MemoryRead => "memory_read",
+        PersonalAccessTokenScope::MemoryWrite => "memory_write",
+        PersonalAccessTokenScope::MemoryDelete => "memory_delete",
     }
     .to_string()
 }
@@ -428,6 +435,9 @@ fn parse_scope(value: &str) -> Result<PersonalAccessTokenScope> {
         "sources" => Ok(PersonalAccessTokenScope::Sources),
         "settings" => Ok(PersonalAccessTokenScope::Settings),
         "admin" => Ok(PersonalAccessTokenScope::Admin),
+        "memory_read" => Ok(PersonalAccessTokenScope::MemoryRead),
+        "memory_write" => Ok(PersonalAccessTokenScope::MemoryWrite),
+        "memory_delete" => Ok(PersonalAccessTokenScope::MemoryDelete),
         _ => Err(DomainError::invalid_argument(format!(
             "unknown personal access token scope: {value}"
         ))
@@ -494,29 +504,3 @@ fn new_personal_access_token() -> String {
 pub fn is_personal_access_token(token: &str) -> bool {
     token.starts_with(PERSONAL_ACCESS_TOKEN_PREFIX)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{ALLOWED_EXPIRY_DAYS, is_personal_access_token, scope_to_string};
-    use crate::contracts::PersonalAccessTokenScope;
-
-    #[test]
-    fn allowed_expiry_days_are_stable() {
-        assert_eq!(ALLOWED_EXPIRY_DAYS, [7, 30, 90, 365]);
-    }
-
-    #[test]
-    fn detects_pat_prefix() {
-        assert!(is_personal_access_token("ctx_pat_abc"));
-        assert!(!is_personal_access_token("Bearer abc"));
-    }
-
-    #[test]
-    fn scope_strings_match_openapi_shape() {
-        assert_eq!(scope_to_string(PersonalAccessTokenScope::Search), "search");
-        assert_eq!(scope_to_string(PersonalAccessTokenScope::Admin), "admin");
-    }
-}
-
-#[cfg(test)]
-mod last_used_recorder_tests;

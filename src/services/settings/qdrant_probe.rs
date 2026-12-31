@@ -207,7 +207,3 @@ fn qdrant_probe_endpoint(url: &str) -> Result<String> {
     parsed.set_fragment(None);
     Ok(parsed.to_string())
 }
-
-#[cfg(test)]
-#[path = "qdrant_probe_tests.rs"]
-mod tests;

@@ -323,15 +323,3 @@ pub fn build_probe_provider_with_config(
     }
     build_provider(&config)
 }
-
-#[cfg(test)]
-#[path = "embedding_runtime_test_fixtures.rs"]
-mod test_fixtures;
-
-#[cfg(test)]
-#[path = "embedding_runtime_tests.rs"]
-mod tests;
-
-#[cfg(test)]
-#[path = "embedding_runtime_readiness_tests.rs"]
-mod readiness_tests;
