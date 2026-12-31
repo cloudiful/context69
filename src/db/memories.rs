@@ -44,6 +44,33 @@ fn revision(id: Uuid, version: i64) -> Condition {
         .add(C::Version.eq(version))
 }
 
+fn select_memories(semantic: bool) -> sea_orm::Select<Entity> {
+    let embedding = if semantic {
+        Expr::cust(
+            "CASE WHEN array_ndims(embedding) = 1 AND array_lower(embedding, 1) = 1 THEN CASE WHEN array_position(embedding, NULL) IS NULL THEN embedding END END",
+        )
+    } else {
+        Expr::value(None::<Vec<f32>>)
+    };
+    Entity::find()
+        .select_only()
+        .columns([
+            C::Id,
+            C::UserId,
+            C::Project,
+            C::Kind,
+            C::Content,
+            C::Tags,
+            C::CreatedAt,
+            C::UpdatedAt,
+            C::ExpiresAt,
+            C::Version,
+            C::RetryAt,
+            C::Fingerprint,
+        ])
+        .column_as(embedding, C::Embedding)
+}
+
 impl Database {
     pub(crate) async fn insert_memories(
         &self,
@@ -138,7 +165,8 @@ impl Database {
         project: &str,
         id: Uuid,
     ) -> Result<Option<Model>, DbErr> {
-        Entity::find_by_id(id)
+        select_memories(true)
+            .filter(C::Id.eq(id))
             .filter(scope(user, project))
             .one(self.orm())
             .await
@@ -151,7 +179,7 @@ impl Database {
         offset: u64,
         limit: u64,
     ) -> Result<Vec<Model>, DbErr> {
-        Entity::find()
+        select_memories(true)
             .filter(scope(user, project))
             .order_by_desc(C::UpdatedAt)
             .order_by_asc(C::Id)
@@ -161,11 +189,53 @@ impl Database {
             .await
     }
 
+    pub(crate) async fn scan_memories(
+        &self,
+        user: i64,
+        project: &str,
+        semantic: bool,
+        mut visit: impl FnMut(Model),
+    ) -> Result<(), DbErr> {
+        use sea_orm::{AccessMode, IsolationLevel};
+
+        let tx = self
+            .orm()
+            .begin_with_config(
+                Some(IsolationLevel::RepeatableRead),
+                Some(AccessMode::ReadOnly),
+            )
+            .await?;
+        let query = select_memories(semantic)
+            .filter(scope(user, project))
+            .order_by_desc(C::UpdatedAt)
+            .order_by_asc(C::Id);
+        const PAGE: u64 = 128;
+        let mut next = query.clone();
+        loop {
+            let page = next.limit(PAGE).all(&tx).await?;
+            let cursor = page
+                .get(PAGE as usize - 1)
+                .map(|row| (row.updated_at, row.id));
+            page.into_iter().for_each(&mut visit);
+            let Some((timestamp, id)) = cursor else {
+                break;
+            };
+            next = query.clone().filter(
+                Condition::any().add(C::UpdatedAt.lt(timestamp)).add(
+                    Condition::all()
+                        .add(C::UpdatedAt.eq(timestamp))
+                        .add(C::Id.gt(id)),
+                ),
+            );
+        }
+        tx.commit().await
+    }
+
     pub(crate) async fn pending_memory_vectors(
         &self,
         fingerprint: &str,
     ) -> Result<Vec<Model>, DbErr> {
-        Entity::find()
+        select_memories(false)
             .filter(active())
             .filter(
                 Condition::any()

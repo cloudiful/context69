@@ -46,6 +46,7 @@ pub struct Context69App {
     pub auth: AuthService,
     pub personal_access_tokens: PersonalAccessTokenService,
     pub embedding_runtime: crate::embedding::EmbeddingRuntime,
+    pub(crate) memory: Arc<super::memory::State>,
     pub namespace: NamespaceService,
     pub query: QueryService,
     pub sync: SyncService,
@@ -69,6 +70,10 @@ pub struct Context69App {
 }
 
 impl Context69App {
+    pub fn stop_memory_worker(&self) {
+        self.memory.stop();
+    }
+
     pub async fn new(config: Config) -> Result<Self> {
         let db = Database::connect(&config.app_db.url).await?;
         Self::with_database(config, db).await
@@ -130,6 +135,7 @@ impl Context69App {
             auth,
             personal_access_tokens,
             embedding_runtime: vector.embedding.clone(),
+            memory: Arc::default(),
             namespace,
             query: services.query,
             sync: services.sync,
