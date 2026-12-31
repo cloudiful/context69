@@ -127,10 +127,6 @@ export async function settleTaskRefs(
   });
 }
 
-export function hasFailedTask(results: TaskResponse[]): boolean {
-  return results.some((task) => task.status === "failed");
-}
-
 /**
  * The Processing Queue reads a focused task from `?task=<uuid>`. Library
  * feedback reuses that deep link so a queued or failed reprocessing task can

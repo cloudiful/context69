@@ -41,10 +41,6 @@ const NAMED_TIME_ZONE_PATTERN = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$
 
 export type TimeZonePreference = typeof AUTOMATIC_TIME_ZONE | string;
 
-export function isAutomaticTimeZone(value: string | null | undefined): value is typeof AUTOMATIC_TIME_ZONE {
-  return value === AUTOMATIC_TIME_ZONE;
-}
-
 export function isValidTimeZone(value: string | null | undefined): value is string {
   if (!value || value.length > MAX_TIME_ZONE_LENGTH) {
     return false;

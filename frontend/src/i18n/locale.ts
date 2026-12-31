@@ -21,10 +21,6 @@ export function normalizeAppLocale(value: string | null | undefined): AppLocale 
   return null;
 }
 
-export function isAppLocale(value: string | null | undefined): value is AppLocale {
-  return normalizeAppLocale(value) !== null;
-}
-
 export function readStoredLocale(storage: Storage | null | undefined = getStorage()): AppLocale | null {
   if (!storage) {
     return null;
@@ -39,10 +35,6 @@ export function readStoredLocale(storage: Storage | null | undefined = getStorag
 
 export function resolveInitialLocale(storage: Storage | null | undefined = getStorage()): AppLocale {
   return readStoredLocale(storage) ?? DEFAULT_LOCALE;
-}
-
-export function persistLocale(locale: AppLocale, storage: Storage | null | undefined = getStorage()) {
-  persistLocaleOutcome(locale, storage);
 }
 
 /**

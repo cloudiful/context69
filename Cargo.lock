@@ -1097,8 +1097,6 @@ dependencies = [
  "context69-contracts-sources",
  "context69-contracts-tasks",
  "context69-contracts-translation",
- "schemars",
- "serde_json",
 ]
 
 [[package]]
@@ -1204,7 +1202,6 @@ dependencies = [
  "context69-contracts-search",
  "schemars",
  "serde",
- "serde_json",
  "utoipa",
  "uuid",
 ]
@@ -1217,7 +1214,6 @@ dependencies = [
  "context69-contracts-core",
  "schemars",
  "serde",
- "serde_json",
  "utoipa",
  "uuid",
 ]
@@ -1234,7 +1230,6 @@ dependencies = [
  "context69-contracts-search",
  "schemars",
  "serde",
- "serde_json",
  "utoipa",
  "uuid",
 ]

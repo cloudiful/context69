@@ -117,7 +117,7 @@ impl Context69Authorizer {
                 DomainId::new(SERVICE_DOMAIN),
                 BTreeSet::from([RoleId::new(AUTHENTICATED_ROLE)]),
                 SCOPE_RESOURCE,
-                scope_action(required),
+                required.as_str(),
                 token_scopes.map(scope_attenuation),
                 DomainAuthority::Registered,
             ),
@@ -213,34 +213,6 @@ fn role_id(role: MembershipRole) -> &'static str {
     }
 }
 
-fn scope_action(scope: PersonalAccessTokenScope) -> &'static str {
-    match scope {
-        PersonalAccessTokenScope::Search => "search",
-        PersonalAccessTokenScope::Workspace => "workspace",
-        PersonalAccessTokenScope::Library => "library",
-        PersonalAccessTokenScope::Sources => "sources",
-        PersonalAccessTokenScope::Settings => "settings",
-        PersonalAccessTokenScope::Admin => "admin",
-        PersonalAccessTokenScope::MemoryRead => "memory_read",
-        PersonalAccessTokenScope::MemoryWrite => "memory_write",
-        PersonalAccessTokenScope::MemoryDelete => "memory_delete",
-    }
-}
-
-fn scopes() -> [PersonalAccessTokenScope; 9] {
-    [
-        PersonalAccessTokenScope::MemoryRead,
-        PersonalAccessTokenScope::MemoryWrite,
-        PersonalAccessTokenScope::MemoryDelete,
-        PersonalAccessTokenScope::Search,
-        PersonalAccessTokenScope::Workspace,
-        PersonalAccessTokenScope::Library,
-        PersonalAccessTokenScope::Sources,
-        PersonalAccessTokenScope::Settings,
-        PersonalAccessTokenScope::Admin,
-    ]
-}
-
 fn capability(resource: &str, action: &str) -> Capability {
     Capability {
         resource: ResourceKind::new(resource),
@@ -249,9 +221,9 @@ fn capability(resource: &str, action: &str) -> Capability {
 }
 
 fn role_specs() -> Vec<RoleSpec> {
-    let scope_capabilities = scopes()
+    let scope_capabilities = PersonalAccessTokenScope::ALL
         .into_iter()
-        .map(|scope| capability(SCOPE_RESOURCE, scope_action(scope)))
+        .map(|scope| capability(SCOPE_RESOURCE, scope.as_str()))
         .collect::<BTreeSet<_>>();
     let viewer = BTreeSet::from([capability(GROUP_RESOURCE, GROUP_VIEW_ACTION)]);
     let maintainer = BTreeSet::from([
@@ -294,7 +266,7 @@ fn scope_attenuation(scopes: &BTreeSet<PersonalAccessTokenScope>) -> Attenuation
             domain: DomainId::new(SERVICE_DOMAIN),
             resource: ResourceKind::new(SCOPE_RESOURCE),
             resource_id: None,
-            action: Action::new(scope_action(*scope)),
+            action: Action::new(scope.as_str()),
         })
         .collect::<BTreeSet<_>>();
     Attenuation::Grants(grants)

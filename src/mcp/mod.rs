@@ -171,7 +171,7 @@ impl Context69McpServer {
                 return Err(McpError::invalid_request(
                     format!(
                         "forbidden: personal access token missing {} scope",
-                        scope_name(required)
+                        required.as_str()
                     ),
                     None,
                 ));
@@ -210,20 +210,6 @@ impl Context69McpServer {
             .access_scope(auth.user_id, group_path, auth.group_scope.as_ref())
             .await
             .map_err(internal_error)
-    }
-}
-
-fn scope_name(scope: PersonalAccessTokenScope) -> &'static str {
-    match scope {
-        PersonalAccessTokenScope::Search => "search",
-        PersonalAccessTokenScope::Workspace => "workspace",
-        PersonalAccessTokenScope::Library => "library",
-        PersonalAccessTokenScope::Sources => "sources",
-        PersonalAccessTokenScope::Settings => "settings",
-        PersonalAccessTokenScope::Admin => "admin",
-        PersonalAccessTokenScope::MemoryRead => "memory_read",
-        PersonalAccessTokenScope::MemoryWrite => "memory_write",
-        PersonalAccessTokenScope::MemoryDelete => "memory_delete",
     }
 }
 

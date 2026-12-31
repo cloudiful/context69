@@ -66,11 +66,6 @@ export function cursorFromQuery(params: URLSearchParams): string | null {
   return raw || null;
 }
 
-export function navigationFromQuery(params: URLSearchParams): SearchNavigationState {
-  const cursor = cursorFromQuery(params);
-  return cursor ? { cursor } : { page: pageFromQuery(params) };
-}
-
 function navigationOf(value: number | SearchNavigationState | undefined): SearchNavigationState {
   if (typeof value === "number") {
     return { page: value };
@@ -99,16 +94,6 @@ export function filtersToQuery(
   if (filters.sort === "date") params.set("sort", "date");
 
   return params;
-}
-
-export function sameSearchFilters(a: SearchFilters, b: SearchFilters): boolean {
-  return a.query === b.query
-    && a.sourceKey === b.sourceKey
-    && a.publishedAfter === b.publishedAfter
-    && a.publishedBefore === b.publishedBefore
-    && a.limit === b.limit
-    && (a.groupPath ?? "") === (b.groupPath ?? "")
-    && (a.sort ?? "relevance") === (b.sort ?? "relevance");
 }
 
 export function normalizeSearchFilters(filters: SearchFilters): SearchFilters {

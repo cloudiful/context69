@@ -53,7 +53,3 @@ export const SEGMENT_LABEL_KEYS: Record<string, NavLabelKey> = {
   translation: "settings.sections.translation",
   "admin-users": "settings.sections.adminUsers",
 };
-
-export function isNavItemActive(pathname: string, to: string): boolean {
-  return pathname === to || pathname.startsWith(`${to}/`);
-}

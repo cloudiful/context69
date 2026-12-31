@@ -23,5 +23,3 @@ context69-contracts-settings.workspace = true
 context69-contracts-sources.workspace = true
 context69-contracts-tasks.workspace = true
 context69-contracts-translation.workspace = true
-schemars = { workspace = true, features = ["chrono04", "uuid1"] }
-serde_json.workspace = true

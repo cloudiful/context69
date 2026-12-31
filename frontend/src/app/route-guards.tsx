@@ -5,7 +5,7 @@ import { Navigate, useLocation } from "react-router";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@cloudiful/ui/controls";
 import { useAuthSession } from "@/hooks/use-auth";
-import { ensureSessionReady, restoreSession } from "@/lib/auth-store";
+import { restoreSession } from "@/lib/auth-store";
 
 function SessionLoading() {
   const { t } = useTranslation();
@@ -72,10 +72,4 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   }
 
   return <>{children}</>;
-}
-
-/** Restores the cookie session before the guarded tree is evaluated. */
-export function AuthBootstrap() {
-  void ensureSessionReady();
-  return null;
 }

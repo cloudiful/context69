@@ -33,9 +33,6 @@ export type QueueBatchResponse =
   | TaskBatchRerunResponse
   | TaskBatchLifecycleResponse;
 
-/** The DOM id of the persistent bulk report, used to offer its details. */
-export const QUEUE_BULK_REPORT_ID = "queue-bulk-report";
-
 export const ACTIVE_STATUSES: TaskStatus[] = ["queued", "running", "waiting"];
 export const TERMINAL_STATUSES: TaskStatus[] = ["succeeded", "failed", "cancelled"];
 
@@ -141,18 +138,6 @@ export class QueueTaskSkippedError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "QueueTaskSkippedError";
-  }
-}
-
-/**
- * A bulk action that ran only part of its way. The cancel-then-trash flow is
- * explicitly not atomic: a task that was cancelled but could not be moved to
- * the trash stays cancelled and is reported as a partial failure.
- */
-export class QueuePartialFailureError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "QueuePartialFailureError";
   }
 }
 
@@ -390,74 +375,6 @@ export function captureQueueBulkTargets(
     targets.push(Object.freeze({ taskId, action, status, subject: subjects[taskId] ?? null }));
   }
   return Object.freeze(targets);
-}
-
-const BULK_CONCURRENCY = 4;
-
-/**
- * Bounded bulk execution: never more than four task workflows in flight, the
- * outcomes keep the order of the targets, and every rejection is captured so
- * the summary stays truthful.
- */
-export async function runQueueBulkTasks(
-  targets: readonly QueueBulkTarget[],
-  submit: (target: QueueBulkTarget) => Promise<unknown>,
-  onProgress?: (completed: number, total: number) => void,
-): Promise<QueueBulkOutcome[]> {
-  const outcomes = new Array<QueueBulkOutcome>(targets.length);
-  let nextIndex = 0;
-  let completed = 0;
-
-  async function runWorker(): Promise<void> {
-    for (;;) {
-      const index = nextIndex;
-      nextIndex += 1;
-      const target = targets[index];
-      if (!target) {
-        return;
-      }
-      try {
-        await submit(target);
-        outcomes[index] = {
-          taskId: target.taskId,
-          status: "succeeded",
-          partial: false,
-          targetTaskId: target.taskId,
-          subject: target.subject ?? null,
-        };
-      } catch (reason) {
-        const skipped = reason instanceof QueueTaskSkippedError
-          || isEligibilityRefusal(reason);
-        outcomes[index] = {
-          taskId: target.taskId,
-          status: skipped ? "skipped" : "failed",
-          partial: reason instanceof QueuePartialFailureError,
-          reason: reason instanceof Error ? reason.message : String(reason),
-          targetTaskId: null,
-          subject: target.subject ?? null,
-        };
-      }
-      completed += 1;
-      onProgress?.(completed, targets.length);
-    }
-  }
-
-  const workerCount = Math.min(BULK_CONCURRENCY, targets.length);
-  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
-  return outcomes;
-}
-
-/**
- * A refusal that means "this task is not eligible any more": the task changed
- * state, disappeared, or the caller may read it but not manage it. Any other
- * failure is a real failure and is reported as one.
- */
-function isEligibilityRefusal(reason: unknown): boolean {
-  const status = (reason as { status?: unknown } | null)?.status;
-  if (typeof status !== "number") {
-    return false;
-  }
-  return status === 400 || status === 403 || status === 404 || status === 409;
 }
 
 /** One batch API call accepts at most this many task ids. */
